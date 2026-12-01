@@ -485,7 +485,7 @@ export class MnPdfReader extends SkinAware(LitElement) {
     }
 
     .pdf-text-layer span::selection {
-      background: var(--mn-color-selection-bg, rgba(37, 99, 235, 0.28));
+      background: var(--mn-color-selection-bg, rgb(var(--mn-color-accent-ch, 79 134 107) / 0.26));
       color: transparent;
     }
 

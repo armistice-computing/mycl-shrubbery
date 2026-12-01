@@ -12,6 +12,7 @@
 import type {
   VaultCaptureEntry,
   VaultCaptureState,
+  VaultConversion,
   VaultSourceKind,
 } from './vault-capture.js'
 import type { VaultCaptureApi } from './vault-import.js'
@@ -29,6 +30,8 @@ export interface VaultPreviewView {
   readonly errorText: string
   /** The import already committed from this capture (status `jobId`). Resume it, never re-import. */
   readonly committedJobId: string | null
+  /** What the conversion found in another app's export. Null for a vault. */
+  readonly conversion: VaultConversion | null
 }
 
 export interface VaultPreviewControllerOptions {
@@ -49,6 +52,7 @@ const CLOSED: VaultPreviewView = {
   loadingMore: false,
   errorText: '',
   committedJobId: null,
+  conversion: null,
 }
 
 function phaseFor(state: VaultCaptureState): VaultPreviewPhase {
@@ -150,6 +154,7 @@ export class VaultPreviewController {
           hasMore: phase === 'ready' && this.nextOffset !== null,
           errorText: status.error ?? '',
           committedJobId: status.jobId,
+          conversion: status.conversion ?? null,
         })
         return
       }

@@ -49,6 +49,8 @@ import {
   createDefaultSettingsService,
   type GraphicsSettingsContext,
   type GraphicsSettingsSnapshot,
+  type QuickNoteShortcutContext,
+  type QuickNoteShortcutSnapshot,
   readAppearancePreferences,
   readEditorMaterialPreference,
   readEditorTypePreferences,
@@ -83,6 +85,8 @@ import './agent-studio-editor.js'
 import type { MnAgentStudioEditor } from './agent-studio-editor.js'
 import { OrganismTerminalController, type TerminalIpc } from './terminal-controller.js'
 import { createTauriTerminalIpc } from './terminal-ipc.js'
+import { isMainShellWindow } from './shell-window.js'
+import { offeredVaultSourceKinds } from './vault-capture.js'
 
 interface FeatureContract {
   readonly auth?: {
@@ -112,6 +116,7 @@ function agentStudioApiFor(value: unknown): AgentStudioApi | undefined {
 }
 
 export const ORGANISM_APPEARANCE_CHANGE_EVENT = 'mn-organism-appearance-change'
+export const ORGANISM_DOCUMENT_EDITABILITY_CHANGE_EVENT = 'mn-organism-document-editability-change'
 
 export interface OrganismAppearanceChangeDetail {
   readonly skin?: VisualIdentitySkin
@@ -143,6 +148,18 @@ function nativeGraphicsSettings(): GraphicsSettingsContext | null {
     loadSettings: () => invoke<GraphicsSettingsSnapshot>('graphics_settings_get'),
     setDisableCompositing: async disabled => {
       await invoke<void>('graphics_settings_set', { disabled })
+    },
+  }
+}
+
+/** The shell's system-wide quick-note key (garden quick_note_shortcut_get / _set). */
+function nativeQuickNoteShortcut(): QuickNoteShortcutContext | null {
+  const invoke = nativeInvoke()
+  if (!invoke) return null
+  return {
+    loadSettings: () => invoke<QuickNoteShortcutSnapshot>('quick_note_shortcut_get'),
+    setAccelerator: async accelerator => {
+      await invoke<void>('quick_note_shortcut_set', { accelerator })
     },
   }
 }
@@ -317,7 +334,7 @@ function applyPreference(
     document.dispatchEvent(new CustomEvent(REDUCED_MOTION_CHANGE_EVENT))
   } else if ('value' in detail && detail.settingId === 'editorMaterial') {
     applyEditorMaterial({ material: detail.value === 'paper' ? 'paper' : 'continuous', target: root })
-  } else if ('value' in detail && (detail.settingId === 'editorFont' || detail.settingId === 'lineWidth' || detail.settingId === 'blockSpacing' || detail.settingId === 'textSize' || detail.settingId === 'valueMarkers')) {
+  } else if ('value' in detail && (detail.settingId === 'editorFont' || detail.settingId === 'lineWidth' || detail.settingId === 'editorAlignment' || detail.settingId === 'blockSpacing' || detail.settingId === 'textSize' || detail.settingId === 'valueMarkers')) {
     // The service persisted the change before calling here.
     applyEditorTypePreferences(readEditorTypePreferences(browserStorage()), root)
   } else if ('value' in detail && (detail.settingId === 'terminalFont' || detail.settingId === 'terminalSize')) {
@@ -395,6 +412,7 @@ function settingsFeature<TContract>(): ShellFeature<TContract> {
             context.graphId,
             context.documentId,
             runtimeMode,
+            { mainWindow: isMainShellWindow(), vaultSourceKinds: offeredVaultSourceKinds },
           )
         : undefined
       const localAi = operationsContract && runtimeMode === 'local'
@@ -448,8 +466,11 @@ function settingsFeature<TContract>(): ShellFeature<TContract> {
           agents,
           // Seeding the Getting Started pages and wiping are Tauri commands.
           help: { nativeAvailable: Boolean(invoke) && runtimeMode === 'local' },
-          terminal: terminalControllerFor(context.rerender),
+          // The shell runs the terminal only in the main window.
+          ...(isMainShellWindow() ? { terminal: terminalControllerFor(context.rerender) } : {}),
+          mainWindow: isMainShellWindow(),
           graphics: nativeGraphicsSettings() ?? undefined,
+          quickNote: nativeQuickNoteShortcut() ?? undefined,
           onPreferenceChange: applyPreference,
           isActionAvailable: actionId => SETTINGS_ACTIONS.has(actionId) && (
             actionId !== 'sign-out' || typeof contract?.auth?.signOut === 'function'
@@ -685,6 +706,7 @@ function terminalFeature<TContract>(): ShellFeature<TContract> {
   return {
     id: 'terminal-controller',
     workspaceSnapshot(context) {
+      if (!isMainShellWindow()) return {}
       const controller = ensure(context)
       return {
         terminal: {
@@ -899,6 +921,11 @@ function originalFileFeature<TContract>(): ShellFeature<TContract> {
       requestRender()
     })
   }
+  const onEditabilityChange = (event: Event): void => {
+    const detail = (event as CustomEvent<{ graphId?: string; documentId?: string }>).detail
+    if (!detail?.graphId || !detail.documentId) return
+    madeEditable.delete(`${detail.graphId}\u0000${detail.documentId}`)
+  }
   const PDF_EVENTS: ReadonlyArray<readonly [string, (event: Event) => void]> = [
     ['mn-pdf-page-visible', onPdfPageVisible],
     ['mn-pdf-page-change', onPdfPageChange],
@@ -921,6 +948,7 @@ function originalFileFeature<TContract>(): ShellFeature<TContract> {
       listeningRoot.removeEventListener('mn-original-viewer-open-external', onOpenExternal)
       listeningRoot.removeEventListener('mn-original-viewer-chapter-select', onChapterSelect)
       listeningRoot.removeEventListener('mn-editor-make-editable', onMakeEditable)
+      listeningRoot.removeEventListener(ORGANISM_DOCUMENT_EDITABILITY_CHANGE_EVENT, onEditabilityChange)
       for (const [type, handler] of PDF_EVENTS) listeningRoot.removeEventListener(type, handler)
     }
     listeningRoot = root
@@ -931,6 +959,7 @@ function originalFileFeature<TContract>(): ShellFeature<TContract> {
     root.addEventListener('mn-original-viewer-open-external', onOpenExternal)
     root.addEventListener('mn-original-viewer-chapter-select', onChapterSelect)
     root.addEventListener('mn-editor-make-editable', onMakeEditable)
+    root.addEventListener(ORGANISM_DOCUMENT_EDITABILITY_CHANGE_EVENT, onEditabilityChange)
     for (const [type, handler] of PDF_EVENTS) root.addEventListener(type, handler)
   }
 
@@ -1000,6 +1029,7 @@ function originalFileFeature<TContract>(): ShellFeature<TContract> {
         listeningRoot.removeEventListener('mn-original-viewer-open-external', onOpenExternal)
         listeningRoot.removeEventListener('mn-original-viewer-chapter-select', onChapterSelect)
         listeningRoot.removeEventListener('mn-editor-make-editable', onMakeEditable)
+      listeningRoot.removeEventListener(ORGANISM_DOCUMENT_EDITABILITY_CHANGE_EVENT, onEditabilityChange)
         for (const [type, handler] of PDF_EVENTS) listeningRoot.removeEventListener(type, handler)
       }
       if (assignedHost) assignedHost.originalFileView = null

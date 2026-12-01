@@ -112,6 +112,8 @@
   --mn-color-interactive-hover:    rgba(var(--mn-color-accent-ch), 0.08);
   --mn-color-interactive-active:   rgba(var(--mn-color-accent-ch), 0.15);
   --mn-color-interactive-selected: rgba(var(--mn-color-accent-ch), 0.12);
+  --mn-color-selection-bg: rgb(var(--mn-color-accent-ch) / 0.26);
+  --mn-color-selection-text: var(--mn-color-text-primary);
 
   /* ── Focus composites ─────────────────────────────────────────────────── */
   --mn-focus-ring-color: var(--mn-color-border-focus);
@@ -354,6 +356,11 @@
   --mn-shadow-primary: 0 10px 28px rgba(var(--mn-color-accent-ch), 0.16);
   --mn-shadow-composer: var(--mn-shadow-sm);
   --mn-shadow-composer-focus: var(--mn-focus-ring), var(--mn-shadow-md);
+}
+
+::selection {
+  background: var(--mn-color-selection-bg);
+  color: var(--mn-color-selection-text);
 }
 
 @media (prefers-reduced-motion: reduce) {

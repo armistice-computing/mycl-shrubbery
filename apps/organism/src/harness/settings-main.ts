@@ -11,8 +11,10 @@ import {
 import type { ShrubberyContract } from '@shrubbery/nucleus'
 import { mountOrganismAppRoute } from '../cell/app-routes.js'
 import {
+  applyEditorTypePreferences,
   createDefaultSettingsService,
   readAppearancePreferences,
+  readEditorTypePreferences,
   resolveThemePreference,
   type OrganismSettingsService,
 } from '../cell/settings-service.js'
@@ -418,6 +420,7 @@ const providerSecrets: ProviderSecretStore = {
   },
 }
 
+applyEditorTypePreferences(readEditorTypePreferences(window.localStorage), document.documentElement)
 const storedAppearance = readAppearancePreferences(window.localStorage)
 for (const target of [document.documentElement, document.body]) {
   applySkin({ skin: storedAppearance.skin, target })
@@ -449,6 +452,8 @@ const concrete = createDefaultSettingsService({
       applyTheme({ theme, target: document.body })
     } else if ('value' in detail && detail.settingId === 'editorMaterial') {
       applyEditorMaterial({ material: detail.value === 'paper' ? 'paper' : 'continuous' })
+    } else if ('value' in detail && (detail.settingId === 'editorFont' || detail.settingId === 'lineWidth' || detail.settingId === 'editorAlignment' || detail.settingId === 'blockSpacing' || detail.settingId === 'textSize' || detail.settingId === 'valueMarkers')) {
+      applyEditorTypePreferences(readEditorTypePreferences(window.localStorage), document.documentElement)
     }
   },
 })

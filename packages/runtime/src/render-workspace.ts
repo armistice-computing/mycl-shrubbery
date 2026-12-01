@@ -253,6 +253,20 @@ export interface TagLensOpenBlockDetail {
   readonly block: TagLensBlock
 }
 
+/**
+ * The Replace in Graph view (`mn-replace-in-graph`, a centre route). The
+ * runtime cannot import @shrubbery/components, so the model and intents pass
+ * through untyped here; the shell's controller owns both
+ * (apps/organism/src/cell/replace-in-graph.ts).
+ */
+export interface ReplaceInGraphOptions {
+  readonly graphId: string
+  readonly model: object
+  readonly onIntent: (intent: { readonly type: string }) => void
+  /** Called with the view element once mounted, so the shell can focus its Find field. */
+  readonly onMount?: (element: HTMLElement) => void
+}
+
 export interface TagLensOptions {
   readonly tagName: string
   readonly status: TagLensStatus
@@ -1414,6 +1428,8 @@ export interface RenderWorkspaceOptions {
    * navigation; the host forwards plain props/events to the custom element tag.
    */
   readonly tagLens?: TagLensOptions | null
+  /** The Replace in Graph view, in place of the centre (a route, like the tag lens). */
+  readonly replaceInGraph?: ReplaceInGraphOptions | null
   /**
    * Optional controlled Zotero-source workbench for the center surface. The host
    * only reflects shell-owned Zotero item/annotation/wire state and forwards
@@ -1929,6 +1945,14 @@ function renderDailyNotePopover(dailyNotes: RenderWorkspaceOptions['dailyNotes']
   ></mn-month-popover>`
 }
 
+function renderReplaceInGraph(view: ReplaceInGraphOptions): TemplateResult {
+  return html`<mn-replace-in-graph
+    .model=${view.model}
+    ${ref((element) => { if (element instanceof HTMLElement) view.onMount?.(element) })}
+    @mn-replace-intent=${(event: Event) => view.onIntent(customDetail<{ readonly type: string }>(event))}
+  ></mn-replace-in-graph>`
+}
+
 function renderTagLens(tagLens: TagLensOptions): TemplateResult {
   return html`<mn-tag-view
     .tag=${tagLens.tagName}
@@ -2389,6 +2413,7 @@ function bodyFor(
   wirePanel: WiresPanelMountOptions,
   rightPanel: RightPanelMode | null,
   tagLens: TagLensOptions | null,
+  replaceInGraph: ReplaceInGraphOptions | null,
   zoteroSource: ZoteroSourceOptions | null,
   artifact: ArtifactViewOptions | null,
   graphPanel: RenderWorkspaceOptions['graphPanel'],
@@ -2408,6 +2433,9 @@ function bodyFor(
   }
   if (!configuredSurface && role === 'center' && home) {
     return renderHome(home, dailyNotes)
+  }
+  if (!configuredSurface && role === 'center' && replaceInGraph) {
+    return renderReplaceInGraph(replaceInGraph)
   }
   if (!configuredSurface && role === 'center' && tagLens) {
     return renderTagLens(tagLens)
@@ -2798,6 +2826,7 @@ function renderSpine(
   wirePanel: WiresPanelMountOptions,
   rightPanel: RightPanelMode | null,
   tagLens: TagLensOptions | null,
+  replaceInGraph: ReplaceInGraphOptions | null,
   zoteroSource: ZoteroSourceOptions | null,
   artifact: ArtifactViewOptions | null,
   graphPanel: RenderWorkspaceOptions['graphPanel'],
@@ -2860,6 +2889,7 @@ function renderSpine(
         wirePanel,
         rightPanel,
         tagLens,
+        replaceInGraph,
         zoteroSource,
         artifact,
         graphPanel,
@@ -2906,6 +2936,7 @@ function renderSpine(
       wirePanel,
       rightPanel,
       tagLens,
+      replaceInGraph,
       zoteroSource,
       artifact,
       graphPanel,
@@ -2948,6 +2979,7 @@ const SURFACE_EPOCH = new Date(0).toISOString()
 const SURFACE_FACE = Object.freeze({
   home: 'garden.home',
   tagLens: 'garden.tag-lens',
+  replaceInGraph: 'garden.replace-in-graph',
   zoteroSource: 'garden.zotero-source',
   artifact: 'garden.artifact',
   dailyHome: 'garden.daily-note-home',
@@ -2975,6 +3007,7 @@ type WorkspaceSurfaceFaceState =
     }
   | { readonly kind: 'home'; readonly home: WorkspaceHomeOptions; readonly dailyNotes: RenderWorkspaceOptions['dailyNotes'] }
   | { readonly kind: 'tag-lens'; readonly value: TagLensOptions }
+  | { readonly kind: 'replace-in-graph'; readonly value: ReplaceInGraphOptions }
   | { readonly kind: 'zotero-source'; readonly value: ZoteroSourceOptions }
   | { readonly kind: 'artifact'; readonly value: ArtifactViewOptions }
   | { readonly kind: 'daily-home'; readonly value: NonNullable<RenderWorkspaceOptions['dailyNotes']> }
@@ -3550,6 +3583,9 @@ function renderWorkspaceSurfaceFace(target: HTMLElement, raw: unknown): unknown 
     case 'tag-lens':
       decorateSurfaceTarget(target, { role: 'center', surfacePart: 'center-route' })
       return renderTagLens(state.value)
+    case 'replace-in-graph':
+      decorateSurfaceTarget(target, { role: 'center', surfacePart: 'center-route' })
+      return renderReplaceInGraph(state.value)
     case 'zotero-source':
       decorateSurfaceTarget(target, { role: 'center', surfacePart: 'center-route' })
       return renderZoteroSource(state.value)
@@ -3736,6 +3772,10 @@ function ensureWorkspaceSurfaceDefined(): void {
     {
       faceId: SURFACE_FACE.tagLens, persistence: 'stamp', minWidth: 280, minHeight: 180,
       accepts: locator => acceptsSurfaceIri(locator, 'tag:'),
+    },
+    {
+      faceId: SURFACE_FACE.replaceInGraph, persistence: 'stamp', minWidth: 320, minHeight: 200,
+      accepts: locator => acceptsSurfaceIri(locator, 'replace:'),
     },
     {
       faceId: SURFACE_FACE.zoteroSource, persistence: 'stamp', minWidth: 320, minHeight: 180,
@@ -4148,6 +4188,11 @@ function assembleWorkspaceSurface(
         kind: 'home',
         home: opts.home,
         dailyNotes: opts.dailyNotes,
+      })
+    }
+    if (opts.replaceInGraph) {
+      return addLeaf('workspace-center-replace-in-graph', SURFACE_FACE.replaceInGraph, surfaceResource(`replace:${opts.replaceInGraph.graphId}`), {
+        kind: 'replace-in-graph', value: opts.replaceInGraph,
       })
     }
     if (opts.tagLens) {
@@ -4642,7 +4687,7 @@ function renderWorkspaceSurfaceFrame(
   // one surface's themes can never reach another surface's charts.
   const fragmentVegaThemes = fragmentVegaThemesOf(opts.fragments)
   const hostSlot = opts.centerPanes == null && opts.home == null && opts.tagLens == null &&
-    opts.zoteroSource == null && opts.artifact == null && opts.parkedWork == null
+    opts.replaceInGraph == null && opts.zoteroSource == null && opts.artifact == null && opts.parkedWork == null
     ? mountEditorHost(opts.editorHost, opts.editorKernelOptions, {
         initialZoomBlockId: opts.editorInitialZoomBlockId ?? null,
         focusRequest: opts.editorBlockFocusRequest ?? null,
@@ -4853,6 +4898,7 @@ export function renderWorkspaceTemplate(
     dailyNotes,
     home = null,
     tagLens = null,
+    replaceInGraph = null,
     zoteroSource = null,
     artifact = null,
     parkedWork = null,
@@ -4880,7 +4926,7 @@ export function renderWorkspaceTemplate(
   const appTabs = deriveAppTabs(config)
   // Lift the center to a live Class-B host ONLY when a binding is provided.
   const liftCenter = (centerPanes != null || editorHost != null) &&
-    home == null && tagLens == null && zoteroSource == null && artifact == null && parkedWork == null
+    home == null && tagLens == null && replaceInGraph == null && zoteroSource == null && artifact == null && parkedWork == null
 
   // Chrome surface tags resolved from config (existence / position / tag → config).
   const topBarTag = resolveSurfaceTag(config, 'region-top-bar')
@@ -4938,6 +4984,7 @@ export function renderWorkspaceTemplate(
     resolvedWirePanel,
     rightPanel,
     tagLens,
+    replaceInGraph,
     zoteroSource,
     artifact,
     graphPanel,
@@ -4975,7 +5022,7 @@ export function renderWorkspaceTemplate(
   // ANY mainBody-length change. `mountEditorHost` returns `nothing` when no
   // editorHost is provided, so the absent-binding path is byte-identical to today.
   const hostSlot = centerPanes == null &&
-    home == null && tagLens == null && zoteroSource == null && artifact == null && parkedWork == null
+    home == null && tagLens == null && replaceInGraph == null && zoteroSource == null && artifact == null && parkedWork == null
     ? mountEditorHost(editorHost, editorKernelOptions, {
         initialZoomBlockId: editorInitialZoomBlockId ?? null,
         focusRequest: editorBlockFocusRequest ?? null,

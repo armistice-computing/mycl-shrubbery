@@ -90,6 +90,7 @@ import './mn-continuity-status.js'
 import './mn-sidebar-panel.js'
 import './mn-document-outline.js'
 import './mn-tag-view.js'
+import './mn-replace-in-graph.js'
 import './mn-artifact-view.js'
 import './mn-artifact-editor.js'
 import './mn-excalidraw-canvas.js'
@@ -433,6 +434,21 @@ export {
   type MnOutlineNavigateDetail,
 } from './mn-document-outline.js'
 export {
+  MnReplaceInGraph,
+  MN_REPLACE_INTENT_EVENT,
+  type MnReplaceDocument,
+  type MnReplaceInGraphModel,
+  type MnReplaceIntent,
+  type MnReplaceItem,
+  type MnReplaceMatch,
+  type MnReplaceOption,
+  type MnReplaceOptions,
+  type MnReplacePhase,
+  type MnReplaceResult,
+  type MnReplaceTick,
+  type MnReplaceUnreached,
+} from './mn-replace-in-graph.js'
+export {
   MnTagView,
   type MnTagViewBlock,
   type MnTagViewOpenBlockDetail,
@@ -596,6 +612,7 @@ export {
   type MnDocumentSwitcherMatchSource,
   type MnDocumentSwitcherOpenBlockDetail,
   type MnDocumentSwitcherOpenDocumentDetail,
+  type MnDocumentSwitcherReplaceDetail,
   type MnDocumentSwitcherQueryDetail,
   type MnDocumentSwitcherScope,
   type MnDocumentSwitcherScopeDetail,
@@ -720,6 +737,8 @@ export {
   type MnVaultPreviewActionDetail,
   type MnVaultPreviewEntry,
   type MnVaultPreviewPhase,
+  type MnVaultSourceKind,
+  type MnVaultConversion,
   type MnVaultImportStep,
   type MnVaultJob,
   type MnVaultJobPhase,

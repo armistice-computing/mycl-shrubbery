@@ -4,7 +4,7 @@
  * itself uses NativeVaultImportAdapter.
  */
 
-import type { VaultCancelResult, VaultCaptureEntry, VaultCaptureStatus, VaultSelection, VaultSourceKind } from './vault-capture.js'
+import type { VaultCancelResult, VaultCaptureEntry, VaultCaptureStatus, VaultConversion, VaultSelection, VaultSourceKind } from './vault-capture.js'
 import type { VaultCaptureApi, VaultImportAdapter, VaultJob, VaultJobPhase, VaultRecentJobs, VaultReview } from './vault-import.js'
 
 export interface MockVaultScript {
@@ -56,6 +56,37 @@ export const MOCK_VAULT_ENTRIES: readonly VaultCaptureEntry[] = [
   { index: 5, path: 'attachments/memex.png', kind: 'attachment', bytes: 204800, sha256: 'd' },
 ]
 
+/** What the mock says a conversion found, per export kind. */
+export const MOCK_CONVERSIONS: Partial<Record<VaultSourceKind, VaultConversion>> = {
+  trello: {
+    format: 'trello',
+    counts: [
+      { label: 'lists', count: 4 },
+      { label: 'cards', count: 9 },
+      { label: 'checklist items', count: 21 },
+      { label: 'comments', count: 1 },
+      { label: 'attachment links', count: 6 },
+    ],
+    notes: [
+      'Attachments stay links to Trello; their files are not downloaded.',
+      'A board export can leave out older comments.',
+    ],
+  },
+  'onenote-folder': {
+    format: 'onenote',
+    counts: [
+      { label: 'sections', count: 3 },
+      { label: 'pages', count: 17 },
+      { label: 'pictures and files', count: 5 },
+    ],
+    notes: [
+      'Handwriting on 2 pages was not carried over.',
+      'One section was skipped: it is password-protected.',
+    ],
+  },
+}
+MOCK_CONVERSIONS['onenote-section'] = MOCK_CONVERSIONS['onenote-folder']
+
 export const MOCK_VAULT_REVIEW: VaultReview = {
   reviewId: 'review-1',
   digest: 'digest-1',
@@ -83,6 +114,7 @@ export class MockVaultImportAdapter implements VaultImportAdapter {
   private cancelPending = false
   private reviews = 0
   private reviewedTitle = MOCK_VAULT_REVIEW.title
+  private kind: VaultSourceKind = 'folder'
   readonly capture: VaultCaptureApi
 
   constructor(private readonly script: MockVaultScript = {}) {
@@ -90,15 +122,16 @@ export class MockVaultImportAdapter implements VaultImportAdapter {
     this.capture = {
       async select(graphId: string, kind: VaultSourceKind): Promise<VaultSelection> {
         self.calls.push({ step: 'select', args: { graphId, kind } })
+        self.kind = kind
         return { state: 'capturing', scanId: 'scan-1', graphId }
       },
       async status(graphId: string, scanId: string, offset = 0): Promise<VaultCaptureStatus> {
         self.calls.push({ step: 'capture-status', args: { graphId, scanId, offset } })
         if (self.captureReads++ < (self.script.captureReads ?? 1)) {
-          return { state: 'capturing', expiresAt: null, fingerprint: null, error: null, totalEntries: 0, entries: [], nextOffset: null, complete: false, jobId: null }
+          return { state: 'capturing', expiresAt: null, fingerprint: null, error: null, totalEntries: 0, entries: [], nextOffset: null, complete: false, jobId: null, conversion: null }
         }
         const entries = self.script.entries ?? MOCK_VAULT_ENTRIES
-        return { state: 'ready', expiresAt: null, fingerprint: 'f', error: null, totalEntries: entries.length, entries: [...entries], nextOffset: null, complete: true, jobId: self.script.committedJobId ?? null }
+        return { state: 'ready', expiresAt: null, fingerprint: 'f', error: null, totalEntries: entries.length, entries: [...entries], nextOffset: null, complete: true, jobId: self.script.committedJobId ?? null, conversion: MOCK_CONVERSIONS[self.kind] ?? null }
       },
       async cancel(graphId: string, scanId: string): Promise<VaultCancelResult> {
         self.calls.push({ step: 'capture-cancel', args: { graphId, scanId } })

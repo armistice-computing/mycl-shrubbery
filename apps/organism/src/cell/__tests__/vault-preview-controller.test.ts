@@ -79,8 +79,9 @@ describe('VaultPreviewController', () => {
       return { state: 'capturing', entries: [] }
     })
     const scanning = controller.choose('g', 'folder')
-    await Promise.resolve()
-    await Promise.resolve()
+    // Until the chooser has answered and the scan has begun.
+    for (let tick = 0; tick < 3; tick++) await Promise.resolve()
+    expect(controller.current.phase).toBe('scanning')
     controller.close()
     await scanning
     expect(controller.current.open).toBe(false)

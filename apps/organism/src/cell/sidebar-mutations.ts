@@ -69,6 +69,10 @@ export interface DeleteSidebarDocumentInput {
   readonly documentId: string
 }
 
+export interface DeleteSidebarDocumentsInput extends Omit<DeleteSidebarDocumentInput, 'documentId'> {
+  readonly documentIds: readonly string[]
+}
+
 export interface DeleteSidebarFolderInput {
   readonly graphId: string
   readonly folderId: string
@@ -104,6 +108,10 @@ export interface MoveSidebarFolderInput {
 export interface MakeSidebarDocumentEditableInput {
   readonly graphId: string
   readonly documentId: string
+}
+
+export interface SetSidebarDocumentEditabilityInput extends MakeSidebarDocumentEditableInput {
+  readonly editable: boolean
 }
 
 function requiredTrimmed(value: string, label: string): string {
@@ -179,6 +187,22 @@ function idFor(
   opts: SidebarMutationOptions,
 ): string {
   return optionalTrimmed(provided) ?? (opts.idFactory ?? defaultSidebarIdFactory)(entity, label)
+}
+
+/** Open an acknowledged creation before waiting for navigation projections. */
+export async function openCreatedDocumentBeforeRefresh(options: {
+  isCurrent: () => boolean
+  shouldOpen: () => boolean
+  open: () => Promise<void>
+  refresh: () => Promise<boolean>
+}): Promise<void> {
+  if (!options.isCurrent()) {
+    throw new SidebarMutationRejectedError('The document was created, but the graph changed before it could be opened.')
+  }
+  if (options.shouldOpen()) await options.open()
+  if (!options.isCurrent() || !(await options.refresh())) {
+    throw new SidebarMutationRejectedError('The document was created, but the graph changed or the file list could not be refreshed.')
+  }
 }
 
 export async function createSidebarDocument(
@@ -263,6 +287,20 @@ export async function deleteSidebarDocument(
   })
 }
 
+export async function deleteSidebarDocuments(
+  mcp: SidebarMutationMcp,
+  input: DeleteSidebarDocumentsInput,
+): Promise<void> {
+  const graphId = requiredTrimmed(input.graphId, 'graphId')
+  const documentIds = [...new Set(input.documentIds.map(documentId => requiredTrimmed(documentId, 'documentId')))]
+  if (documentIds.length === 0) throw new SidebarMutationRejectedError('documentIds is required', true)
+  await mcp.toolsCall('delete', {
+    graphId,
+    type: 'documents',
+    documentIds,
+  })
+}
+
 export async function deleteSidebarFolder(
   mcp: SidebarMutationMcp,
   input: DeleteSidebarFolderInput,
@@ -333,6 +371,15 @@ export async function moveSidebarFolder(
     newParentId: optionalTrimmed(input.parentId),
     newOrder: input.order ?? null,
   })
+}
+
+export async function setSidebarDocumentEditability(
+  mcp: SidebarMutationMcp,
+  input: SetSidebarDocumentEditabilityInput,
+): Promise<void> {
+  const graphId = requiredTrimmed(input.graphId, 'graphId')
+  const documentId = requiredTrimmed(input.documentId, 'documentId')
+  await mcp.toolsCall('make_document_editable', { graphId, documentId, editable: input.editable })
 }
 
 /**

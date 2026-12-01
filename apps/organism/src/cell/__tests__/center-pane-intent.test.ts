@@ -3,7 +3,24 @@ import {
   CenterPanesController,
   createCenterPanesState,
 } from '@shrubbery/runtime'
-import { dispatchCenterPaneIntentChange } from '../center-pane-intent.js'
+import { dispatchCenterPaneIntentChange, documentPaneLocation } from '../center-pane-intent.js'
+
+describe('documentPaneLocation', () => {
+  it('opens a new document with its known title before the sidebar contains it', () => {
+    const controller = new CenterPanesController({ graphId: 'garden' })
+    controller.dispatch({ type: 'open', detail: {
+      paneId: controller.state.activePaneId,
+      location: documentPaneLocation('garden', 'generated-id', 'My new note'),
+      placement: 'active', activate: true, reason: 'choose-document',
+    } })
+    expect(controller.state.primary.current).toMatchObject({ documentId: 'generated-id', title: 'My new note' })
+  })
+
+  it('keeps sidebar and id fallbacks for ordinary navigation', () => {
+    expect(documentPaneLocation('g', 'd', undefined, 'Existing').title).toBe('Existing')
+    expect(documentPaneLocation('g', 'd').title).toBe('d')
+  })
+})
 
 describe('dispatchCenterPaneIntentChange', () => {
   it('classifies focus in the already-active pane as an observational no-op', () => {

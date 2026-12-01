@@ -58,7 +58,11 @@ import { loadSidebarSections } from '../cell/sidebar-documents.js'
 import { OrganismTtsController } from '../cell/tts-controller.js'
 import { OrganismOriginalFileController } from '../cell/original-file-controller.js'
 import { HomeActivityStore } from '../cell/home-activity.js'
-import { readEditorMaterialPreference } from '../cell/settings-service.js'
+import {
+  applyEditorTypePreferences,
+  readEditorMaterialPreference,
+  readEditorTypePreferences,
+} from '../cell/settings-service.js'
 import { BROWSER_HARNESS_SECOND_SEED, BROWSER_HARNESS_SEED } from './fixture.js'
 import {
   InMemoryCellContract,
@@ -192,6 +196,7 @@ const harnessInputDialog = document.createElement('mn-input-dialog') as MnInputD
 const harnessConfirmationDialog = document.createElement('mn-confirmation-dialog') as MnConfirmationDialog
 const harnessFolderPicker = document.createElement('mn-folder-picker-dialog') as MnFolderPickerDialog
 document.body.append(harnessInputDialog, harnessConfirmationDialog, harnessFolderPicker)
+applyEditorTypePreferences(readEditorTypePreferences(window.localStorage), document.documentElement)
 applyEditorMaterial({ material: readEditorMaterialPreference(window.localStorage) })
 const workspaces = new Map<string, HarnessWorkspace>([
   [BROWSER_HARNESS_SEED.graphId, makeWorkspace(BROWSER_HARNESS_SEED)],

@@ -163,6 +163,9 @@ describe('GardendSettingsOperations', () => {
     expect(imports.actions?.map(action => [action.id, action.disabled])).toEqual([
       ['import-files', false],
       ['import-obsidian', false],
+      // A node without vault_source_kinds cannot read these exports yet.
+      ['import-trello', true],
+      ['import-onenote', true],
       // Notion and Roam wait for a later release: shown, not offered.
       ['import-notion', true],
       ['import-roam', true],
@@ -184,6 +187,57 @@ describe('GardendSettingsOperations', () => {
     const history = snapshot.sections.find(section => section.id === 'history')!
     expect(history.actions?.find(action => action.id === 'open-history')).toBeUndefined()
     expect(history.actions?.find(action => action.id === 'restore-point:rp-existing')).toBeDefined()
+  })
+
+  it('offers the Trello and OneNote imports only when the node can choose their sources', async () => {
+    const load = async (kinds: readonly string[], mainWindow = true) => {
+      const operations = new GardendSettingsOperations(contract(), GRAPH_ID, null, 'local', {
+        fetch: successfulBackend().fetch,
+        transfer: { uploadFiles: vi.fn() },
+        mainWindow,
+        vaultSourceKinds: () => new Set(['folder', 'zip', ...kinds]),
+      })
+      const snapshot = await createDefaultSettingsService({ runtimeMode: 'local', operations, mainWindow }).load()
+      const imports = snapshot.sections.find(section => section.id === 'imports')!
+      const card = (id: string) => imports.actions?.find(action => action.id === id)
+      return { trello: card('import-trello'), onenote: card('import-onenote') }
+    }
+
+    const older = await load([])
+    expect(older.trello?.disabled).toBe(true)
+    expect(older.trello?.description).toContain('can’t read these exports yet')
+
+    // OneNote needs both of its kinds: a notebook folder and a section.
+    const half = await load(['trello', 'onenote-folder'])
+    expect(half.trello?.disabled).toBe(false)
+    expect(half.trello?.description).toContain('.json export')
+    expect(half.onenote?.disabled).toBe(true)
+
+    const all = await load(['trello', 'onenote-folder', 'onenote-section'])
+    expect(all.onenote?.disabled).toBe(false)
+
+    const second = await load(['trello', 'onenote-folder', 'onenote-section'], false)
+    expect(second.trello?.disabled).toBe(true)
+    expect(second.trello?.description).toBe('This import opens in the main Mycl window.')
+  })
+
+  it('turns the vault import off in a second window and says where it is', async () => {
+    const backend = successfulBackend()
+    const operations = new GardendSettingsOperations(contract(), GRAPH_ID, null, 'local', {
+      fetch: backend.fetch,
+      transfer: { uploadFiles: vi.fn() },
+      mainWindow: false,
+    })
+    const service = createDefaultSettingsService({ runtimeMode: 'local', operations, mainWindow: false })
+    const snapshot = await service.load()
+    const imports = snapshot.sections.find(section => section.id === 'imports')!
+    const vault = imports.actions?.find(action => action.id === 'import-obsidian')
+    expect(vault?.disabled).toBe(true)
+    expect(vault?.description).toBe('Vault import opens in the main Mycl window.')
+    expect(imports.actions?.find(action => action.id === 'import-files')?.disabled).toBe(false)
+    const terminal = snapshot.sections.flatMap(section => section.toggles ?? []).find(toggle => toggle.id === 'terminalEnabled')
+    expect(terminal?.disabled).toBe(true)
+    expect(terminal?.description).toBe('The terminal opens in the main Mycl window.')
   })
 
   it('hands ordinary files to the existing transfer service and exposes honest progress/success', async () => {

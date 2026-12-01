@@ -5,7 +5,7 @@
  *
  * The sidebar loads through SPARQL and can see `doc:readOnly`. That predicate is
  * not sufficient and using it alone produced a real failure: `readOnly` is the
- * mutable WORKSPACE FLAG, and `make_document_editable` clears it. So a
+ * mutable WORKSPACE FLAG, and `make_document_editable` changes it. So a
  * server-owned Geist view looked identical to an ordinary imported document, the
  * app offered Make Editable on the Song, the flag cleared, typing was accepted,
  * and every save was refused by the backend. Nothing was lost — gardend's

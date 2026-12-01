@@ -19,6 +19,17 @@ interface HarnessState {
   readonly columnPaths?: Readonly<Record<string, readonly string[]>>
   readonly status?: string
   readonly refreshCount?: number
+  readonly drops?: readonly {
+    sourceId: string
+    sourceIds?: readonly string[]
+    targetId: string
+    position: string
+  }[]
+  readonly actions?: readonly {
+    action: string
+    nodeId?: string
+    nodeIds?: readonly string[]
+  }[]
 }
 
 function assert(condition: unknown, message: string): asserts condition {
@@ -76,7 +87,7 @@ try {
   assert(await page.locator('mn-sidebar-panel [data-file-pane-body="tree"]').count() === 1, 'compact tree was not the initial topology')
   const initialRows = await rowIds(page)
   assert(
-    initialRows.join(',') === 'folder-research,doc-zeta,doc-alpha,doc-root,tag-parity',
+    initialRows.join(',') === 'folder-research,folder-a,doc-zeta,doc-alpha,doc-root,tag-parity',
     `initial manual order changed: ${initialRows.join(',')}`,
   )
 
@@ -85,7 +96,7 @@ try {
     (window as unknown as { __filePaneHarness?: { state: HarnessState } })
       .__filePaneHarness?.state.sort?.criterion === 'alphabetical')
   const alphabetical = await rowIds(page)
-  assert(alphabetical.slice(0, 4).join(',') === 'folder-research,doc-alpha,doc-zeta,doc-root', `alphabetical order was ${alphabetical.join(',')}`)
+  assert(alphabetical.slice(0, 5).join(',') === 'folder-research,folder-a,doc-alpha,doc-zeta,doc-root', `alphabetical order was ${alphabetical.join(',')}`)
 
   await page.locator('mn-sidebar-panel [data-node-id="doc-alpha"]').click()
   await page.locator('mn-sidebar-panel [data-node-id="doc-zeta"]').click({ modifiers: ['Meta'] })
@@ -93,6 +104,24 @@ try {
   const selected = await state(page)
   assert(selected.selectedIds?.length === 2, `controlled selection was ${selected.selectedIds?.join(',') ?? '(none)'}`)
   assert(await page.locator('mn-sidebar-panel .selection-copy').textContent() === '2 items selected', 'multi-selection feedback was absent')
+
+  await page.locator('mn-sidebar-panel [data-node-id="doc-zeta"]').dragTo(
+    page.locator('mn-sidebar-panel [data-node-id="folder-a"]'),
+    { targetPosition: { x: 120, y: 14 } },
+  )
+  await page.waitForFunction(() =>
+    (window as unknown as { __filePaneHarness?: { state: HarnessState } })
+      .__filePaneHarness?.state.drops?.length === 1)
+  const batchDrop = (await state(page)).drops?.[0]
+  assert(batchDrop?.sourceId === 'doc-zeta', `drag primary was ${String(batchDrop?.sourceId)}`)
+  assert(batchDrop.sourceIds?.join(',') === 'doc-zeta,doc-alpha', `drag batch was ${batchDrop.sourceIds?.join(',') ?? '(none)'}`)
+  assert(batchDrop.targetId === 'folder-a' && batchDrop.position === 'inside', 'batch drag did not land inside the target folder')
+
+  await page.locator('mn-sidebar-panel [data-node-id="doc-zeta"]').press('Delete')
+  const batchDelete = (await state(page)).actions?.at(-1)
+  assert(batchDelete?.action === 'delete', `selected Delete emitted ${String(batchDelete?.action)}`)
+  assert(batchDelete.nodeId === 'doc-zeta', `delete primary was ${String(batchDelete.nodeId)}`)
+  assert(batchDelete.nodeIds?.join(',') === 'doc-alpha,doc-zeta', `delete batch was ${batchDelete.nodeIds?.join(',') ?? '(none)'}`)
 
   await page.locator('[data-panel-controls="left"] [data-panel-mode="expanded"]').click()
   await page.waitForFunction(() =>
@@ -105,12 +134,42 @@ try {
       .__filePaneHarness?.state.columnPaths?.documents?.join(',') === 'folder-research')
   assert(await page.locator('mn-sidebar-panel [data-columns-section="documents"] .column').count() === 2, 'folder path did not add a document column')
 
+  for (const [index, id] of ['folder-a', 'folder-b', 'folder-c', 'folder-d', 'folder-e'].entries()) {
+    await page.locator(`mn-sidebar-panel [data-column-node][data-node-id="${id}"]`).click()
+    await page.waitForFunction(expectedLength =>
+      (window as unknown as { __filePaneHarness?: { state: HarnessState } })
+        .__filePaneHarness?.state.columnPaths?.documents?.length === expectedLength, index + 2)
+  }
+  const movingWindow = await page.locator('mn-sidebar-panel .columns').evaluate(element => {
+    const bounds = element.getBoundingClientRect()
+    const columns = Array.from(element.querySelectorAll<HTMLElement>('.column')).map(column => {
+      const rect = column.getBoundingClientRect()
+      return { left: rect.left, right: rect.right, width: rect.width }
+    })
+    return {
+      clientWidth: element.clientWidth,
+      scrollWidth: element.scrollWidth,
+      scrollLeft: element.scrollLeft,
+      bounds: { left: bounds.left, right: bounds.right },
+      columns,
+    }
+  })
+  assert(movingWindow.columns.length === 7, `expected seven real columns, got ${movingWindow.columns.length}`)
+  assert(movingWindow.scrollWidth > movingWindow.clientWidth, 'seven columns did not overflow the four-column window')
+  assert(movingWindow.scrollLeft > 0, 'the moving window did not scroll left to the newest columns')
+  assert(movingWindow.columns[0].right <= movingWindow.bounds.left, 'the oldest column was not pushed fully offscreen left')
+  assert(movingWindow.columns.at(-1)!.right <= movingWindow.bounds.right + 1, 'the newest column was not fully visible on the right')
+  const expectedWidth = movingWindow.clientWidth / 4
+  for (const column of movingWindow.columns) {
+    assert(Math.abs(column.width - expectedWidth) <= 1, `column width ${column.width} was not one quarter of the window (${expectedWidth})`)
+  }
+
   await page.locator('mn-sidebar-panel .search-input').fill('alpha')
   await page.waitForFunction(() =>
     document.querySelector('mn-sidebar-panel')?.shadowRoot
       ?.querySelector('[data-file-pane-presentation="search-results"]') != null)
   assert(await page.locator('mn-sidebar-panel [data-file-pane-body="columns"]').count() === 0, 'search failed to supersede columns topology')
-  assert((await rowIds(page)).join(',') === 'folder-research,doc-alpha', 'search did not preserve only the matching ancestor path')
+  assert((await rowIds(page)).join(',') === 'folder-research,folder-a,doc-alpha', 'search did not preserve only the matching ancestor path')
   await page.locator('mn-sidebar-panel .search-input').fill('')
 
   await page.evaluate(() => {
@@ -153,6 +212,8 @@ try {
     sortGroupingSelectionAndPathIntents: true,
     operationalAndCapabilityTruth: true,
     desktopAndCompact: true,
+    fourColumnMovingWindow: true,
+    multiSelectBatchDragAndDeleteIntents: true,
     consoleErrors,
     pageErrors,
     unexpectedWarnings,

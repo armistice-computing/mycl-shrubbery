@@ -196,3 +196,16 @@ describe('mn-home-view', () => {
     expect(home.shadowRoot!.textContent).not.toMatch(/_|\*\*/)
   })
 })
+
+describe('mn-home-view pin', () => {
+  it('shows the pin only for the row under the pointer or the keyboard, on every platform', () => {
+    const css = [customElements.get('mn-home-view') as unknown as { elementStyles: Array<{ cssText: string }> }]
+      .flatMap(element => element.elementStyles.map(style => style.cssText))
+      .join('\n')
+    // The rows are .doc-row: a rule on .row matched nothing, so a Mac never saw the pin.
+    expect(css).toContain('.doc-row:hover .pin')
+    expect(css).toContain('.doc-row:has(:focus-visible) .pin')
+    // No always-visible pin where the device reports no hover.
+    expect(css).not.toMatch(/@media \(hover: none\)[^}]*\.pin/)
+  })
+})

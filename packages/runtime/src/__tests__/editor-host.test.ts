@@ -81,6 +81,15 @@ describe('computeHostVars — pure rect math (R-FIXED-CB)', () => {
     await new Promise(resolve => setTimeout(resolve, 0))
     expect(host.hasAttribute('zen')).toBe(false)
 
+    // A note window keeps the value gutter that zen hides.
+    expect(ShEditorHost.styles.cssText).toContain(':host([zen]:not([note-window])) .value-marks')
+    document.documentElement.setAttribute('data-note-window', '')
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(host.hasAttribute('note-window')).toBe(true)
+    document.documentElement.removeAttribute('data-note-window')
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(host.hasAttribute('note-window')).toBe(false)
+
     document.documentElement.removeAttribute('data-editor-material')
     await new Promise(resolve => setTimeout(resolve, 0))
     expect(host.hasAttribute('editor-material')).toBe(false)

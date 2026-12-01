@@ -7,6 +7,7 @@ import type { MnBottomBar } from '@shrubbery/components'
 import {
   createOrganismShellFeatureHost,
   ORGANISM_APPEARANCE_CHANGE_EVENT,
+  ORGANISM_DOCUMENT_EDITABILITY_CHANGE_EVENT,
 } from '../shell-features.js'
 import { createShellContext } from '../shell-context.js'
 
@@ -74,6 +75,7 @@ describe('createOrganismShellFeatureHost', () => {
       setItem: (key: string, value: string) => { values.set(key, value) },
     })
     document.documentElement.removeAttribute('data-editor-material')
+    document.documentElement.removeAttribute('data-editor-alignment')
     const root = document.createElement('div')
     const shellContext = context(root)
     const firstHost = createOrganismShellFeatureHost()
@@ -89,8 +91,11 @@ describe('createOrganismShellFeatureHost', () => {
       expect(document.documentElement.style.getPropertyValue('--mn-editor-font')).toContain('Piazzolla')
       await service.select({ sectionId: 'appearance', settingId: 'blockSpacing', value: 'comfortable' })
       expect(document.documentElement.style.getPropertyValue('--mn-editor-block-gap')).toBe('var(--mn-space-2, 0.5rem)')
+      await service.select({ sectionId: 'appearance', settingId: 'editorAlignment', value: 'left' })
+      expect(document.documentElement.dataset.editorAlignment).toBe('left')
 
       document.documentElement.removeAttribute('data-editor-material')
+      document.documentElement.removeAttribute('data-editor-alignment')
       document.documentElement.style.removeProperty('--mn-editor-font')
       document.documentElement.style.removeProperty('--mn-editor-block-gap')
       const restoredHost = createOrganismShellFeatureHost()
@@ -98,7 +103,10 @@ describe('createOrganismShellFeatureHost', () => {
       expect(document.documentElement.dataset.editorMaterial).toBe('paper')
       expect(document.documentElement.style.getPropertyValue('--mn-editor-font')).toContain('Piazzolla')
       expect(document.documentElement.style.getPropertyValue('--mn-editor-block-gap')).toBe('var(--mn-space-2, 0.5rem)')
+      expect(document.documentElement.dataset.editorAlignment).toBe('left')
       restoredHost.destroy()
+      await service.select({ sectionId: 'appearance', settingId: 'editorAlignment', value: 'centered' })
+      expect(document.documentElement.hasAttribute('data-editor-alignment')).toBe(false)
       await service.select({ sectionId: 'appearance', settingId: 'editorFont', value: 'default' })
       expect(document.documentElement.style.getPropertyValue('--mn-editor-font')).toBe('')
       await service.select({ sectionId: 'appearance', settingId: 'blockSpacing', value: 'default' })
@@ -114,6 +122,7 @@ describe('createOrganismShellFeatureHost', () => {
       firstHost.destroy()
       vi.unstubAllGlobals()
       document.documentElement.removeAttribute('data-editor-material')
+      document.documentElement.removeAttribute('data-editor-alignment')
     }
   })
 
@@ -255,7 +264,11 @@ describe('createOrganismShellFeatureHost', () => {
       ]))
       expect(requests.every(request => request.authorization === 'Bearer local-token')).toBe(true)
       // Every importer this release offers is live; Notion and Roam say "Coming soon".
-      expect(snapshot.sections.find(section => section.id === 'imports')?.actions?.filter(action => !action.comingSoon).every(action => action.disabled === false)).toBe(true)
+      // Trello and OneNote wait for a node that names their source kinds.
+      const importers = snapshot.sections.find(section => section.id === 'imports')?.actions ?? []
+      const needsKinds = new Set(['import-trello', 'import-onenote'])
+      expect(importers.filter(action => !action.comingSoon && !needsKinds.has(action.id)).every(action => action.disabled === false)).toBe(true)
+      expect(importers.filter(action => needsKinds.has(action.id)).map(action => action.disabled)).toEqual([true, true])
       expect(snapshot.sections.find(section => section.id === 'graph-ops')?.actions?.filter(action => !action.disabled).map(action => action.id)).toEqual([
         'duplicate-graph', 'export-graph', 'import-graph',
       ])
@@ -465,6 +478,13 @@ describe('createOrganismShellFeatureHost', () => {
     })
     const after = host.workspaceSnapshot(shellContext, base)
     expect(after.editorDocumentAccess).toMatchObject({ readOnly: false, makeEditableStatus: 'idle' })
+
+    root.dispatchEvent(new CustomEvent(ORGANISM_DOCUMENT_EDITABILITY_CHANGE_EVENT, {
+      detail: { graphId: 'graph-a', documentId: 'doc-a', editable: false },
+      bubbles: true,
+    }))
+    const lockedAgain = host.workspaceSnapshot(shellContext, base)
+    expect(lockedAgain.editorDocumentAccess).toMatchObject({ readOnly: true })
 
     const otherGraph = context(root, rerender, { graphId: 'graph-b', toolsCall })
     const isolated = host.workspaceSnapshot(otherGraph, {

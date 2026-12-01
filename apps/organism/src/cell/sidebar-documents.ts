@@ -8,7 +8,7 @@
  * and no UI package reaches into a cell contract.
  */
 
-import { TAGS_ENABLED } from '@shrubbery/nucleus'
+import { FAVORITES_FILE_PANE_SECTION_ID, TAGS_ENABLED } from '@shrubbery/nucleus'
 import { workspaceProjectionGraphIri, type SidebarNode, type SidebarSection } from '@shrubbery/runtime'
 
 interface QueryResult {
@@ -37,14 +37,26 @@ export interface SidebarDocument {
 }
 
 /**
- * True for the pages the node writes and owns: What Has Become Important,
- * the Diaries, the Song views and the Dream Journal. The node marks them
- * read-only and gives them a `geist-` id, or `{graph}-dream-journal`. Both
- * are required: a person can name a document `geist-notes`, and an imported
- * PDF is read-only too.
+ * The known native-view families. A user-set read-only flag is not evidence of
+ * ownership: an ordinary `geist-notes` must remain ordinary after locking it.
  */
-export function isGeneratedDocument(id: string, readOnly: boolean): boolean {
-  return readOnly && (id.startsWith('geist-') || id.endsWith('-dream-journal'))
+const GENERATED_DOCUMENT_IDS = new Set([
+  'geist-song',
+  'geist-song-native',
+  'geist-important-blocks',
+  'geist-memory-queue',
+  'geist-importance',
+  'geist-valence',
+  'geist-weights',
+])
+
+export function isGeneratedDocument(id: string): boolean {
+  return GENERATED_DOCUMENT_IDS.has(id)
+    || id.startsWith('geist-diary-')
+    || id.startsWith('geist-memory-archive-')
+    || id.startsWith('geist-song-agent-')
+    || id.startsWith('geist-past-')
+    || id.endsWith('-dream-journal')
 }
 
 export interface SidebarDocumentSourceFile {
@@ -202,7 +214,7 @@ export function sidebarDocumentFromRow(row: Record<string, string>): SidebarDocu
     ...(createdAt === undefined ? {} : { createdAt }),
     ...(updatedAt === undefined ? {} : { updatedAt }),
     readOnly: parseBoolean(row.readOnly),
-    ...(isGeneratedDocument(id, parseBoolean(row.readOnly)) ? { generated: true } : {}),
+    ...(isGeneratedDocument(id) ? { generated: true } : {}),
     sourceFile: sourceFileFromRow(row),
   }
 }
@@ -310,6 +322,37 @@ export function sidebarSectionsWithOpenedTimes(
     }
   })
   return sections.map((section) => ({ ...section, nodes: visit(section.nodes ?? []) }))
+}
+
+export function sidebarSectionsWithFavorites(
+  sections: readonly SidebarSection[],
+  favoriteIds: readonly string[],
+): readonly SidebarSection[] {
+  if (favoriteIds.length === 0) return sections
+  const documents = new Map<string, SidebarNode>()
+  const visit = (nodes: readonly SidebarNode[]): void => {
+    for (const node of nodes) {
+      if ((node.kind ?? 'document') === 'document' && !documents.has(node.id)) documents.set(node.id, node)
+      visit(node.children ?? [])
+    }
+  }
+  for (const section of sections) visit(section.nodes ?? [])
+  const favorites = favoriteIds.flatMap((id) => {
+    const node = documents.get(id)
+    return node ? [{ ...node, children: undefined, section: FAVORITES_FILE_PANE_SECTION_ID }] : []
+  })
+  if (favorites.length === 0) return sections
+  const section: SidebarSection = {
+    id: FAVORITES_FILE_PANE_SECTION_ID,
+    label: 'Favorites',
+    icon: 'star',
+    nodes: favorites,
+    count: favorites.length,
+    emptyLabel: 'No favorites',
+  }
+  const documentsIndex = sections.findIndex(candidate => candidate.id === 'documents')
+  const insertAt = documentsIndex < 0 ? 0 : documentsIndex
+  return [...sections.slice(0, insertAt), section, ...sections.slice(insertAt)]
 }
 
 export function tagListSparql(graphId: string): string {

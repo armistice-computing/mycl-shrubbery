@@ -2224,7 +2224,10 @@ export class ShEditorHost extends LitElement {
     :host([value-markers='hidden']) .value-marks:hover {
       opacity: 1;
     }
-    :host([zen]) .value-marks {
+    /* A note window (its own desktop window, data-note-window on the root)
+       starts in zen but keeps the value gutter: it is a whole document,
+       not a writing session. */
+    :host([zen]:not([note-window])) .value-marks {
       display: none;
     }
     .salience-gutter {
@@ -2370,6 +2373,11 @@ export class ShEditorHost extends LitElement {
       background: var(--mn-color-surface-accent, rgba(61, 127, 95, 0.12));
       box-shadow: inset 2px 0 0 var(--mn-color-border-accent, #3d7f5f);
       border-radius: var(--mn-radius-md, 6px);
+    }
+    .editor-mount .ProseMirror ::selection,
+    .editor-mount .ProseMirror::selection {
+      background: var(--mn-color-selection-bg, rgb(var(--mn-color-accent-ch, 79 134 107) / 0.26));
+      color: var(--mn-editor-sheet-ink, var(--mn-color-selection-text, var(--mn-color-text-primary)));
     }
     .editor-mount .ProseMirror .block-selected ::selection,
     .editor-mount .ProseMirror .block-selected::selection {
@@ -3076,6 +3084,7 @@ export class ShEditorHost extends LitElement {
       this.removeAttribute('editor-material')
     }
     this.toggleAttribute('zen', this.ownerDocument.documentElement?.hasAttribute('data-zen') === true)
+    this.toggleAttribute('note-window', this.ownerDocument.documentElement?.hasAttribute('data-note-window') === true)
     // Appearance > Value markers: hover (default, no attribute), always, hidden.
     const markers = this.ownerDocument.documentElement?.dataset.valueMarkers
     if (markers === 'always' || markers === 'hidden') this.setAttribute('value-markers', markers)
@@ -3092,7 +3101,7 @@ export class ShEditorHost extends LitElement {
     this._editorMaterialObserver = new Observer(() => this._syncEditorMaterial())
     this._editorMaterialObserver.observe(root, {
       attributes: true,
-      attributeFilter: ['data-editor-material', 'data-zen', 'data-value-markers'],
+      attributeFilter: ['data-editor-material', 'data-zen', 'data-note-window', 'data-value-markers'],
     })
   }
 
@@ -5502,13 +5511,13 @@ export class ShEditorHost extends LitElement {
   }
 
   private _replaceCurrentSearchResult(): void {
-    if (!this._editor || this.searchQuery.length === 0 || this.searchResultCount === 0) return
+    if (this._effectiveReadOnly() || !this._editor || this.searchQuery.length === 0 || this.searchResultCount === 0) return
     this._editor.commands.replaceCurrentSearchResult(this.replaceQuery)
     this._syncSearchState()
   }
 
   private _replaceAllSearchResults(): void {
-    if (!this._editor || this.searchQuery.length === 0 || this.searchResultCount === 0) return
+    if (this._effectiveReadOnly() || !this._editor || this.searchQuery.length === 0 || this.searchResultCount === 0) return
     this._editor.commands.replaceAllSearchResults(this.replaceQuery)
     this._syncSearchState()
   }

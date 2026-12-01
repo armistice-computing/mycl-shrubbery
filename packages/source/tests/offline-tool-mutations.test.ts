@@ -53,6 +53,24 @@ describe('offline tool mutation routing', () => {
     ])
   })
 
+  it('routes reversible document editability with the legacy unlock default', () => {
+    expect(sourceOperationsForToolMutation('make_document_editable', {
+      graphId: 'graph-a', documentId: 'doc-a', editable: false,
+    }, ids)).toEqual([{
+      kind: 'crdtCommand',
+      operationId: 'op:make_document_editable:0',
+      commandKind: 'workspace.updateDocument',
+      documentId: 'doc-a',
+      payload: { documentId: 'doc-a', readOnly: true },
+    }])
+    expect(sourceOperationsForToolMutation('make_document_editable', {
+      graphId: 'graph-a', documentId: 'doc-a',
+    }, ids)?.[0]).toMatchObject({ payload: { documentId: 'doc-a', readOnly: false } })
+    expect(sourceOperationsForToolMutation('make_document_editable', {
+      graphId: 'graph-a', documentId: 'doc-a', editable: 'false',
+    }, ids)).toBeUndefined()
+  })
+
   it('requires the observed document lifetime for offline deletion', () => {
     expect(sourceOperationsForToolMutation('delete_document', {
       graphId: 'graph-a',

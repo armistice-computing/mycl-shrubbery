@@ -267,6 +267,7 @@ import {
   type WorkspaceSummary,
   type WorkspaceContestedOptions,
   type ParkedWorkOptions,
+  type ReplaceInGraphOptions,
   type SubjectRowActivateDetail,
   setWorkspaceNamedQueryRegistry,
   OBJECT_INTENT_EVENT,
@@ -275,7 +276,13 @@ import {
   EDITOR_DOCUMENT_DELETED_EVENT,
 } from '@shrubbery/runtime'
 import { EDITOR_SHORTCUTS, SYNC_FEATURES_ENABLED, VAULT_IMPORT_ENABLED } from '@shrubbery/nucleus'
-import { nativeVaultInvoke, type VaultSourceKind } from './cell/vault-capture.js'
+import {
+  nativeVaultInvoke,
+  offeredVaultSourceKinds,
+  probeVaultSourceKinds,
+  setOfferedVaultSourceKinds,
+  type VaultSourceKind,
+} from './cell/vault-capture.js'
 import { VaultImportController } from './cell/vault-import-controller.js'
 import { NativeVaultImportAdapter, VaultImportError, type VaultImportAdapter } from './cell/vault-import.js'
 import { MockVaultImportAdapter } from './cell/vault-import-mock.js'
@@ -327,7 +334,7 @@ import {
 import SEED_NT from '@shrubbery/nucleus/seed/garden-default.ux.nt?raw'
 
 // 5) SHELL-SIDE: the gardend-backed contract + the session-store factory.
-import { dispatchCenterPaneIntentChange } from './cell/center-pane-intent.js'
+import { dispatchCenterPaneIntentChange, documentPaneLocation } from './cell/center-pane-intent.js'
 import {
   createGardendContract,
   type GardendContract,
@@ -426,6 +433,7 @@ import {
   loadSidebarSections,
   sidebarFolderMoveExcludeIds,
   sidebarFolderOptionsFromSections,
+  sidebarSectionsWithFavorites,
   sidebarSectionsWithOpenedTimes,
 } from './cell/sidebar-documents.js'
 import { resolveSidebarDrop } from './cell/sidebar-drop.js'
@@ -441,9 +449,11 @@ import { FILES_OPEN_DOCUMENT_EVENT, type FilesOpenDocumentDetail } from './cell/
 import {
   HELP_ADD_GETTING_STARTED_EVENT,
   HELP_DOOR_EVENT,
+  HELP_SHOW_NOTICES_EVENT,
   HELP_SHOW_WELCOME_EVENT,
   HELP_WIPE_EVENT,
   addGettingStarted,
+  openThirdPartyNotices,
   wipeAndStartOver,
   type HelpDoorDetail,
   type HelpGraphOps,
@@ -464,15 +474,21 @@ import {
 } from './cell/document-switcher.js'
 import { loadImportanceSourceScores, type ImportanceSource } from './cell/importance-view-scores.js'
 import { answerSalienceConfigRequest } from './cell/salience-config.js'
+import { isMainShellWindow, shellWindowLabel } from './cell/shell-window.js'
+import { ReplaceInGraphController } from './cell/replace-in-graph.js'
+import type { MnDocumentSwitcherReplaceDetail, MnReplaceInGraph, MnReplaceIntent } from '@shrubbery/components'
 import {
   createSidebarDocument,
+  openCreatedDocumentBeforeRefresh,
   createSidebarFolder,
   deleteSidebarDocument,
+  deleteSidebarDocuments,
   deleteSidebarFolder,
   moveSidebarDocuments,
   moveSidebarFolder,
   renameSidebarDocument,
   renameSidebarFolder,
+  setSidebarDocumentEditability,
   sidebarDocumentIdsRequiringMove,
   SidebarMutationRejectedError,
 } from './cell/sidebar-mutations.js'
@@ -617,6 +633,7 @@ import {
   createOrganismShellFeatureHost,
   organismTerminalEnabled,
   ORGANISM_APPEARANCE_CHANGE_EVENT,
+  ORGANISM_DOCUMENT_EDITABILITY_CHANGE_EVENT,
   type OrganismAppearanceChangeDetail,
 } from './cell/shell-features.js'
 import {
@@ -953,7 +970,8 @@ function vaultMockRequested(): boolean {
 
 /** Door 1 shows only behind its switch, and only where the native commands exist. */
 function vaultImportOffered(): boolean {
-  return VAULT_IMPORT_ENABLED && (nativeVaultInvoke() !== null || vaultMockRequested())
+  // The shell answers vault selection only in the main window.
+  return VAULT_IMPORT_ENABLED && isMainShellWindow() && (nativeVaultInvoke() !== null || vaultMockRequested())
 }
 
 /** Garden exposes both file and directory transfer from the sidebar upload
@@ -1124,6 +1142,11 @@ type LeftPanelMode = 'files' | 'graph' | 'outline'
 const VALID_RIGHT_PANEL_IDS = new Set<PanelId>(['comments', 'wires', 'inspector', 'graph', 'terminal'])
 const panelLayoutStorage = browserSessionStorage()
 const filePaneController = new FilePaneController(panelLayoutStorage, browserLocalStorage())
+window.addEventListener('storage', event => {
+  if (!filePaneController.syncFromStorageKey(event.key)) return
+  sidebarSectionsWithOpenedCache = null
+  rerenderCurrentSource()
+})
 const centerPanesSessionRepository = new CenterPanesSessionRepository(panelLayoutStorage)
 let centerPanesSessionGraphId = currentGraphId
 const centerPanesController = new CenterPanesController({ graphId: currentGraphId })
@@ -1196,7 +1219,27 @@ function applyTitleBarModeAttribute(): void {
  * hides the bars, the rails, the pane header and the editor toolbar
  * (index.html, editor-host). It lasts for this window only.
  */
-let zenMode = false
+const launchParams = new URLSearchParams(window.location.search)
+/** The document this window opens first (`d=`), from New Window or a note window. */
+const launchDocumentId = launchParams.get('d')?.trim() || null
+/** The block a note window opens at (`at=`), such as a Replace in Graph match. */
+const launchBlockId = launchParams.get('at')?.trim() || null
+/**
+ * A note window (`posture=note`, the shell's `open_window` with kind note):
+ * the editor alone, so it starts in zen mode. The person can leave zen to get
+ * the whole window back.
+ */
+const noteWindow = launchParams.get('posture') === 'note'
+/**
+ * `new=1`: the shell's system-wide quick-note key opened this note window
+ * without a document, so the window makes its own note (createNoteInThisWindow).
+ */
+const launchNewNote = noteWindow && launchParams.get('new') === '1'
+let zenMode = noteWindow
+if (noteWindow) {
+  document.documentElement.setAttribute('data-zen', '')
+  document.documentElement.setAttribute('data-note-window', '')
+}
 const initialRightPanel = readRightPanelFromUrl()
 let preExpandRightPanel: RightPanelMode = initialRightPanel
 /**
@@ -1235,23 +1278,29 @@ let sidebarSectionsWithOpenedCache: {
   readonly sections: readonly SidebarSection[]
   readonly graphId: string
   readonly openedKey: string
+  readonly favoritesKey: string
   readonly value: readonly SidebarSection[]
 } | null = null
 
 /**
  * The sidebar's sections with each document's last-opened time on this
- * device, for the Last accessed sort. Cached, so a redraw with nothing new
- * hands the sidebar the same array and it does not sort again.
+ * device, plus this device's flat favorites. Cached, so a redraw with nothing
+ * new hands the sidebar the same array and it does not sort again.
  */
 function sidebarSectionsForDisplay(): readonly SidebarSection[] {
   const opened = homeActivityStore.openedTimes(currentGraphId)
   const openedKey = [...opened].map(([id, at]) => `${id}:${at}`).join('|')
+  const favoriteIds = filePaneController.snapshot(currentGraphId).favoriteIds
+  const favoritesKey = JSON.stringify(favoriteIds)
   const cached = sidebarSectionsWithOpenedCache
-  if (cached && cached.sections === currentSidebarSections && cached.graphId === currentGraphId && cached.openedKey === openedKey) {
+  if (cached && cached.sections === currentSidebarSections && cached.graphId === currentGraphId && cached.openedKey === openedKey && cached.favoritesKey === favoritesKey) {
     return cached.value
   }
-  const value = sidebarSectionsWithOpenedTimes(currentSidebarSections, opened)
-  sidebarSectionsWithOpenedCache = { sections: currentSidebarSections, graphId: currentGraphId, openedKey, value }
+  const value = sidebarSectionsWithFavorites(
+    sidebarSectionsWithOpenedTimes(currentSidebarSections, opened),
+    favoriteIds,
+  )
+  sidebarSectionsWithOpenedCache = { sections: currentSidebarSections, graphId: currentGraphId, openedKey, favoritesKey, value }
   return value
 }
 let currentSidebarStatus: 'idle' | 'loading' | 'ready' | 'error' = 'idle'
@@ -2540,6 +2589,74 @@ function clearGraphNodeHistory(): void {
 function clearTagLensState(): void {
   currentTagLens = null
   latestTagLensRequest++
+  // Any navigation that clears the tag lens also leaves Replace in Graph.
+  // Its controller stays, so ⌥⌘F comes back to the same search.
+  replaceInGraphOpen = false
+}
+
+/**
+ * Replace in Graph (graph doc "Find and replace across a graph — the window
+ * (2026-11-24)"): a centre route over the node's find_replace tool. The
+ * controller lives as long as its graph, so closing and reopening keeps the
+ * search and the ticks.
+ */
+let replaceInGraph: ReplaceInGraphController | null = null
+let replaceInGraphOpen = false
+let replaceInGraphElement: MnReplaceInGraph | null = null
+
+function formatDocumentDate(value: unknown): string | null {
+  const ms = typeof value === 'number' ? value : typeof value === 'string' ? Date.parse(value) : Number.NaN
+  if (!Number.isFinite(ms) || ms <= 0) return null
+  return new Date(ms).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+}
+
+function openReplaceInGraph(seed = ''): void {
+  const activeStore = store
+  if (!activeStore || sourceSelect.value !== 'CELL_LIVE') {
+    err('Replace in Graph: open a graph first.')
+    return
+  }
+  clearTagLensState()
+  currentZoteroSourceSurface = null
+  currentArtifactSurface = null
+  if (!replaceInGraph || replaceInGraph.graphId !== currentGraphId) {
+    replaceInGraph?.dispose()
+    const graphId = currentGraphId
+    replaceInGraph = new ReplaceInGraphController({
+      mcp: activeStore.contract.mcp,
+      graphId,
+      graphTitle: currentGraphTitle() || graphId,
+      onChange: () => rerenderCurrentSource(),
+      documentDates: (documentId) => {
+        const node = sidebarNodeById(documentId) as (SidebarNode & { createdAt?: unknown; updatedAt?: unknown }) | null
+        if (!node) return null
+        return { created: formatDocumentDate(node.createdAt), edited: formatDocumentDate(node.updatedAt) }
+      },
+      openMatch: (documentId, blockId) => openDocumentInNoteWindow(documentId, graphId, blockId),
+      close: closeReplaceInGraph,
+      onGraphChanged: () => { void refreshSidebarSections() },
+    })
+  }
+  replaceInGraphOpen = true
+  replaceInGraph.seed(seed)
+  rerenderCurrentSource()
+  void Promise.resolve().then(() => replaceInGraphElement?.focusFind())
+}
+
+function closeReplaceInGraph(): void {
+  replaceInGraphOpen = false
+  rerenderCurrentSource()
+}
+
+function currentReplaceInGraphOptions(): ReplaceInGraphOptions | undefined {
+  const controller = replaceInGraph
+  if (!replaceInGraphOpen || !controller || controller.graphId !== currentGraphId) return undefined
+  return {
+    graphId: controller.graphId,
+    model: controller.model(),
+    onIntent: (intent) => controller.handle(intent as MnReplaceIntent),
+    onMount: (element) => { replaceInGraphElement = element as MnReplaceInGraph },
+  }
 }
 
 function clearZoteroSourceState(): void {
@@ -3840,7 +3957,7 @@ function dailyNoteRenderState(): NonNullable<RenderWorkspaceOptions['dailyNotes'
   return {
     todayKey,
     todayDoc: todayDocProp,
-    showHomeRow: openDocId == null && currentTagLens == null && currentZoteroSourceSurface == null && currentArtifactSurface == null,
+    showHomeRow: openDocId == null && currentTagLens == null && currentZoteroSourceSurface == null && currentArtifactSurface == null && currentReplaceInGraphOptions() === undefined,
     activeDateKey: active?.dateKey ?? null,
     activeAdjacency: dailyNoteAdjacency(active),
     datesWithNotes,
@@ -4063,9 +4180,13 @@ function watchWorkspaceRoom(activeStore: NonNullable<typeof store>, graphId: str
       shown = next
       if (again) clearTimeout(again)
       void refreshSidebarSections()
+      void refreshOpenDocumentAccess(graphId)
       again = setTimeout(() => {
         again = null
-        if (store === activeStore && currentGraphId === graphId) void refreshSidebarSections()
+        if (store === activeStore && currentGraphId === graphId) {
+          void refreshSidebarSections()
+          void refreshOpenDocumentAccess(graphId)
+        }
       }, 2500)
     }, 600)
   }
@@ -4420,6 +4541,7 @@ function vaultImport(): VaultImportController | null {
       const capture = view.capture
       vaultPreviewDialogEl.phase = capture.phase
       vaultPreviewDialogEl.sourceKind = capture.sourceKind
+      vaultPreviewDialogEl.conversion = capture.conversion
       vaultPreviewDialogEl.entries = capture.entries
       vaultPreviewDialogEl.totalEntries = capture.totalEntries
       vaultPreviewDialogEl.hasMore = capture.hasMore
@@ -4495,6 +4617,50 @@ function pickVaultSource(): Promise<VaultSourcePick | null> {
   })
 }
 
+/** Settings → Imports → Import OneNote notebook: a notebook folder or one .one section. */
+function pickOneNoteSource(): Promise<VaultSourceKind | null> {
+  confirmationDialogEl.title = 'Import OneNote notebook'
+  confirmationDialogEl.message = 'Choose a notebook folder you downloaded from OneNote, or a single .one section. It comes in as a new graph; this graph is not changed, and neither is the notebook.'
+  confirmationDialogEl.confirmText = 'Choose Notebook Folder'
+  confirmationDialogEl.secondaryConfirmText = 'Choose .one Section'
+  confirmationDialogEl.cancelText = 'Cancel'
+  confirmationDialogEl.variant = 'default'
+  confirmationDialogEl.loading = false
+  return new Promise((resolve) => {
+    const finish = (pick: VaultSourceKind | null): void => {
+      confirmationDialogEl.removeEventListener('mn-confirm', onFolder)
+      confirmationDialogEl.removeEventListener('mn-secondary-confirm', onSection)
+      confirmationDialogEl.removeEventListener('mn-cancel', onCancel)
+      confirmationDialogEl.secondaryConfirmText = ''
+      confirmationDialogEl.hide()
+      resolve(pick)
+    }
+    const onFolder = (): void => finish('onenote-folder')
+    const onSection = (): void => finish('onenote-section')
+    const onCancel = (): void => finish(null)
+    confirmationDialogEl.addEventListener('mn-confirm', onFolder)
+    confirmationDialogEl.addEventListener('mn-secondary-confirm', onSection)
+    confirmationDialogEl.addEventListener('mn-cancel', onCancel)
+    confirmationDialogEl.show()
+  })
+}
+
+/**
+ * Asks the node once which sources it can choose, so Settings offers the
+ * Trello and OneNote imports only in a build that can read them. The dev
+ * server's `?vault-mock` offers every kind.
+ */
+let vaultSourceKindsAsked = false
+function askVaultSourceKinds(): void {
+  if (vaultSourceKindsAsked || !vaultImportOffered()) return
+  vaultSourceKindsAsked = true
+  if (vaultMockRequested()) {
+    setOfferedVaultSourceKinds(['trello', 'onenote-folder', 'onenote-section'])
+    return
+  }
+  void probeVaultSourceKinds(nativeVaultInvoke())
+}
+
 async function importVaultFromSettings(): Promise<void> {
   const pick = await pickVaultSource()
   if (!pick) return
@@ -4506,10 +4672,22 @@ async function importVaultFromSettings(): Promise<void> {
 // has it; elsewhere (the browser dev server) the Settings page keeps its zip
 // import into the open graph. Caught before the page's own handler.
 window.addEventListener('mn-settings-action', ((event: CustomEvent<MnSettingsActionDetail>) => {
-  if (event.detail?.actionId !== 'import-obsidian' || !vaultImportOffered()) return
-  event.stopPropagation()
-  afterSettingsClose(() => { void importVaultFromSettings() })
+  const actionId = event.detail?.actionId
+  if (!vaultImportOffered()) return
+  if (actionId === 'import-obsidian') {
+    event.stopPropagation()
+    afterSettingsClose(() => { void importVaultFromSettings() })
+  } else if (actionId === 'import-trello' && offeredVaultSourceKinds().has('trello')) {
+    event.stopPropagation()
+    afterSettingsClose(() => { void openVaultPreview('trello') })
+  } else if (actionId === 'import-onenote' && offeredVaultSourceKinds().has('onenote-folder')) {
+    event.stopPropagation()
+    afterSettingsClose(() => {
+      void pickOneNoteSource().then(kind => kind ? openVaultPreview(kind) : undefined)
+    })
+  }
 }) as EventListener, true)
+askVaultSourceKinds()
 
 vaultPreviewDialogEl.addEventListener('mn-vault-preview-action', ((event: CustomEvent<MnVaultPreviewActionDetail>) => {
   const controller = vaultImport()
@@ -4751,6 +4929,7 @@ async function createDocumentFromSidebar(title: string, parentId: string | null 
   const activeStore = liveSidebarMutationStore('create document')
   if (!activeStore) return
   const graphId = currentGraphId
+  const startingPanes = centerPanesController.state
   let createdDocumentId: string | null = null
   ok(`creating document "${title}"...`)
   await runFileMutation({
@@ -4761,15 +4940,19 @@ async function createDocumentFromSidebar(title: string, parentId: string | null 
     perform: async () => {
       const created = await createSidebarDocument(activeStore.contract.mcp, { graphId, title, parentId })
       createdDocumentId = created.documentId
-      if (parentId) {
-        currentSidebarExpandedFolders = new Set(currentSidebarExpandedFolders)
-        currentSidebarExpandedFolders.add(parentId)
-      }
-      if (!(await refreshAfterSidebarMutation(activeStore, graphId))) {
-        throw new SidebarMutationRejectedError('The graph changed before the new document could be checked.')
-      }
-      await openCellDocument(created.documentId)
       homeActivityStore.markCreated(graphId, created.documentId)
+      await openCreatedDocumentBeforeRefresh({
+        isCurrent: () => store === activeStore && currentGraphId === graphId && sourceSelect.value === 'CELL_LIVE',
+        shouldOpen: () => centerPanesController.state === startingPanes,
+        open: () => openCellDocument(created.documentId, null, { title }),
+        refresh: () => {
+          if (parentId) {
+            currentSidebarExpandedFolders = new Set(currentSidebarExpandedFolders)
+            currentSidebarExpandedFolders.add(parentId)
+          }
+          return refreshAfterSidebarMutation(activeStore, graphId)
+        },
+      })
     },
     isReflected: () => Boolean(
       createdDocumentId
@@ -4778,6 +4961,142 @@ async function createDocumentFromSidebar(title: string, parentId: string | null 
     reflectedMessage: `${title} is present in the current files.`,
     notReflectedMessage: `Mycl did not return ${title} in the refreshed file list.`,
   }, `created document "${title}"`, 'create document error')
+}
+
+/**
+ * Open another window on this app (Gamma's `open_window`). `path` is a
+ * same-origin app path. In a browser there is no shell, so it opens a tab.
+ */
+async function openShellWindow(kind: 'full' | 'note', path: string): Promise<void> {
+  if (!tauriInvoke) {
+    window.open(path, '_blank', 'noopener')
+    return
+  }
+  try {
+    await tauriInvoke('open_window', { kind, path })
+  } catch (error) {
+    err(`open window: ${error instanceof Error ? error.message : String(error)}`)
+  }
+}
+
+function noteWindowPath(graphId: string, documentId: string, blockId: string | null = null): string {
+  const at = blockId ? `&at=${encodeURIComponent(blockId)}` : ''
+  return `${gardenGraphPath(graphId)}?d=${encodeURIComponent(documentId)}${at}&posture=note`
+}
+
+/** Open a document alone in a note window, at a block when one is named. */
+function openDocumentInNoteWindow(documentId: string, graphId: string = currentGraphId, blockId: string | null = null): void {
+  void openShellWindow('note', noteWindowPath(graphId, documentId, blockId))
+}
+
+/**
+ * A quick note: make an untitled document and open it in its own small
+ * window. It never asks for a name, whatever the New Document setting says:
+ * a quick note starts with writing.
+ */
+async function createDocumentInNoteWindow(): Promise<void> {
+  const activeStore = liveSidebarMutationStore('create document')
+  if (!activeStore) return
+  const graphId = currentGraphId
+  const title = untitledDocumentTitle()
+  let createdDocumentId: string | null = null
+  ok(`creating note "${title}" in a new window...`)
+  await runFileMutation({
+    action: 'create-document',
+    graphId,
+    label: title,
+    store: activeStore,
+    perform: async () => {
+      const created = await createSidebarDocument(activeStore.contract.mcp, { graphId, title, parentId: null })
+      createdDocumentId = created.documentId
+      homeActivityStore.markCreated(graphId, created.documentId)
+      // The note window opens the document by id, so it need not wait for
+      // this window's file list (Epsilon's open-first ordering).
+      await openCreatedDocumentBeforeRefresh({
+        isCurrent: () => store === activeStore && currentGraphId === graphId && sourceSelect.value === 'CELL_LIVE',
+        shouldOpen: () => true,
+        open: async () => openDocumentInNoteWindow(created.documentId, graphId),
+        refresh: () => refreshAfterSidebarMutation(activeStore, graphId),
+      })
+    },
+    isReflected: () => Boolean(
+      createdDocumentId
+      && sidebarNodeById(createdDocumentId)?.label === title,
+    ),
+    reflectedMessage: `${title} is present in the current files.`,
+    notReflectedMessage: `Mycl did not return ${title} in the refreshed file list.`,
+  }, `created note "${title}"`, 'create document error')
+}
+
+/** After boot: a note window gets its drag strip, and `d=` opens its document. */
+function openLaunchDocument(): void {
+  if (noteWindow) ensureZenDragStrip()
+  if (launchNewNote) {
+    void createNoteInThisWindow()
+    return
+  }
+  if (launchDocumentId) {
+    void openDocumentFromShell({
+      graphId: currentGraphId,
+      documentId: launchDocumentId,
+      ...(launchBlockId ? { blockId: launchBlockId } : {}),
+    })
+  }
+}
+
+/**
+ * Rewrite a note window's URL to name its document: `new` goes, `d` comes.
+ * With no document, only `new` goes.
+ */
+function writeNoteWindowUrl(documentId: string | null): void {
+  try {
+    const params = new URLSearchParams(window.location.search)
+    params.delete('new')
+    if (documentId) params.set('d', documentId)
+    params.set('posture', 'note')
+    window.history.replaceState(window.history.state, '', `${gardenGraphPath(currentGraphId)}?${params.toString()}`)
+  } catch {
+    // The URL is a convenience for reload; the window keeps working without it.
+  }
+}
+
+/**
+ * A quick note from the system-wide key: make an untitled note in this
+ * window's graph and open it here. `new` leaves the URL before the note is
+ * made, so a reload never makes a second one.
+ */
+async function createNoteInThisWindow(): Promise<void> {
+  writeNoteWindowUrl(null)
+  const activeStore = liveSidebarMutationStore('quick note')
+  if (!activeStore) return
+  const graphId = currentGraphId
+  const title = untitledDocumentTitle()
+  let createdDocumentId: string | null = null
+  ok(`creating quick note "${title}"...`)
+  await runFileMutation({
+    action: 'create-document',
+    graphId,
+    label: title,
+    store: activeStore,
+    perform: async () => {
+      const created = await createSidebarDocument(activeStore.contract.mcp, { graphId, title, parentId: null })
+      createdDocumentId = created.documentId
+      writeNoteWindowUrl(created.documentId)
+      homeActivityStore.markCreated(graphId, created.documentId)
+      await openCreatedDocumentBeforeRefresh({
+        isCurrent: () => store === activeStore && currentGraphId === graphId && sourceSelect.value === 'CELL_LIVE',
+        shouldOpen: () => true,
+        open: () => openCellDocument(created.documentId, null, { title }),
+        refresh: () => refreshAfterSidebarMutation(activeStore, graphId),
+      })
+    },
+    isReflected: () => Boolean(
+      createdDocumentId
+      && sidebarNodeById(createdDocumentId)?.label === title,
+    ),
+    reflectedMessage: `${title} is present in the current files.`,
+    notReflectedMessage: `Mycl did not return ${title} in the refreshed file list.`,
+  }, `created quick note "${title}"`, 'create document error')
 }
 
 async function createFolderFromSidebar(
@@ -4858,15 +5177,6 @@ async function moveDocumentsFromSidebar(
     : `moved ${label}`, 'move document error')
 }
 
-async function moveDocumentFromSidebar(
-  documentId: string,
-  title: string,
-  parentId: string | null,
-  order: number | null = null,
-): Promise<void> {
-  return moveDocumentsFromSidebar([documentId], title, parentId, order)
-}
-
 async function moveFolderFromSidebar(
   folderId: string,
   label: string,
@@ -4901,6 +5211,37 @@ async function moveFolderFromSidebar(
   }, `moved folder "${label}" (${folderId})`, 'move folder error')
 }
 
+async function setDocumentEditabilityFromSidebar(documentId: string, editable: boolean): Promise<void> {
+  const activeStore = liveSidebarMutationStore(editable ? 'unlock document' : 'lock document')
+  if (!activeStore) return
+  const graphId = currentGraphId
+  const title = sidebarNodeById(documentId)?.label ?? documentId
+  try {
+    await setSidebarDocumentEditability(activeStore.contract.mcp, { graphId, documentId, editable })
+    if (store !== activeStore || currentGraphId !== graphId || sourceSelect.value !== 'CELL_LIVE') return
+    documentAccessFacts.set(documentId, {
+      ...cachedDocumentAccess(documentId),
+      readOnly: !editable,
+    })
+    hostEl.dispatchEvent(new CustomEvent(ORGANISM_DOCUMENT_EDITABILITY_CHANGE_EVENT, {
+      detail: { graphId, documentId, editable },
+      bubbles: true,
+      composed: true,
+    }))
+    if (currentInspectorSelection?.kind === 'document' && currentInspectorSelection.documentId === documentId) {
+      currentInspectorSelection = { ...currentInspectorSelection, readOnly: !editable }
+    }
+    notifier.success(`${editable ? 'Unlocked' : 'Locked'} "${title}"`)
+    ok(`${editable ? 'unlocked' : 'locked'} document "${title}" (${documentId})`)
+    if (!(await refreshAfterSidebarMutation(activeStore, graphId))) return
+    await refreshDocumentAccess(graphId, documentId)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    showErrorToast(`Couldn't ${editable ? 'unlock' : 'lock'} "${title}": ${message}`)
+    err(`${editable ? 'unlock' : 'lock'} document error:\n${message}`)
+  }
+}
+
 async function renameDocumentFromSidebar(documentId: string, title: string): Promise<void> {
   const activeStore = liveSidebarMutationStore('rename document')
   if (!activeStore) return
@@ -4928,37 +5269,66 @@ async function renameDocumentFromSidebar(documentId: string, title: string): Pro
   }, `renamed document "${documentId}" -> "${title}"`, 'rename document error')
 }
 
-async function deleteDocumentFromSidebar(documentId: string, title: string): Promise<void> {
+async function deleteDocumentsFromSidebar(requestedDocumentIds: readonly string[], title: string): Promise<void> {
+  const documentIds = [...new Set(requestedDocumentIds)]
+  if (documentIds.length === 0) return
   const activeStore = liveSidebarMutationStore('delete document')
   if (!activeStore) return
   const graphId = currentGraphId
-  const wasOpen = openDocId === documentId
-  ok(`deleting document "${documentId}"...`)
+  const label = documentIds.length === 1 ? title : `${documentIds.length} documents`
+  ok(documentIds.length === 1 ? `deleting document "${documentIds[0]}"...` : `deleting ${label}...`)
   await runFileMutation({
     action: 'delete',
     graphId,
-    nodeId: documentId,
-    label: title,
+    nodeId: documentIds[0],
+    label,
     store: activeStore,
     perform: async () => {
-      await deleteSidebarDocument(activeStore.contract.mcp, { graphId, documentId })
-      await activeStore.contract.documentActivation.delete({
-        userId: activeStore.contract.auth.userId(),
-        graphId,
-        documentId,
-      })
+      if (documentIds.length === 1) {
+        await deleteSidebarDocument(activeStore.contract.mcp, { graphId, documentId: documentIds[0] })
+      } else {
+        await deleteSidebarDocuments(activeStore.contract.mcp, { graphId, documentIds })
+      }
+      for (const documentId of documentIds) {
+        await activeStore.contract.documentActivation.delete({
+          userId: activeStore.contract.auth.userId(),
+          graphId,
+          documentId,
+        })
+      }
       if (store !== activeStore || currentGraphId !== graphId || sourceSelect.value !== 'CELL_LIVE') {
         throw new SidebarMutationRejectedError('The graph changed before the document deletion could be checked.')
       }
-      if (wasOpen) closeOpenDocumentSurface(documentId)
+      for (const documentId of documentIds) {
+        if (openDocId === documentId) closeOpenDocumentSurface(documentId)
+      }
       if (!(await refreshAfterSidebarMutation(activeStore, graphId))) {
         throw new SidebarMutationRejectedError('The graph changed before the document deletion could be checked.')
       }
+      if (documentIds.every(documentId => sidebarNodeById(documentId) === null)) {
+        const deletedIds = new Set(documentIds)
+        const selection = filePaneController.snapshot(graphId)
+        const remainingIds = selection.selectedIds.filter(id => !deletedIds.has(id))
+        filePaneController.setSelection(graphId, {
+          ids: remainingIds,
+          nodes: [],
+          anchorId: selection.selectionAnchorId && !deletedIds.has(selection.selectionAnchorId)
+            ? selection.selectionAnchorId
+            : remainingIds.at(-1) ?? null,
+        })
+        if (currentSidebarSelectedId && deletedIds.has(currentSidebarSelectedId)) {
+          currentSidebarSelectedId = remainingIds.at(-1) ?? null
+        }
+      }
     },
-    isReflected: () => sidebarNodeById(documentId) === null,
-    reflectedMessage: `${title} is no longer in the current files.`,
-    notReflectedMessage: `${title} is still present in the refreshed file list.`,
-  }, `deleted document "${title}" (${documentId})`, 'delete document error')
+    isReflected: () => documentIds.every(documentId => sidebarNodeById(documentId) === null),
+    reflectedMessage: `${label} ${documentIds.length === 1 ? 'is' : 'are'} no longer in the current files.`,
+    notReflectedMessage: documentIds.length === 1
+      ? `${title} is still present in the refreshed file list.`
+      : 'Not every selected document was removed from the refreshed file list.',
+  }, documentIds.length === 1
+    ? `deleted document "${title}" (${documentIds[0]})`
+    : `deleted ${label}`, 'delete document error')
 }
 
 async function renameFolderFromSidebar(folderId: string, name: string): Promise<void> {
@@ -5186,14 +5556,20 @@ function handleSidebarNodeToggle(detail: SidebarNodeDetail): void {
  * adapters used by the Move commands. The component owns only hover geometry;
  * graph writes and refresh policy remain shell effects. */
 function handleSidebarNodeDrop(detail: SidebarNodeDropDetail): void {
-  const mutation = resolveSidebarDrop(currentSidebarSections, detail)
-  if (!mutation) return
-  const { source, parentId, order } = mutation
+  if ((detail.sourceIds?.length ?? 1) > 1 && detail.position !== 'inside') return
+  const sourceIds = [...new Set([detail.sourceId, ...(detail.sourceIds ?? [])])]
+  const mutations = []
+  for (const sourceId of sourceIds) {
+    const mutation = resolveSidebarDrop(currentSidebarSections, { ...detail, sourceId })
+    if (!mutation) return
+    mutations.push(mutation)
+  }
+  const { source, parentId, order } = mutations[0]
 
   if (source.kind === 'folder') {
-    void moveFolderFromSidebar(source.id, source.label, parentId, order)
-  } else {
-    void moveDocumentFromSidebar(source.id, source.label, parentId, order)
+    if (mutations.length === 1) void moveFolderFromSidebar(source.id, source.label, parentId, order)
+  } else if (mutations.every(mutation => mutation.source.kind === 'document')) {
+    void moveDocumentsFromSidebar(mutations.map(mutation => mutation.source.id), source.label, parentId, order)
   }
 }
 
@@ -5259,10 +5635,21 @@ function selectionForSidebarNode(detail: SidebarActionDetail): SelectedObject | 
         title: node.label,
         parentId: node.parentId ?? null,
         section: 'documents',
+        readOnly: node.readOnly === true,
+        generated: node.generated === true,
       }
     default:
       return { kind: node.kind, graphId: currentGraphId, id: detail.nodeId, label: node.label }
   }
+}
+
+function sidebarActionDocumentIds(detail: SidebarActionDetail): readonly string[] {
+  const nodes = detail.nodes?.length ? detail.nodes : detail.node ? [detail.node] : []
+  return nodes.length > 0 && nodes.every(node =>
+    (node.kind === 'document' || node.kind === undefined) && node.section !== 'artifacts',
+  )
+    ? nodes.map(node => node.id)
+    : []
 }
 
 function handleSidebarAction(detail: SidebarActionDetail): void {
@@ -5328,6 +5715,7 @@ function handleSidebarAction(detail: SidebarActionDetail): void {
       if (!commandId) return
       void shellCommandRegistry.exec(commandId, buildCommandContext({
         selection,
+        sidebarDocumentIds: sidebarActionDocumentIds(detail),
         origin: `sidebar ${detail.action}: ${detail.nodeId ?? 'unknown node'}`,
       }))
       return
@@ -5396,6 +5784,17 @@ function menuHasEnabledItem(entries: readonly MenuEntry[]): boolean {
 function selectedDocumentId(selection: SelectedObject | null): string | null {
   if (selection?.kind !== 'document') return null
   return typeof selection.documentId === 'string' ? selection.documentId : null
+}
+
+function ordinaryDocumentEditability(ctx: CommandContext): { readonly documentId: string; readonly readOnly: boolean } | null {
+  const documentId = selectedDocumentId(ctx.selection)
+  if (!documentId || ctx.selection?.generated === true) return null
+  const access = cachedDocumentAccess(documentId)
+  if (access.derived || access.readOnlyOwner) return null
+  return {
+    documentId,
+    readOnly: access.readOnly || ctx.selection?.readOnly === true,
+  }
 }
 
 function selectedDocumentTitle(selection: SelectedObject | null, fallback: string): string {
@@ -5468,15 +5867,10 @@ function selectedArtifactTitle(selection: SelectedObject | null, fallback: strin
 
 function showSidebarNodeMenu(detail: SidebarActionDetail): void {
   const selection = selectionForSidebarNode(detail)
-  const menuNodes = detail.nodes?.length ? detail.nodes : detail.node ? [detail.node] : []
-  const sidebarMoveDocumentIds = menuNodes.every(node =>
-    (node.kind === 'document' || node.kind === undefined) && node.section !== 'artifacts',
-  )
-    ? menuNodes.map(node => node.id)
-    : []
+  const sidebarDocumentIds = sidebarActionDocumentIds(detail)
   const ctx = buildCommandContext({
     selection,
-    sidebarMoveDocumentIds,
+    sidebarDocumentIds,
     origin: detail.nodeId ? `sidebar node menu: ${detail.nodeId}` : 'sidebar node menu',
   })
   const entries = shellCommandRegistry.toMenuEntries(ctx, 'context')
@@ -5674,6 +6068,28 @@ shellCommandRegistry.register([
     run: () => promptAndCreateDocument(),
   },
   {
+    id: 'document.new-in-window',
+    label: 'New Note in New Window',
+    category: 'Document',
+    icon: 'pencil',
+    shortcut: 'Mod+Alt+N',
+    keywords: ['new', 'note', 'quick', 'window', 'create'],
+    surfaces: ['palette', 'shortcut', 'menu'] as const,
+    when: () => sourceSelect.value === 'CELL_LIVE' && store !== null,
+    run: () => { void createDocumentInNoteWindow() },
+  },
+  {
+    id: 'window.new',
+    label: 'New Window',
+    category: 'View',
+    icon: 'external-link',
+    shortcut: 'Mod+Shift+N',
+    keywords: ['new', 'window'],
+    surfaces: ['palette', 'shortcut', 'menu'] as const,
+    when: () => sourceSelect.value === 'CELL_LIVE' && store !== null,
+    run: () => { void openShellWindow('full', gardenGraphPath(currentGraphId)) },
+  },
+  {
     id: 'file.import',
     label: 'Import Documents…',
     category: 'Document',
@@ -5696,6 +6112,19 @@ shellCommandRegistry.register([
       const documentId = selectedDocumentId(ctx.selection)
       if (!documentId) return
       void openCellDocument(documentId)
+    },
+  },
+  {
+    id: 'document.open-in-window',
+    label: 'Open in New Window',
+    category: 'Document',
+    icon: 'external-link',
+    keywords: ['open', 'window', 'note', 'document'],
+    surfaces: ['context'] as const,
+    appliesTo: (selection) => selection?.kind === 'document',
+    run: (ctx: CommandContext) => {
+      const documentId = selectedDocumentId(ctx.selection)
+      if (documentId) openDocumentInNoteWindow(documentId)
     },
   },
   {
@@ -5734,6 +6163,76 @@ shellCommandRegistry.register([
       const documentId = selectedDocumentId(ctx.selection) ?? ctx.documentId
       if (!documentId) return
       openDocHistory(documentId, commandOrigin(ctx, 'command: document.history'))
+    },
+  },
+  {
+    id: 'document.lock',
+    label: 'Lock Document',
+    category: 'Document',
+    icon: 'lock',
+    keywords: ['lock', 'read-only', 'protect', 'document'],
+    surfaces: ['context'] as const,
+    appliesTo: (selection) => selection?.kind === 'document',
+    when: (ctx) => {
+      const target = ordinaryDocumentEditability(ctx)
+      return target ? !target.readOnly : false
+    },
+    run: (ctx: CommandContext) => {
+      const target = ordinaryDocumentEditability(ctx)
+      if (target) void setDocumentEditabilityFromSidebar(target.documentId, false)
+    },
+  },
+  {
+    id: 'document.unlock',
+    label: 'Unlock Document',
+    category: 'Document',
+    icon: 'unlock',
+    keywords: ['unlock', 'editable', 'unprotect', 'document'],
+    surfaces: ['context'] as const,
+    appliesTo: (selection) => selection?.kind === 'document',
+    when: (ctx) => {
+      const target = ordinaryDocumentEditability(ctx)
+      return target ? target.readOnly : false
+    },
+    run: (ctx: CommandContext) => {
+      const target = ordinaryDocumentEditability(ctx)
+      if (target) void setDocumentEditabilityFromSidebar(target.documentId, true)
+    },
+  },
+  {
+    id: 'document.favorite.add',
+    label: 'Add to Favorites',
+    category: 'Document',
+    icon: 'star',
+    keywords: ['favorite', 'pin', 'bookmark', 'document'],
+    surfaces: ['context'] as const,
+    appliesTo: (selection) => selection?.kind === 'document',
+    when: (ctx) => {
+      const documentId = selectedDocumentId(ctx.selection)
+      return documentId ? !filePaneController.snapshot(currentGraphId).favoriteIds.includes(documentId) : false
+    },
+    run: (ctx: CommandContext) => {
+      const documentId = selectedDocumentId(ctx.selection)
+      if (!documentId) return
+      void filePaneController.setFavorite(currentGraphId, documentId, true).then(() => rerenderCurrentSource())
+    },
+  },
+  {
+    id: 'document.favorite.remove',
+    label: 'Remove from Favorites',
+    category: 'Document',
+    icon: 'star',
+    keywords: ['unfavorite', 'unpin', 'bookmark', 'document'],
+    surfaces: ['context'] as const,
+    appliesTo: (selection) => selection?.kind === 'document',
+    when: (ctx) => {
+      const documentId = selectedDocumentId(ctx.selection)
+      return documentId ? filePaneController.snapshot(currentGraphId).favoriteIds.includes(documentId) : false
+    },
+    run: (ctx: CommandContext) => {
+      const documentId = selectedDocumentId(ctx.selection)
+      if (!documentId) return
+      void filePaneController.setFavorite(currentGraphId, documentId, false).then(() => rerenderCurrentSource())
     },
   },
   {
@@ -5813,12 +6312,12 @@ shellCommandRegistry.register([
     keywords: ['move', 'folder', 'document'],
     surfaces: ['context', 'menu'] as const,
     appliesTo: (selection) => selection?.kind === 'document',
-    when: (ctx) => !Array.isArray(ctx.sidebarMoveDocumentIds) || ctx.sidebarMoveDocumentIds.length > 0,
+    when: (ctx) => !Array.isArray(ctx.sidebarDocumentIds) || ctx.sidebarDocumentIds.length > 0,
     run: (ctx: CommandContext) => {
       const documentId = selectedDocumentId(ctx.selection)
       if (!documentId) return
-      const capturedIds = Array.isArray(ctx.sidebarMoveDocumentIds)
-        ? ctx.sidebarMoveDocumentIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
+      const capturedIds = Array.isArray(ctx.sidebarDocumentIds)
+        ? ctx.sidebarDocumentIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
         : null
       if (capturedIds && capturedIds.length === 0) return
       const documentIds = capturedIds && capturedIds.length > 0 ? capturedIds : [documentId]
@@ -5861,18 +6360,26 @@ shellCommandRegistry.register([
     variant: 'danger',
     surfaces: ['context', 'menu'] as const,
     appliesTo: (selection) => selection?.kind === 'document',
+    when: (ctx) => !Array.isArray(ctx.sidebarDocumentIds) || ctx.sidebarDocumentIds.length > 0,
     run: (ctx: CommandContext) => {
       const documentId = selectedDocumentId(ctx.selection)
       if (!documentId) return
+      const capturedIds = Array.isArray(ctx.sidebarDocumentIds)
+        ? ctx.sidebarDocumentIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
+        : null
+      if (capturedIds && capturedIds.length === 0) return
+      const documentIds = capturedIds && capturedIds.length > 0 ? capturedIds : [documentId]
       const title = selectedDocumentTitle(ctx.selection, documentId)
       void confirmAction({
-        title: 'Delete Document',
-        message: `Delete "${title}" from this graph? This cannot be undone here.`,
+        title: documentIds.length > 1 ? `Delete ${documentIds.length} Documents` : 'Delete Document',
+        message: documentIds.length > 1
+          ? `Delete ${documentIds.length} selected documents from this graph? This cannot be undone here.`
+          : `Delete "${title}" from this graph? This cannot be undone here.`,
         confirmText: 'Delete',
         variant: 'danger',
       }).then((confirmed) => {
         if (!confirmed) return
-        void deleteDocumentFromSidebar(documentId, title)
+        void deleteDocumentsFromSidebar(documentIds, title)
       })
     },
   },
@@ -6348,6 +6855,12 @@ documentSwitcherEl.addEventListener('mn-document-switcher-open-graph', ((event: 
   if (!graphId || graphId === currentGraphId) return
   const summary = workspaceSummaries().find(entry => entry.graphId === graphId)
   if (summary) workspaceChromeOptions().onWorkspaceSelect?.(summary)
+}) as EventListener)
+
+// ⌘O's "Replace in Graph…" button: the search becomes the Find field.
+documentSwitcherEl.addEventListener('mn-document-switcher-replace', ((event: CustomEvent<MnDocumentSwitcherReplaceDetail>) => {
+  documentSwitcherEl.open = false
+  openReplaceInGraph(event.detail?.query?.trim() ?? '')
 }) as EventListener)
 
 documentSwitcherEl.addEventListener('mn-document-switcher-sort-change', ((event: CustomEvent<MnDocumentSwitcherSortDetail>) => {
@@ -6981,7 +7494,7 @@ function teardownPaneEditorClaim(paneId: CenterPaneId): void {
 }
 
 function ensureEditorClaim(): EditorClaim | null {
-  if (!store || !openDocId || currentTagLens || currentZoteroSourceSurface || currentArtifactSurface) {
+  if (!store || !openDocId || currentTagLens || currentZoteroSourceSurface || currentArtifactSurface || currentReplaceInGraphOptions()) {
     teardownEditorClaim()
     return null
   }
@@ -8264,7 +8777,7 @@ function currentSalienceWriteAccess(): SalienceWriteAccess {
 
 /**
  * Effective access per document, as the CELL reports it — not the workspace
- * flag, which `make_document_editable` can clear. See document-access.ts for
+ * flag, which `make_document_editable` can change. See document-access.ts for
  * why that distinction cost a real bug.
  *
  * Cached because it is asked on every render (once per pane) and answered by a
@@ -8276,6 +8789,21 @@ const documentAccessFacts = new Map<string, DocumentAccessFacts>()
 
 function cachedDocumentAccess(documentId: string): DocumentAccessFacts {
   return documentAccessFacts.get(documentId) ?? OPEN_ACCESS
+}
+
+function openDocumentIdsForAccess(): string[] {
+  const ids = new Set<string>()
+  if (openDocId) ids.add(openDocId)
+  for (const pane of [centerPanesController.state.primary, centerPanesController.state.secondary]) {
+    if (pane?.current.kind === 'document') ids.add(pane.current.documentId)
+  }
+  return [...ids]
+}
+
+function refreshOpenDocumentAccess(graphId: string): void {
+  for (const documentId of openDocumentIdsForAccess()) {
+    void refreshDocumentAccess(graphId, documentId)
+  }
 }
 
 /** Ask the cell, cache it, and re-render only if the answer changed. */
@@ -8292,8 +8820,14 @@ async function refreshDocumentAccess(graphId: string, documentId: string): Promi
     && previous.readOnly === facts.readOnly
     && previous.derived === facts.derived
     && previous.readOnlyOwner === facts.readOnlyOwner
+  if (store !== activeStore || graphId !== currentGraphId) return
   if (unchanged) return
   documentAccessFacts.set(documentId, facts)
+  hostEl.dispatchEvent(new CustomEvent(ORGANISM_DOCUMENT_EDITABILITY_CHANGE_EVENT, {
+    detail: { graphId, documentId, editable: !facts.readOnly },
+    bubbles: true,
+    composed: true,
+  }))
   if (sourceSelect.value === 'CELL_LIVE') rerenderCurrentSource()
 }
 
@@ -9036,6 +9570,7 @@ function renderConfig(config: WorkspaceConfig, app: string | undefined): string 
   const centerPanesVisible = editorClaims.size > 0 || centerPanesController.state.secondary !== null
   const paneEditorHosts = centerPaneEditorHostOptions()
   const tagLens = currentTagLens
+  const replaceInGraphOptions = currentReplaceInGraphOptions()
   const zoteroSource = currentZoteroSourceSurface
   const artifactSurface = currentArtifactSurface
   const docHistorySurface = currentDocHistorySurface
@@ -9232,6 +9767,7 @@ function renderConfig(config: WorkspaceConfig, app: string | undefined): string 
     wirePinnedBlocks: currentPinnedWireBlocks,
     wirePinnedBlockContexts: currentPinnedWireBlockContexts,
     wirePinnedNodeContexts: currentPinnedWireNodeContexts,
+    ...(replaceInGraphOptions ? { replaceInGraph: replaceInGraphOptions } : {}),
     ...(tagLens
       ? {
           tagLens: {
@@ -9485,6 +10021,7 @@ function syncGraphCommands(): void {
 function rerenderCurrentSource(): void {
   if (nativeMenu) syncGraphCommands()
   nativeMenu?.sync()
+  syncNoteWindowTitle()
   reflectWorkspaceLifetimeAndReapply()
   if (sourceSelect.value === 'CELL_LIVE') {
     if (store) renderCellState(store.getState(), configStore?.get())
@@ -10341,10 +10878,12 @@ function startCellMode(): void {
       void refreshDailyNotes()
       void refreshHumanRecents(true)
       // A cold-boot session restore sets `openDocId` directly (above) rather than
-      // through `activateDocumentSurface` — the only other place wire/salience
-      // bundles get fetched. Without this, reloading straight into an already-open
-      // document shows neither wires nor ratings until you navigate away and back.
+      // through `activateDocumentSurface` — the other place document-owned reads
+      // are fetched. Without this, reloading straight into an already-open
+      // document misses its access, wires, ratings and chronicle until you
+      // navigate away and back.
       if (openDocId) {
+        void refreshOpenDocumentAccess(graphId)
         void refreshWireBundle()
         void refreshSalienceBundle()
         void refreshDocumentChronicle()
@@ -10369,17 +10908,13 @@ function startCellMode(): void {
 }
 
 interface CenterPaneOpenTarget {
+  readonly title?: string
   readonly paneId?: CenterPaneId
   readonly placement?: 'active' | 'split'
 }
 
-function centerPaneLocationForDocument(graphId: string, documentId: string): CenterPaneLocation {
-  return {
-    kind: 'document',
-    graphId,
-    documentId,
-    title: sidebarNodeById(documentId)?.label ?? documentId,
-  }
+function centerPaneLocationForDocument(graphId: string, documentId: string, title?: string): CenterPaneLocation {
+  return documentPaneLocation(graphId, documentId, title, sidebarNodeById(documentId)?.label)
 }
 
 function activateCenterPanesSession(graphId: string): void {
@@ -10448,6 +10983,7 @@ function activateDocumentSurface(
   void refreshDocumentChronicle()
   queueMicrotask(prepareCenterPaneAdjacency)
   void refreshSalienceBundle()
+  void refreshDocumentAccess(currentGraphId, docId)
   ok(`${origin}: opened document "${docId}" in ${centerPanesController.state.activePaneId}`)
 }
 
@@ -10488,7 +11024,7 @@ async function openCellDocument(
     detail: {
       paneId: target.paneId ?? centerPanesController.state.activePaneId,
       placement: target.placement ?? 'active',
-      location: centerPaneLocationForDocument(currentGraphId, docId),
+      location: centerPaneLocationForDocument(currentGraphId, docId, target.title),
       reason: target.placement === 'split' ? 'open-in-split' : 'choose-document',
       activate: true,
     },
@@ -10498,10 +11034,6 @@ async function openCellDocument(
   // A block focus request moves the caret itself; otherwise the page is
   // ready to type into as soon as its editor exists.
   if (!focusRequest) focusWhenReady(() => editorHostElementForPane(openedPaneId))
-  // Ask the cell who owns this document. Cheap (a clipped envelope) and
-  // fire-and-forget: the render uses the cached answer, and a late or
-  // failed reply leaves the document editable rather than stuck.
-  void refreshDocumentAccess(currentGraphId, docId)
 }
 
 async function openDocumentFromShell(
@@ -10597,11 +11129,31 @@ function toggleZenMode(): void {
  * from. This strip is invisible and sits where the top bar was; index.html
  * shows it only in zen mode.
  */
+/**
+ * A note window is named for its document, as a document window is on a Mac:
+ * the page title (which the shell can show as the window's title) and a
+ * centred name in the drag strip, since zen hides the top bar.
+ */
+function syncNoteWindowTitle(): void {
+  if (!noteWindow) return
+  const title = (openDocId ? sidebarNodeById(openDocId)?.label : null)?.trim() || ''
+  const next = title || 'Mycl'
+  if (document.title !== next) document.title = next
+  ensureZenDragStrip()
+  const label = document.querySelector<HTMLElement>('.zen-drag-strip .zen-drag-title')
+  if (label && label.textContent !== title) label.textContent = title
+}
+
 function ensureZenDragStrip(): void {
   if (document.querySelector('.zen-drag-strip')) return
   const strip = document.createElement('div')
   strip.className = 'zen-drag-strip'
   strip.setAttribute('aria-hidden', 'true')
+  if (noteWindow) {
+    const label = document.createElement('span')
+    label.className = 'zen-drag-title'
+    strip.append(label)
+  }
   strip.addEventListener('mousedown', (event) => {
     if (event.button !== 0) return
     if (event.detail === 2) {
@@ -11025,6 +11577,16 @@ function helpGraphOps(): HelpGraphOps | null {
 function graphTitleFor(graphId: string): string {
   return workspaceGraphs.find(graph => graph.graphId === graphId)?.title || graphId
 }
+
+document.addEventListener(HELP_SHOW_NOTICES_EVENT, ((event: CustomEvent<HelpRequestDetail>) => {
+  const resolve = event.detail?.resolve ?? (() => undefined)
+  const invoke = nativeVaultInvoke()
+  if (!invoke) {
+    resolve({ ok: false, message: 'Only the desktop app can open the notices.' })
+    return
+  }
+  void openThirdPartyNotices((command, args) => invoke(command, args)).then(resolve)
+}) as EventListener)
 
 document.addEventListener(HELP_ADD_GETTING_STARTED_EVENT, ((event: CustomEvent<HelpRequestDetail>) => {
   const resolve = event.detail?.resolve ?? (() => undefined)
@@ -11592,6 +12154,17 @@ shellCommandRegistry.register([
     run: () => activeEditorHostElement()?.openFind(),
   },
   {
+    id: 'edit.replace-in-graph',
+    label: 'Replace in Graph…',
+    category: 'Edit',
+    icon: 'search',
+    shortcut: 'Mod+Alt+F',
+    keywords: ['replace', 'find', 'rename', 'redact', 'graph', 'everywhere'],
+    surfaces: ['palette', 'shortcut', 'menu'] as const,
+    when: () => sourceSelect.value === 'CELL_LIVE' && store !== null,
+    run: () => openReplaceInGraph(),
+  },
+  {
     id: 'edit.add-comment',
     label: 'Add Comment',
     category: 'Edit',
@@ -11752,6 +12325,11 @@ if (isTauriHost()) {
       bridge: {
         invoke: (command, args) => core.invoke(command, args),
         listen: (name, handler) => event.listen(name, handler),
+        windowLabel: shellWindowLabel(),
+        onWindowFocus: (onFocus) => {
+          window.addEventListener('focus', onFocus)
+          return () => window.removeEventListener('focus', onFocus)
+        },
       },
       onError: (error) => err(`native menu: ${error instanceof Error ? error.message : String(error)}`),
     })
@@ -12600,6 +13178,7 @@ async function bootOrganism(): Promise<void> {
     // Boot: the app has no prior mode, so this is always a genuine entry.
     cellControls.hidden = false
     startCellMode()
+    openLaunchDocument()
     void refreshNativeGraphs()
     ok(
       `Garden native: loading ${currentGraphId} through the Tauri cell` +
@@ -12663,6 +13242,7 @@ async function bootOrganism(): Promise<void> {
     // Boot: the app has no prior mode, so this is always a genuine entry.
     cellControls.hidden = false
     startCellMode()
+    openLaunchDocument()
     void refreshNativeGraphs()
     ok(`local Garden: loading ${cellGraphId.value.trim() || 'organism-dev'} through the authenticated /cell proxy`)
     return

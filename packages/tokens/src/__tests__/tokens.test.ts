@@ -730,6 +730,17 @@ describe('@shrubbery/tokens — material hierarchy', () => {
   })
 })
 
+describe('@shrubbery/tokens — text selection', () => {
+  it('uses the active accent and readable text instead of the system highlight', () => {
+    const css = read('semantic.css')
+    const defaults = parseBlocks(css).get(':root') ?? {}
+    expect(defaults['--mn-color-selection-bg']).toBe('rgb(var(--mn-color-accent-ch) / 0.26)')
+    expect(defaults['--mn-color-selection-text']).toBe('var(--mn-color-text-primary)')
+    expect(css).toMatch(/::selection\s*\{[^}]*background:\s*var\(--mn-color-selection-bg\)/s)
+    expect(css).toMatch(/::selection\s*\{[^}]*color:\s*var\(--mn-color-selection-text\)/s)
+  })
+})
+
 describe('@shrubbery/tokens — editor material axis', () => {
   const materialBlocks = parseBlocks(read('editor-material.css'))
   const defaults = materialBlocks.get(':root') ?? {}
@@ -739,6 +750,14 @@ describe('@shrubbery/tokens — editor material axis', () => {
     expect(EDITOR_MATERIAL_APPLICATIONS.continuous.value).toBeNull()
     expect(EDITOR_MATERIAL_APPLICATIONS.continuous.appliesAttribute).toContain('removeAttribute')
     expect(defaults['--mn-editor-sheet-width']).toContain('var(--mn-editor-line-width, 784px)')
+  })
+
+  it('aligns either material to the left without changing its vertical rhythm', () => {
+    const left = materialBlocks.get('[data-editor-alignment="left"]') ?? {}
+    expect(left['--mn-editor-sheet-margin-inline']).toBe('0')
+    expect(defaults['--mn-editor-sheet-margin']).toBe('0 var(--mn-editor-sheet-margin-inline, auto)')
+    expect(paper['--mn-editor-sheet-margin']).toContain('var(--mn-space-8, 2rem)')
+    expect(paper['--mn-editor-sheet-margin']).toContain('var(--mn-space-16, 4rem)')
   })
 
   it('registers an honest paper surface without claiming pagination', () => {
@@ -752,7 +771,7 @@ describe('@shrubbery/tokens — editor material axis', () => {
 
   it('has only the two materials, and neither draws a ruler (Eschaton, 2026-10-14)', () => {
     expect(Object.keys(EDITOR_MATERIAL_APPLICATIONS).sort()).toEqual(['continuous', 'paper'])
-    expect([...materialBlocks.keys()].sort()).toEqual([':root', '[data-editor-material="paper"]'])
+    expect([...materialBlocks.keys()].sort()).toEqual([':root', '[data-editor-alignment="left"]', '[data-editor-material="paper"]'])
     expect(read('editor-material.css')).not.toContain('ruler')
   })
 

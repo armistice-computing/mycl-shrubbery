@@ -3,9 +3,11 @@ import '@shrubbery/components'
 
 import {
   GARDEN_DEFAULT,
+  type FilePaneActionDetail,
   type FilePaneCapabilities,
   type FilePaneColumnPathChangeDetail,
   type FilePaneGrouping,
+  type FilePaneNodeDropDetail,
   type FilePaneSection,
   type FilePaneSelectionDetail,
   type FilePaneSort,
@@ -30,6 +32,21 @@ const SECTIONS: readonly FilePaneSection[] = Object.freeze([
         children: [
           { id: 'doc-zeta', label: 'Zeta field notes', kind: 'document', order: 0, connectivity: 2, section: 'documents' },
           { id: 'doc-alpha', label: 'Alpha parity plan', kind: 'document', order: 1, connectivity: 9, section: 'documents' },
+          {
+            id: 'folder-a', label: 'Alpha', kind: 'folder', expanded: false, section: 'documents',
+            children: [{
+              id: 'folder-b', label: 'Beta', kind: 'folder', expanded: false, section: 'documents',
+              children: [{
+                id: 'folder-c', label: 'Gamma', kind: 'folder', expanded: false, section: 'documents',
+                children: [{
+                  id: 'folder-d', label: 'Delta', kind: 'folder', expanded: false, section: 'documents',
+                  children: [{
+                    id: 'folder-e', label: 'Epsilon', kind: 'folder', expanded: false, section: 'documents', children: [],
+                  }],
+                }],
+              }],
+            }],
+          },
         ],
       },
       { id: 'doc-root', label: 'Root daily note', kind: 'document', order: 1, connectivity: 4, section: 'documents' },
@@ -76,6 +93,8 @@ interface HarnessState {
   readonly status: FilePaneStatus
   readonly refreshCount: number
   readonly openedIds: readonly string[]
+  readonly drops: readonly FilePaneNodeDropDetail[]
+  readonly actions: readonly FilePaneActionDetail[]
 }
 
 interface HarnessBridge {
@@ -101,6 +120,8 @@ let status: FilePaneStatus = 'ready'
 let capabilities: FilePaneCapabilities = DEFAULT_CAPABILITIES
 let refreshCount = 0
 let openedIds: string[] = []
+let drops: FilePaneNodeDropDetail[] = []
+let actions: FilePaneActionDetail[] = []
 
 function snapshot(): HarnessState {
   return Object.freeze({
@@ -117,6 +138,8 @@ function snapshot(): HarnessState {
     status,
     refreshCount,
     openedIds: Object.freeze([...openedIds]),
+    drops: Object.freeze([...drops]),
+    actions: Object.freeze([...actions]),
   })
 }
 
@@ -179,7 +202,12 @@ function renderFixture(): void {
         openedIds = [...openedIds, detail.id]
         renderFixture()
       },
+      onNodeDrop: detail => {
+        drops = [...drops, detail]
+        renderFixture()
+      },
       onAction: detail => {
+        actions = [...actions, detail]
         if (detail.action === 'refresh') refreshCount += 1
         renderFixture()
       },

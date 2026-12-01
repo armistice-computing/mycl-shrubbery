@@ -15,6 +15,7 @@ import {
   tagListSparql,
   sidebarWireCountSparql,
   sidebarSectionsWithOpenedTimes,
+  sidebarSectionsWithFavorites,
   type SidebarDocumentRest,
 } from '../sidebar-documents.js'
 
@@ -404,16 +405,35 @@ describe('sidebar document projection', () => {
     expect(sections[0].nodes?.[0].children?.[0]).toMatchObject({ id: 'a', lastAccessedAt: 20 })
     expect(sections[0].nodes?.[1]).not.toHaveProperty('lastAccessedAt')
   })
+
+  it('projects favorites above Documents, flat and in the order added, skipping missing documents', () => {
+    const sections = sidebarSectionsWithFavorites([
+      { id: 'documents', label: 'Documents', nodes: [
+        { id: 'folder', label: 'Folder', kind: 'folder', children: [{ id: 'a', label: 'A', kind: 'document', parentId: 'folder' }] },
+        { id: 'b', label: 'B', kind: 'document' },
+      ] },
+      { id: 'tags', label: 'Tags', nodes: [] },
+    ], ['b', 'missing', 'a'])
+
+    expect(sections.map(section => section.id)).toEqual(['favorites', 'documents', 'tags'])
+    expect(sections[0]).toMatchObject({ label: 'Favorites', icon: 'star', count: 2 })
+    expect(sections[0].nodes?.map(node => [node.id, node.parentId, node.children])).toEqual([
+      ['b', undefined, undefined],
+      ['a', 'folder', undefined],
+    ])
+    expect(sections[1].nodes?.[0].children?.[0]).toMatchObject({ id: 'a', parentId: 'folder' })
+    expect(sidebarSectionsWithFavorites(sections, ['missing'])).toEqual(sections)
+  })
 })
 
 describe('generated pages', () => {
-  it('needs both a node-owned id and read-only', () => {
-    expect(isGeneratedDocument('geist-important-blocks', true)).toBe(true)
-    expect(isGeneratedDocument('geist-diary-agent-mu', true)).toBe(true)
-    expect(isGeneratedDocument('default_x1-dream-journal', true)).toBe(true)
-    // A person's own document named geist-…, and an imported read-only PDF.
-    expect(isGeneratedDocument('geist-2-1-spec', false)).toBe(false)
-    expect(isGeneratedDocument('doc-imported-pdf', true)).toBe(false)
+  it('uses the native-view family, never a user-set read-only flag', () => {
+    expect(isGeneratedDocument('geist-important-blocks')).toBe(true)
+    expect(isGeneratedDocument('geist-diary-agent-mu')).toBe(true)
+    expect(isGeneratedDocument('default_x1-dream-journal')).toBe(true)
+    expect(isGeneratedDocument('geist-2-1-spec')).toBe(false)
+    expect(isGeneratedDocument('geist-notes')).toBe(false)
+    expect(isGeneratedDocument('doc-imported-pdf')).toBe(false)
   })
 
   it('marks the row and carries the mark onto the tree node', () => {
@@ -425,6 +445,15 @@ describe('generated pages', () => {
     expect(doc).toMatchObject({ id: 'geist-diary-agent-mu', generated: true })
     const plain = sidebarDocumentFromRow({ doc: '<urn:mnemosyne:local:document:doc-a>', label: '"A"' })
     expect(plain).not.toHaveProperty('generated')
+    const lockedOrdinary = sidebarDocumentFromRow({
+      doc: '<urn:mnemosyne:local:document:geist-notes>',
+      label: '"User notes"',
+      readOnly: '"true"^^<http://www.w3.org/2001/XMLSchema#boolean>',
+    })
+    expect(lockedOrdinary).not.toHaveProperty('generated')
+    const [ordinaryNode] = sidebarDocumentTree([lockedOrdinary!], [], null)
+    expect(ordinaryNode).toMatchObject({ id: 'geist-notes', readOnly: true })
+    expect(ordinaryNode).not.toHaveProperty('generated')
     const [node] = sidebarDocumentTree([doc!], [], null)
     expect(node).toMatchObject({ id: 'geist-diary-agent-mu', generated: true })
   })

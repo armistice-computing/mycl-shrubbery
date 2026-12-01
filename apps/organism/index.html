@@ -655,6 +655,26 @@
         z-index: 50;
         height: 28px;
       }
+      /* A note window's document name, where a native title would sit. Clear
+         of the window controls on the left; clicks fall through to the strip,
+         so the name drags the window too. */
+      .zen-drag-title {
+        position: absolute;
+        /* 40px tall, as the top bar is, so the name shares the window
+           controls' centerline (garden window_settings.rs TRAFFIC_LIGHTS). */
+        inset: 0 84px auto;
+        height: 40px;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        text-align: center;
+        pointer-events: none;
+        font: 500 12px/40px var(--mn-font-chrome, var(--mn-font-sans, system-ui, sans-serif));
+        color: var(--mn-color-text-secondary, currentColor);
+      }
+      .zen-drag-title:empty {
+        display: none;
+      }
       :root[data-zen] #host [data-surface-main] {
         padding-top: 28px;
         background: var(--mn-editor-canvas-surface, var(--mn-color-surface-canvas));

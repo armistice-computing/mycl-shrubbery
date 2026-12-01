@@ -4,11 +4,13 @@ import {
   createSidebarFolder,
   defaultSidebarIdFactory,
   deleteSidebarDocument,
+  deleteSidebarDocuments,
   deleteSidebarFolder,
   moveSidebarDocument,
   moveSidebarDocuments,
   moveSidebarFolder,
   makeSidebarDocumentEditable,
+  setSidebarDocumentEditability,
   renameSidebarDocument,
   renameSidebarFolder,
   sidebarDocumentIdsRequiringMove,
@@ -117,6 +119,25 @@ describe('sidebar mutation adapter', () => {
         },
       },
     ])
+  })
+
+  it('deletes a selected document batch through Garden’s generic delete tool', async () => {
+    const mcp = recordingMcp()
+
+    await deleteSidebarDocuments(mcp, {
+      graphId: ' graph-a ',
+      documentIds: [' doc-a ', 'doc-b', 'doc-a'],
+    })
+
+    expect(mcp.calls).toEqual([{
+      name: 'delete',
+      args: { graphId: 'graph-a', type: 'documents', documentIds: ['doc-a', 'doc-b'] },
+    }])
+    await expect(deleteSidebarDocuments(mcp, {
+      graphId: 'graph-a',
+      documentIds: [],
+    })).rejects.toThrow('documentIds is required')
+    expect(mcp.calls).toHaveLength(1)
   })
 
   it('renames and deletes folders with the existing Garden MCP tools', async () => {
@@ -281,6 +302,22 @@ describe('sidebar mutation adapter', () => {
       name: 'make_document_editable',
       args: { graphId: 'graph-a', documentId: 'imported-pdf' },
     }])
+  })
+
+  it('uses the same authoritative tool for both lock and unlock', async () => {
+    const mcp = recordingMcp()
+    await setSidebarDocumentEditability(mcp, { graphId: 'graph-a', documentId: 'doc-a', editable: false })
+    await setSidebarDocumentEditability(mcp, { graphId: 'graph-a', documentId: 'doc-a', editable: true })
+    expect(mcp.calls).toEqual([
+      {
+        name: 'make_document_editable',
+        args: { graphId: 'graph-a', documentId: 'doc-a', editable: false },
+      },
+      {
+        name: 'make_document_editable',
+        args: { graphId: 'graph-a', documentId: 'doc-a', editable: true },
+      },
+    ])
   })
 
   it('normalizes local ids without backend imports', () => {

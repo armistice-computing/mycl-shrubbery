@@ -76,6 +76,18 @@ export interface GardendSettingsOperationsOptions {
   readonly jobTimeoutMs?: number
   readonly sleep?: (ms: number) => Promise<void>
   readonly now?: () => number
+  /**
+   * False in a second desktop window. The shell answers vault selection only
+   * in the main window, so there the vault import is off and says where to go.
+   * Omitted means the main window.
+   */
+  readonly mainWindow?: boolean
+  /**
+   * The source kinds this build's node can choose (vault_source_kinds). The
+   * Trello and OneNote imports are offered only when theirs are listed.
+   * Omitted means folder and zip only.
+   */
+  readonly vaultSourceKinds?: () => ReadonlySet<string>
 }
 
 interface JsonRecord {
@@ -100,6 +112,16 @@ const ARCHIVE_ACTIONS = new Set([
  * 2026-11-18: Notion, Roam and Logseq wait). Their cards say "Coming soon".
  */
 const COMING_SOON_ACTIONS = new Set(['import-notion', 'import-roam'])
+
+/**
+ * Another app's export, converted by the node into a vault and then imported
+ * as a new graph through Door 1. Each needs these source kinds from the node.
+ * The shell (main.ts) opens the chooser; this class only labels the cards.
+ */
+const FORMAT_IMPORT_KINDS: ReadonlyMap<string, readonly string[]> = new Map([
+  ['import-trello', ['trello']],
+  ['import-onenote', ['onenote-folder', 'onenote-section']],
+])
 
 const GRAPH_ACTIONS = new Set([
   'duplicate-graph',
@@ -229,13 +251,15 @@ function operationJob(current: SettingsOperationProgress | null): MnSettingsJob[
 
 function actionDescription(actionId: string): string {
   switch (actionId) {
-    case 'duplicate-graph': return 'Create an independent copy through gardend’s graph duplication job.'
+    case 'duplicate-graph': return 'Make an independent copy of this graph. Allowed folders are not copied: each graph has its own, so files the copy links from your folders show as unreadable until you allow the folders again in its Settings → Files.'
     case 'export-graph': return 'Export the active graph as an archive (.tar.gz) you can import again.'
     case 'import-graph': return 'Import a Mycl graph archive (.tar.gz) into a new graph ID.'
     case 'import-files': return 'Choose Markdown, text, PDF, EPUB, Word or notebook files to bring into this graph.'
     case 'import-obsidian': return 'Bring in a whole Obsidian vault, a folder or a .zip, as a new graph. Its links become wires.'
     case 'import-notion': return 'Notion exports aren’t supported in this release. Coming soon.'
     case 'import-roam': return 'Roam Research exports aren’t supported in this release. Coming soon.'
+    case 'import-trello': return 'Bring in one Trello board, from its .json export, as a new graph. Lists become folders, and cards keep their checklists and comments.'
+    case 'import-onenote': return 'Bring in a downloaded OneNote notebook folder, or one .one section, as a new graph. Pages keep their order.'
     case 'refresh-history': return 'Reload graph restore points from gardend.'
     case 'create-restore-point': return 'Capture a new graph-wide restore point before risky work.'
     default: return ''
@@ -272,6 +296,8 @@ export class GardendSettingsOperations {
   private readonly jobTimeoutMs: number
   private readonly sleep: (ms: number) => Promise<void>
   private readonly now: () => number
+  private readonly mainWindow: boolean
+  private readonly vaultSourceKinds: () => ReadonlySet<string>
   private readonly subscribers = new Set<() => void>()
   private current: SettingsOperationProgress | null = null
   private restorePoints: readonly SettingsRestorePoint[] = Object.freeze([])
@@ -288,6 +314,8 @@ export class GardendSettingsOperations {
   ) {
     const fetchImpl = options.fetch ?? globalThis.fetch
     if (typeof fetchImpl !== 'function') throw new Error('GardendSettingsOperations: fetch is unavailable')
+    this.mainWindow = options.mainWindow ?? true
+    this.vaultSourceKinds = options.vaultSourceKinds ?? (() => new Set(['folder', 'zip']))
     this.fetchImpl = fetchImpl.bind(globalThis)
     this.transfer = options.transfer ?? new GardendDocumentTransferService(contract, {
       ...options.transferOptions,
@@ -331,6 +359,7 @@ export class GardendSettingsOperations {
   supports(actionId: string): boolean {
     return actionId === 'import-files'
       || ARCHIVE_ACTIONS.has(actionId)
+      || FORMAT_IMPORT_KINDS.has(actionId)
       || GRAPH_ACTIONS.has(actionId)
       || HISTORY_ACTIONS.has(actionId)
       || actionId.startsWith('restore-point:')
@@ -683,6 +712,10 @@ export class GardendSettingsOperations {
       else if (detail.actionId === 'import-obsidian') await this.importArchive('obsidian')
       else if (detail.actionId === 'import-notion') await this.importArchive('notion')
       else if (detail.actionId === 'import-roam') await this.importArchive('roam')
+      else if (FORMAT_IMPORT_KINDS.has(detail.actionId)) {
+        // The shell takes these first wherever it can open the chooser.
+        throw new Error('This import opens in the main Mycl window.')
+      }
       else if (detail.actionId === 'duplicate-graph') await this.duplicateGraph()
       else if (detail.actionId === 'export-graph') await this.exportGraph()
       else if (detail.actionId === 'import-graph') await this.importGraph()
@@ -724,17 +757,27 @@ export class GardendSettingsOperations {
       if (section.id === 'imports') {
         return {
           ...section,
-          actions: (section.actions ?? []).map(action => ({
-            ...action,
-            disabled: COMING_SOON_ACTIONS.has(action.id)
-              ? true
-              : action.id === 'import-files' || ARCHIVE_ACTIONS.has(action.id) ? false : action.disabled,
-            comingSoon: COMING_SOON_ACTIONS.has(action.id),
-            description: actionDescription(action.id) || action.description,
-          })),
+          actions: (section.actions ?? []).map(action => {
+            const formatKinds = FORMAT_IMPORT_KINDS.get(action.id)
+            const elsewhere = (action.id === 'import-obsidian' || formatKinds !== undefined) && !this.mainWindow
+            const offered = this.vaultSourceKinds()
+            const unsupported = formatKinds !== undefined && !formatKinds.every(kind => offered.has(kind))
+            return {
+              ...action,
+              disabled: COMING_SOON_ACTIONS.has(action.id) || elsewhere || unsupported
+                ? true
+                : action.id === 'import-files' || ARCHIVE_ACTIONS.has(action.id) || formatKinds ? false : action.disabled,
+              comingSoon: COMING_SOON_ACTIONS.has(action.id),
+              description: elsewhere
+                ? `${action.id === 'import-obsidian' ? 'Vault import' : 'This import'} opens in the main Mycl window.`
+                : unsupported
+                  ? `${actionDescription(action.id)} This version of Mycl can’t read these exports yet.`
+                  : actionDescription(action.id) || action.description,
+            }
+          }),
           jobs: state.current?.sectionId === section.id ? operationJob(state.current) : [],
           notes: [
-            'A vault import runs in the background. Mycl says it is done only once every file has come in.',
+            'An import into a new graph runs in the background. Mycl says it is done only once every file has come in.',
             ...(section.notes ?? []),
           ],
         }

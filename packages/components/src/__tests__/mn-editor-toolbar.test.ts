@@ -594,6 +594,22 @@ describe('mn-editor-toolbar', () => {
       'replace-all',
     ])
   })
+
+  it('keeps find available in read-only mode while omitting replacement controls', async () => {
+    const el = await mountToolbar(node => {
+      node.readOnly = true
+      node.searchOpen = true
+      node.searchQuery = 'alpha'
+      node.searchResultCount = 2
+    })
+
+    expect(sr(el).querySelector('[data-search-open]')).not.toBeNull()
+    expect(sr(el).querySelector('[data-search-input]')).not.toBeNull()
+    expect(sr(el).querySelector('[data-search-count]')?.textContent?.trim()).toBe('1 / 2')
+    expect(sr(el).querySelector('[data-replace-input]')).toBeNull()
+    expect(sr(el).querySelector('[data-replace-current]')).toBeNull()
+    expect(sr(el).querySelector('[data-replace-all]')).toBeNull()
+  })
 })
 
 describe('mn-editor-toolbar find bar top layer', () => {

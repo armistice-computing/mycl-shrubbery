@@ -176,6 +176,12 @@ export class HojaEditor extends LitElement {
       user-select: text;
     }
 
+    hoja-editor .hoja-editor__mount .ProseMirror ::selection,
+    hoja-editor .hoja-editor__mount .ProseMirror::selection {
+      background: var(--mn-color-selection-bg, rgb(var(--mn-color-accent-ch, 79 134 107) / 0.26));
+      color: var(--mn-color-selection-text, var(--mn-color-text-primary));
+    }
+
     hoja-editor .hoja-editor__mount .ProseMirror > * {
       margin-block: 0;
     }

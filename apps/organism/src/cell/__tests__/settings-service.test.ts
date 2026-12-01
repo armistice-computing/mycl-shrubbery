@@ -134,6 +134,63 @@ describe('DefaultOrganismSettingsService', () => {
     expect(appearance.toggles?.some(toggle => toggle.id === 'disableCompositing')).toBe(false)
   })
 
+  it('keeps the quick-note key in the shell, and says why a key was refused', async () => {
+    const storage = new MemoryStorage()
+    let saved: string | null = null
+    const calls: string[] = []
+    const quickNote = {
+      loadSettings: async () => ({ supported: true, accelerator: saved, error: null }),
+      setAccelerator: async (accelerator: string | null) => {
+        calls.push(`set:${accelerator}`)
+        if (accelerator === 'Control+Alt+Space') throw new Error('That key is already used by another app')
+        saved = accelerator
+      },
+    }
+    const service = createDefaultSettingsService({ runtimeMode: 'local', storage, quickNote })
+    const row = async () => (await service.load()).sections
+      .find(section => section.id === 'interface')!.selects!.find(select => select.id === 'quickNoteShortcut')!
+    expect(await row()).toMatchObject({ value: 'off', disabled: false })
+    expect((await row()).options.map(option => option.value))
+      .toEqual(['off', 'Control+Alt+N', 'Control+Alt+Super+N', 'Control+Alt+Space'])
+
+    await service.select({ sectionId: 'interface', settingId: 'quickNoteShortcut', value: 'Control+Alt+N' })
+    expect((await row()).value).toBe('Control+Alt+N')
+
+    await service.select({ sectionId: 'interface', settingId: 'quickNoteShortcut', value: 'Control+Alt+Space' })
+    const refused = await row()
+    expect(refused.value).toBe('Control+Alt+N')
+    expect(refused.description).toBe('That key is already used by another app')
+
+    await service.select({ sectionId: 'interface', settingId: 'quickNoteShortcut', value: 'off' })
+    expect(calls).toEqual(['set:Control+Alt+N', 'set:Control+Alt+Space', 'set:null'])
+    expect((await row()).value).toBe('off')
+    expect((await row()).description).toContain('from any app')
+    expect(storage.values.size).toBe(0)
+  })
+
+  it('shows the quick-note key as unavailable where the system has none, and leaves it out of an older app', async () => {
+    const unsupported = createDefaultSettingsService({
+      runtimeMode: 'local',
+      quickNote: {
+        loadSettings: async () => ({ supported: false, accelerator: null, error: null }),
+        setAccelerator: async () => { throw new Error('must not be called') },
+      },
+    })
+    const row = (await unsupported.load()).sections
+      .find(section => section.id === 'interface')!.selects!.find(select => select.id === 'quickNoteShortcut')
+    expect(row).toMatchObject({ disabled: true, description: 'Not available on this system.' })
+
+    const older = createDefaultSettingsService({
+      runtimeMode: 'local',
+      quickNote: {
+        loadSettings: async () => { throw new Error('command quick_note_shortcut_get not found') },
+        setAccelerator: async () => undefined,
+      },
+    })
+    const selects = (await older.load()).sections.find(section => section.id === 'interface')!.selects ?? []
+    expect(selects.some(select => select.id === 'quickNoteShortcut')).toBe(false)
+  })
+
   it('publishes only settings backed by this runtime instead of disabled placeholders', async () => {
     const service = createDefaultSettingsService({
       runtimeMode: 'hosted',
@@ -244,21 +301,24 @@ describe('DefaultOrganismSettingsService', () => {
   it('persists editor typography and block spacing, and rejects values outside the catalogs', async () => {
     const storage = new MemoryStorage()
     const service = createDefaultSettingsService({ runtimeMode: 'local', storage })
-    expect(readEditorTypePreferences(storage)).toEqual({ editorFont: 'default', lineWidth: 'default', blockSpacing: 'default', textSize: '100', valueMarkers: 'hover' })
+    expect(readEditorTypePreferences(storage)).toEqual({ editorFont: 'default', lineWidth: 'default', editorAlignment: 'centered', blockSpacing: 'default', textSize: '100', valueMarkers: 'hover' })
     await service.select({ sectionId: 'appearance', settingId: 'editorFont', value: 'piazzolla' })
     await service.select({ sectionId: 'appearance', settingId: 'lineWidth', value: 'narrow' })
+    await service.select({ sectionId: 'appearance', settingId: 'editorAlignment', value: 'left' })
     await service.select({ sectionId: 'appearance', settingId: 'blockSpacing', value: 'spacious' })
     await service.select({ sectionId: 'appearance', settingId: 'textSize', value: '125' })
-    expect(readEditorTypePreferences(storage)).toEqual({ editorFont: 'piazzolla', lineWidth: 'narrow', blockSpacing: 'spacious', textSize: '125', valueMarkers: 'hover' })
+    expect(readEditorTypePreferences(storage)).toEqual({ editorFont: 'piazzolla', lineWidth: 'narrow', editorAlignment: 'left', blockSpacing: 'spacious', textSize: '125', valueMarkers: 'hover' })
     const appearance = (await service.load()).sections.find(section => section.id === 'appearance')!
     expect(appearance.selects?.find(select => select.id === 'editorFont')?.value).toBe('piazzolla')
+    expect(appearance.selects?.find(select => select.id === 'editorAlignment')?.value).toBe('left')
     expect(appearance.selects?.find(select => select.id === 'blockSpacing')?.value).toBe('spacious')
 
     await service.select({ sectionId: 'appearance', settingId: 'editorFont', value: 'comic-sans' })
+    await service.select({ sectionId: 'appearance', settingId: 'editorAlignment', value: 'justified' })
     await service.select({ sectionId: 'appearance', settingId: 'textSize', value: '400' })
     await service.select({ sectionId: 'appearance', settingId: 'lineWidth', value: 'toString' })
     await service.select({ sectionId: 'appearance', settingId: 'blockSpacing', value: 'enormous' })
-    expect(readEditorTypePreferences(storage)).toEqual({ editorFont: 'default', lineWidth: 'default', blockSpacing: 'default', textSize: '100', valueMarkers: 'hover' })
+    expect(readEditorTypePreferences(storage)).toEqual({ editorFont: 'default', lineWidth: 'default', editorAlignment: 'centered', blockSpacing: 'default', textSize: '100', valueMarkers: 'hover' })
   })
 
   it('writes editor typography as root custom properties and removes them at default', () => {
@@ -272,15 +332,17 @@ describe('DefaultOrganismSettingsService', () => {
       setAttribute: (name: string, value: string) => { attrs.set(name, value) },
       removeAttribute: (name: string) => { attrs.delete(name) },
     }
-    applyEditorTypePreferences({ editorFont: 'piazzolla', lineWidth: 'full', blockSpacing: 'spacious', textSize: '110', valueMarkers: 'hidden' }, root)
+    applyEditorTypePreferences({ editorFont: 'piazzolla', lineWidth: 'full', editorAlignment: 'left', blockSpacing: 'spacious', textSize: '110', valueMarkers: 'hidden' }, root)
     expect(props.get('--mn-editor-font')).toContain("'Piazzolla Variable'")
     expect(props.get('--mn-editor-font-weight')).toBe('450')
     expect(props.get('--mn-editor-line-width')).toBe('10000px')
     expect(props.get('--mn-editor-block-gap')).toBe('var(--mn-space-4, 1rem)')
     expect(props.get('--mn-editor-text-scale')).toBe('1.1')
+    expect(attrs.get('data-editor-alignment')).toBe('left')
     expect(attrs.get('data-value-markers')).toBe('hidden')
-    applyEditorTypePreferences({ editorFont: 'default', lineWidth: 'default', blockSpacing: 'default', textSize: '100', valueMarkers: 'hover' }, root)
+    applyEditorTypePreferences({ editorFont: 'default', lineWidth: 'default', editorAlignment: 'centered', blockSpacing: 'default', textSize: '100', valueMarkers: 'hover' }, root)
     expect(props.size).toBe(0)
+    expect(attrs.has('data-editor-alignment')).toBe(false)
     expect(attrs.has('data-value-markers')).toBe(false)
   })
 

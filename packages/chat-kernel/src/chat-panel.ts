@@ -2864,6 +2864,11 @@ export class ShChatPanel extends LitElement {
       box-shadow: var(--mn-shadow-sm, 0 2px 8px rgba(38, 58, 48, 0.08));
     }
 
+    sh-chat-panel .message.user .message-bubble::selection,
+    sh-chat-panel .message.user .message-bubble *::selection {
+      color: var(--mn-color-text-on-accent, #fff);
+    }
+
     sh-chat-panel .message-content {
       font-family: var(--mn-font-prose, Georgia, 'Times New Roman', serif);
       font-size: var(--mn-text-base, 0.9375rem);
@@ -3043,6 +3048,16 @@ export class ShChatPanel extends LitElement {
 
     sh-chat-panel .message.user .message-content th {
       background: color-mix(in srgb, var(--mn-color-text-on-accent, #fff) 14%, transparent);
+    }
+
+    sh-chat-panel .message.user .message-content :is(code, pre, th)::selection,
+    sh-chat-panel .message.user .message-content :is(code, pre, th) *::selection {
+      background: var(--mn-color-accent-active, #2b5846);
+    }
+
+    [data-theme="dark"] sh-chat-panel .message.user .message-content :is(code, pre, th)::selection,
+    [data-theme="dark"] sh-chat-panel .message.user .message-content :is(code, pre, th) *::selection {
+      background: var(--mn-color-accent-hover, #99bea9);
     }
 
     sh-chat-panel .transcript-part {

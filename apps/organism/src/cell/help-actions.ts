@@ -14,6 +14,47 @@ export const HELP_DOOR_EVENT = 'mn-help-door'
 export const HELP_SHOW_WELCOME_EVENT = 'mn-help-show-welcome'
 export const HELP_ADD_GETTING_STARTED_EVENT = 'mn-help-add-getting-started'
 export const HELP_WIPE_EVENT = 'mn-help-wipe'
+export const HELP_SHOW_NOTICES_EVENT = 'mn-help-show-notices'
+
+/**
+ * The version of the running app, as tauri.conf.json names it ("0.2.0"), or
+ * null outside the desktop app or in a build that does not allow the read
+ * (garden capability core:app:allow-version).
+ */
+export async function readAppVersion(
+  invoke: ((command: string, args?: Record<string, unknown>) => Promise<unknown>) | null,
+): Promise<string | null> {
+  if (!invoke) return null
+  try {
+    const version = await invoke('plugin:app|version')
+    return typeof version === 'string' && version ? version : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Opens THIRD-PARTY-NOTICES.txt, which the app carries as a bundle resource,
+ * in the person's own text app. The node opens it: no path crosses IPC
+ * (command requested from Gamma, dispatch msg-981d2464). A build from before
+ * the notices has no such command.
+ */
+export async function openThirdPartyNotices(
+  invoke: (command: string, args?: Record<string, unknown>) => Promise<unknown>,
+): Promise<HelpOutcome> {
+  try {
+    await invoke('open_third_party_notices', {})
+    return { ok: true, message: 'Opened the notices in your text app.' }
+  } catch (error) {
+    const reason = error && typeof error === 'object' && typeof (error as { message?: unknown }).message === 'string'
+      ? (error as { message: string }).message
+      : String(error)
+    if (/not found|unknown command|not allowed|isn't registered|is not registered/i.test(reason)) {
+      return { ok: false, message: 'This version of Mycl doesn’t carry the notices yet. They come with the next version.' }
+    }
+    return { ok: false, message: `Couldn’t open the notices: ${reason.split('\n')[0]}` }
+  }
+}
 
 export type HelpDoor = 'import' | 'agent' | 'start-here' | 'wires' | 'today' | 'shortcuts'
 

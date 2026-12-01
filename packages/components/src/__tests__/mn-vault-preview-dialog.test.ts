@@ -259,3 +259,35 @@ describe('mn-vault-preview-dialog import steps', () => {
     el.remove()
   })
 })
+
+describe('mn-vault-preview-dialog for another app\'s export', () => {
+  it('names the board, shows what the export held and what did not come over', async () => {
+    const el = await mount(node => {
+      node.phase = 'ready'
+      node.sourceKind = 'trello'
+      node.totalEntries = 1
+      node.entries = [{ path: 'To do/Card.md', kind: 'note', bytes: 10 }]
+      node.conversion = {
+        counts: [{ label: 'lists', count: 4 }, { label: 'cards', count: 9 }, { label: 'comments', count: 0 }],
+        notes: ['Attachments stay links to Trello.'],
+      }
+    })
+    const text = root(el).textContent ?? ''
+    expect(text).toContain('Bring in a Trello board')
+    expect(text).toContain('From the board: 4 lists, 9 cards.')
+    expect(text).not.toContain('0 comments')
+    expect(root(el).querySelector('[aria-label="What did not come over"]')?.textContent).toContain('Attachments stay links to Trello.')
+    el.remove()
+  })
+
+  it('ignores a conversion report on a plain vault', async () => {
+    const el = await mount(node => {
+      node.phase = 'ready'
+      node.sourceKind = 'folder'
+      node.conversion = { counts: [{ label: 'cards', count: 9 }], notes: ['x'] }
+    })
+    expect(root(el).textContent).not.toContain('From the')
+    expect(root(el).textContent).toContain('Bring in a whole vault')
+    el.remove()
+  })
+})

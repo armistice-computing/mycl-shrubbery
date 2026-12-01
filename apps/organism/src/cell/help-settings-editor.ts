@@ -7,7 +7,9 @@
  *   2. "Add the latest Getting Started pages": a new graph holding the
  *      onboarding pages this version of Mycl carries;
  *   3. "Wipe everything and start over": three confirmations, the last by
- *      typing "delete". It is built to be safe for a stranger, not handy.
+ *      typing "delete". It is built to be safe for a stranger, not handy;
+ *   4. "Software Mycl includes": the running version, and a button that
+ *      opens the third-party notices.
  *
  * The page sends events (help-actions.ts) and the shell does the work; parts
  * 2 and 3 need the desktop app's node, so `nativeAvailable` gates them.
@@ -18,8 +20,10 @@ import { icon, iconStyles } from '@shrubbery/components'
 import {
   HELP_ADD_GETTING_STARTED_EVENT,
   HELP_DOOR_EVENT,
+  HELP_SHOW_NOTICES_EVENT,
   HELP_SHOW_WELCOME_EVENT,
   HELP_WIPE_EVENT,
+  readAppVersion,
   wipeConfirmationMatches,
   type HelpDoor,
   type HelpDoorDetail,
@@ -51,8 +55,10 @@ export class MnHelpSettings extends LitElement {
   /** The desktop app's node is reachable, so seeding and wiping can run. */
   @property({ type: Boolean }) nativeAvailable = false
 
-  @state() private busy: '' | 'add' | 'wipe' = ''
-  @state() private outcome: (HelpOutcome & { readonly part: 'add' | 'wipe' }) | null = null
+  @state() private busy: '' | 'add' | 'wipe' | 'notices' = ''
+  /** The running app's version; null until read, or outside the desktop app. */
+  @state() private version: string | null = null
+  @state() private outcome: (HelpOutcome & { readonly part: 'add' | 'wipe' | 'notices' }) | null = null
   @state() private wipeStep: WipeStep = 0
   @state() private typed = ''
 
@@ -140,11 +146,18 @@ export class MnHelpSettings extends LitElement {
     [hidden] { display: none !important; }
   `
 
+  connectedCallback(): void {
+    super.connectedCallback()
+    const invoke = (globalThis as { __TAURI_INTERNALS__?: { invoke?: (command: string, args?: Record<string, unknown>) => Promise<unknown> } })
+      .__TAURI_INTERNALS__?.invoke ?? null
+    void readAppVersion(invoke).then((version) => { this.version = version })
+  }
+
   private emit<T>(name: string, detail?: T): void {
     this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }))
   }
 
-  private request(part: 'add' | 'wipe', name: string): void {
+  private request(part: 'add' | 'wipe' | 'notices', name: string): void {
     this.busy = part
     this.outcome = null
     const detail: HelpRequestDetail = {
@@ -173,7 +186,7 @@ export class MnHelpSettings extends LitElement {
     </button>`
   }
 
-  private renderOutcome(part: 'add' | 'wipe'): TemplateResult {
+  private renderOutcome(part: 'add' | 'wipe' | 'notices'): TemplateResult {
     const outcome = this.outcome?.part === part ? this.outcome : null
     return html`<p class="outcome" role="status" data-ok=${outcome ? String(outcome.ok) : 'true'} ?hidden=${!outcome}>${outcome?.message ?? ''}</p>`
   }
@@ -258,6 +271,23 @@ export class MnHelpSettings extends LitElement {
         </div>
         ${this.renderWipeConfirm()}
         ${this.renderOutcome('wipe')}
+      </section>
+
+      <section aria-labelledby="help-notices">
+        <h3 id="help-notices">Software Mycl includes</h3>
+        <p data-help-version ?hidden=${!this.version}>This is Mycl ${this.version}.</p>
+        <p class="muted">Mycl holds software and fonts written by other people, each under its own licence. The notices list them, with their licence texts.</p>
+        <div class="row">
+          <button
+            type="button"
+            class="action"
+            data-help-show-notices
+            ?disabled=${!native || this.busy !== ''}
+            @click=${() => this.request('notices', HELP_SHOW_NOTICES_EVENT)}
+          >${this.busy === 'notices' ? 'Opening…' : 'Show notices'}</button>
+          <span class="muted" ?hidden=${native}>Only in the desktop app.</span>
+        </div>
+        ${this.renderOutcome('notices')}
       </section>
     </div>`
   }

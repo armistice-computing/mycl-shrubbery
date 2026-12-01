@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { CommandRegistryImpl, type Command, type CommandContext } from '@shrubbery/nucleus'
 import { GARDEN_NATIVE_MENU,
+  MENU_SYNC_QUIET_MS,
   buildNativeMenuSpec,
   installNativeMenu,
   menuCommandAllowed,
@@ -106,6 +107,7 @@ describe('installNativeMenu', () => {
       registry,
       layout: { appItems: [], menus: [{ title: 'Go', items: ['go.home'] }] },
       context: () => ctx,
+      schedule: (send) => { queueMicrotask(send); return () => undefined },
       bridge: {
         invoke: async (_command, args) => { sent.push(args.spec as NativeMenuSpec) },
         listen: async (_event, h) => { handler = h; return () => { handler = null } },
@@ -218,6 +220,82 @@ describe('the menu keeps the keyboard path\'s guards', () => {
     handler!({ payload: { id: 'document.rename' } })
     await Promise.resolve()
     expect(ran).toEqual([])
+  })
+})
+
+describe('more than one window', () => {
+  it('sends one menu for a burst of syncs', async () => {
+    vi.useFakeTimers()
+    try {
+      const registry = new CommandRegistryImpl()
+      let label = 'First'
+      registry.register({ id: 'go.home', get label() { return label }, category: 'Go', surfaces: ['menu'], run: () => undefined })
+      let sends = 0
+      const menu = installNativeMenu({
+        registry,
+        layout: { appItems: [], menus: [{ title: 'Go', items: ['go.home'] }] },
+        context: () => ctx,
+        bridge: { invoke: async () => { sends += 1; return true }, listen: async () => () => undefined },
+      })
+      expect(sends).toBe(1)
+      for (const next of ['A', 'B', 'C', 'D', 'E', 'F']) {
+        label = next
+        menu.sync()
+        vi.advanceTimersByTime(MENU_SYNC_QUIET_MS - 50)
+      }
+      expect(sends).toBe(1)
+      vi.advanceTimersByTime(MENU_SYNC_QUIET_MS)
+      expect(sends).toBe(2)
+      menu.dispose()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('runs only the clicks the shell names this window for', async () => {
+    const registry = new CommandRegistryImpl()
+    const ran: string[] = []
+    registry.register(command('go.home', { surfaces: ['menu'], run: () => { ran.push('go.home') } }))
+    let handler: ((event: { payload: unknown }) => void) | null = null
+    installNativeMenu({
+      registry,
+      layout: { appItems: [], menus: [{ title: 'Go', items: ['go.home'] }] },
+      context: () => ctx,
+      bridge: {
+        invoke: async () => true,
+        listen: async (_event, h) => { handler = h; return () => undefined },
+        windowLabel: 'note-1',
+      },
+    })
+    await Promise.resolve()
+    handler!({ payload: { id: 'go.home', window: 'main' } })
+    await Promise.resolve()
+    expect(ran).toEqual([])
+    handler!({ payload: { id: 'go.home', window: 'note-1' } })
+    handler!({ payload: { id: 'go.home' } })
+    await Promise.resolve()
+    expect(ran).toEqual(['go.home', 'go.home'])
+  })
+
+  it('sends its menu again when it comes to the front, after the shell ignored it', async () => {
+    const registry = new CommandRegistryImpl()
+    registry.register(command('go.home', { surfaces: ['menu'] }))
+    let sends = 0
+    let focus: (() => void) | null = null
+    installNativeMenu({
+      registry,
+      layout: { appItems: [], menus: [{ title: 'Go', items: ['go.home'] }] },
+      context: () => ctx,
+      bridge: {
+        invoke: async () => { sends += 1; return false },
+        listen: async () => () => undefined,
+        onWindowFocus: (f) => { focus = f; return () => { focus = null } },
+      },
+    })
+    expect(sends).toBe(1)
+    await Promise.resolve()
+    focus!()
+    expect(sends).toBe(2)
   })
 })
 

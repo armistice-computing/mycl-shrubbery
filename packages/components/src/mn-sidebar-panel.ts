@@ -36,6 +36,7 @@ import type { MnDailyNoteRowDoc } from './mn-daily-note-row.js'
 import {
   DEFAULT_FILE_PANE_GROUPING,
   DEFAULT_FILE_PANE_SORT,
+  FAVORITES_FILE_PANE_SECTION_ID,
   deriveFilePaneColumns,
   filterFilePaneNodes,
   findFilePaneNode,
@@ -76,6 +77,7 @@ export type MnSidebarColumnPathChangeDetail = FilePaneColumnPathChangeDetail
 
 interface VisibleSidebarNode {
   readonly node: MnSidebarNode
+  readonly sectionId: string
   readonly level: number
   readonly siblingIndex: number
   readonly siblingCount: number
@@ -454,7 +456,7 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
     }
 
     .column {
-      width: clamp(190px, 28vw, 280px);
+      flex: 1 0 25%;
       min-width: 190px;
       min-height: 0;
       overflow: auto;
@@ -463,7 +465,7 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
     }
 
     .column:last-child {
-      flex: 1 0 190px;
+      flex: 1 0 25%;
     }
 
     .column-header {
@@ -836,13 +838,17 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
 
   @state() private locallyCollapsed = new Set<string>()
   @state() private focusedNodeId: string | null = null
+  @state() private focusedSectionId: string | null = null
   @state() private draggedNodeId: string | null = null
+  @state() private draggedNodeIds: readonly string[] = []
+  @state() private draggedSectionId: string | null = null
   @state() private fileDropActive = false
   @state() private dropTargetId: string | null = null
   @state() private dropPosition: MnSidebarDropPosition | null = null
   @state() private localSelectedIds = new Set<string>()
   @state() private localColumnPaths = new Map<string, readonly string[]>()
   private selectionAnchorId: string | null = null
+  private selectionAnchorSectionId: string | null = null
 
   private _hasCapability(capability: keyof MnSidebarCapabilities): boolean {
     // Null preserves the legacy fully-interactive component contract. Once a
@@ -861,7 +867,9 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
       this.grouping,
     ).map(section => ({
       ...section,
-      nodes: sortFilePaneNodes(section.nodes ?? [], this.sort),
+      nodes: section.id === FAVORITES_FILE_PANE_SECTION_ID
+        ? [...(section.nodes ?? [])]
+        : sortFilePaneNodes(section.nodes ?? [], this.sort),
     }))
   }
 
@@ -920,11 +928,12 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
       || changedKeys.has('columnPaths')
     ) {
       const visible = this._visibleNodes()
-      if (!visible.some(({ node }) => node.id === this.focusedNodeId && !node.disabled)) {
+      if (!visible.some(({ node, sectionId }) => node.id === this.focusedNodeId && sectionId === this.focusedSectionId && !node.disabled)) {
         const preferred = visible.find(({ node }) =>
           !node.disabled && (node.id === this.selectedId || node.id === this.activeId),
         ) ?? visible.find(({ node }) => !node.disabled)
         this.focusedNodeId = preferred?.node.id ?? null
+        this.focusedSectionId = preferred?.sectionId ?? null
       }
     }
     if (
@@ -941,29 +950,29 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
     const visible: VisibleSidebarNode[] = []
     const sections = this._displaySections()
     if (this._resolvedPresentation() === 'columns') {
-      for (const section of sections.filter(candidate => candidate.id === 'documents')) {
+      for (const section of sections.filter(candidate => candidate.id === 'documents' || candidate.id === FAVORITES_FILE_PANE_SECTION_ID)) {
         for (const [level, column] of deriveFilePaneColumns(section, this._columnPath(section.id), this.sort).entries()) {
           column.nodes.forEach((node, siblingIndex) => {
-            visible.push({ node, level, siblingIndex, siblingCount: column.nodes.length })
+            visible.push({ node, sectionId: section.id, level, siblingIndex, siblingCount: column.nodes.length })
           })
         }
       }
       return visible
     }
-    const visit = (nodes: readonly MnSidebarNode[], level: number): void => {
+    const visit = (nodes: readonly MnSidebarNode[], sectionId: string, level: number): void => {
       nodes.forEach((node, siblingIndex) => {
-        visible.push({ node, level, siblingIndex, siblingCount: nodes.length })
-        if (node.expanded && node.children?.length) visit(node.children, level + 1)
+        visible.push({ node, sectionId, level, siblingIndex, siblingCount: nodes.length })
+        if (node.expanded && node.children?.length) visit(node.children, sectionId, level + 1)
       })
     }
     for (const section of sections) {
       if (this._sectionCollapsed(section)) continue
-      visit(filterFilePaneNodes(section.nodes ?? [], query), 0)
+      visit(filterFilePaneNodes(section.nodes ?? [], query), section.id, 0)
     }
     return visible
   }
 
-  private _nodeById(id: string | null): MnSidebarNode | null {
+  private _nodeById(id: string | null, sectionId?: string): MnSidebarNode | null {
     if (!id) return null
     const visit = (nodes: readonly MnSidebarNode[]): MnSidebarNode | null => {
       for (const node of nodes) {
@@ -974,10 +983,13 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
       return null
     }
     for (const section of this.sections) {
+      if (sectionId !== undefined && section.id !== sectionId) continue
       const node = visit(section.nodes ?? [])
       if (node) return node
     }
-    return findFilePaneNode(this.sections.flatMap(section => section.nodes ?? []), id)
+    return sectionId === undefined
+      ? findFilePaneNode(this.sections.flatMap(section => section.nodes ?? []), id)
+      : null
   }
 
   private _parentOf(id: string): MnSidebarNode | null {
@@ -1002,13 +1014,16 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
     )
   }
 
-  private _setFocus(id: string): void {
-    const node = this._nodeById(id)
+  private _setFocus(id: string, sectionId?: string): void {
+    const visible = this._visibleNodes().find(candidate => candidate.node.id === id
+      && (sectionId === undefined || candidate.sectionId === sectionId))
+    const node = visible?.node ?? this._nodeById(id, sectionId)
     if (!node || node.disabled) return
     this.focusedNodeId = id
+    this.focusedSectionId = sectionId ?? visible?.sectionId ?? node.section ?? null
     void this.updateComplete.then(() => {
       const row = Array.from(this.shadowRoot?.querySelectorAll<HTMLElement>('[data-node-id]') ?? [])
-        .find(candidate => candidate.dataset.nodeId === id)
+        .find(candidate => candidate.dataset.nodeId === id && candidate.dataset.rowSection === this.focusedSectionId)
       row?.focus()
       row?.scrollIntoView?.({ block: 'nearest' })
     })
@@ -1017,11 +1032,12 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
   private _moveFocus(delta: -1 | 1): void {
     const visible = this._visibleNodes().filter(({ node }) => !node.disabled)
     if (visible.length === 0) return
-    const current = visible.findIndex(({ node }) => node.id === this.focusedNodeId)
+    const current = visible.findIndex(({ node, sectionId }) => node.id === this.focusedNodeId && sectionId === this.focusedSectionId)
     const next = current < 0
       ? 0
       : Math.max(0, Math.min(visible.length - 1, current + delta))
-    this._setFocus(visible[next].node.id)
+    const target = visible[next]
+    this._setFocus(target.node.id, target.sectionId)
   }
 
   private _openNode(node: MnSidebarNode): void {
@@ -1050,11 +1066,12 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
       .filter((node): node is MnSidebarNode => node !== null && !node.disabled)
   }
 
-  private _commitSelection(ids: ReadonlySet<string>, anchorId: string | null): void {
+  private _commitSelection(ids: ReadonlySet<string>, anchorId: string | null, anchorSectionId: string | null = null): void {
     const nodes = this._selectionNodes(ids)
     const normalized = new Set(nodes.map(node => node.id))
     if (this.selectedIds === null) this.localSelectedIds = normalized
     this.selectionAnchorId = anchorId
+    this.selectionAnchorSectionId = anchorSectionId
     this._emit<MnSidebarSelectionDetail>('mn-sidebar-selection-change', {
       ids: [...normalized],
       nodes,
@@ -1062,37 +1079,38 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
     })
   }
 
-  private _selectFromPointer(event: MouseEvent, node: MnSidebarNode): boolean {
+  private _selectFromPointer(event: MouseEvent, node: MnSidebarNode, sectionId: string): boolean {
     const multi = this._hasCapability('multiSelect')
     const additive = multi && (event.metaKey || event.ctrlKey)
     const ranged = multi && event.shiftKey
     const current = new Set(this._selectedIdSet())
     if (ranged) {
-      const visible = this._visibleNodes().map(candidate => candidate.node).filter(candidate => !candidate.disabled)
+      const visible = this._visibleNodes().filter(candidate => !candidate.node.disabled)
       const anchor = this.selectionAnchorId ?? [...current].at(-1) ?? node.id
-      const anchorIndex = visible.findIndex(candidate => candidate.id === anchor)
-      const targetIndex = visible.findIndex(candidate => candidate.id === node.id)
+      const anchorSection = this.selectionAnchorSectionId ?? sectionId
+      const anchorIndex = visible.findIndex(candidate => candidate.node.id === anchor && candidate.sectionId === anchorSection)
+      const targetIndex = visible.findIndex(candidate => candidate.node.id === node.id && candidate.sectionId === sectionId)
       if (anchorIndex >= 0 && targetIndex >= 0) {
         const [start, end] = anchorIndex <= targetIndex
           ? [anchorIndex, targetIndex]
           : [targetIndex, anchorIndex]
         const next = additive ? current : new Set<string>()
-        for (const candidate of visible.slice(start, end + 1)) next.add(candidate.id)
-        this._commitSelection(next, anchor)
+        for (const candidate of visible.slice(start, end + 1)) next.add(candidate.node.id)
+        this._commitSelection(next, anchor, anchorSection)
         return true
       }
     }
     if (additive) {
       if (current.has(node.id)) current.delete(node.id)
       else current.add(node.id)
-      this._commitSelection(current, node.id)
+      this._commitSelection(current, node.id, sectionId)
       return true
     }
-    this._commitSelection(new Set([node.id]), node.id)
+    this._commitSelection(new Set([node.id]), node.id, sectionId)
     return false
   }
 
-  private _onNodeKeyDown(event: KeyboardEvent, node: MnSidebarNode): void {
+  private _onNodeKeyDown(event: KeyboardEvent, node: MnSidebarNode, sectionId: string): void {
     if (event.target !== event.currentTarget) return
     switch (event.key) {
       case 'ArrowDown':
@@ -1106,14 +1124,14 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
       case 'Home': {
         event.preventDefault()
         const first = this._visibleNodes().find(({ node: candidate }) => !candidate.disabled)
-        if (first) this._setFocus(first.node.id)
+        if (first) this._setFocus(first.node.id, first.sectionId)
         return
       }
       case 'End': {
         event.preventDefault()
         const enabled = this._visibleNodes().filter(({ node: candidate }) => !candidate.disabled)
         const last = enabled.at(-1)
-        if (last) this._setFocus(last.node.id)
+        if (last) this._setFocus(last.node.id, last.sectionId)
         return
       }
       case 'ArrowRight':
@@ -1123,7 +1141,7 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
           this._emit<MnSidebarNodeDetail>('mn-sidebar-node-toggle', { id: node.id, node })
         } else {
           const child = node.children?.find(candidate => !candidate.disabled)
-          if (child) this._setFocus(child.id)
+          if (child) this._setFocus(child.id, sectionId)
         }
         return
       case 'ArrowLeft':
@@ -1134,7 +1152,7 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
         }
         {
           const parent = this._parentOf(node.id)
-          if (parent) this._setFocus(parent.id)
+          if (parent) this._setFocus(parent.id, sectionId)
         }
         return
       case 'Enter':
@@ -1167,22 +1185,23 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
         if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey) return
         const query = event.key.toLocaleLowerCase()
         const visible = this._visibleNodes().filter(({ node: candidate }) => !candidate.disabled)
-        const current = visible.findIndex(({ node: candidate }) => candidate.id === node.id)
+        const current = visible.findIndex(({ node: candidate, sectionId: candidateSection }) => candidate.id === node.id && candidateSection === sectionId)
         for (let offset = 1; offset <= visible.length; offset += 1) {
-          const candidate = visible[(Math.max(current, 0) + offset) % visible.length]?.node
-          if (candidate?.label.toLocaleLowerCase().startsWith(query)) {
+          const candidate = visible[(Math.max(current, 0) + offset) % visible.length]
+          if (candidate?.node.label.toLocaleLowerCase().startsWith(query)) {
             event.preventDefault()
-            this._setFocus(candidate.id)
+            this._setFocus(candidate.node.id, candidate.sectionId)
             return
           }
         }
     }
   }
 
-  private _onNodeClick(event: MouseEvent, node: MnSidebarNode): void {
+  private _onNodeClick(event: MouseEvent, node: MnSidebarNode, sectionId: string): void {
     if (node.disabled) return
     this.focusedNodeId = node.id
-    const selectionOnly = this._selectFromPointer(event, node)
+    this.focusedSectionId = sectionId
+    const selectionOnly = this._selectFromPointer(event, node, sectionId)
     this._emit<MnSidebarNodeDetail>('mn-sidebar-node-select', { id: node.id, node })
     if (!selectionOnly) this._openNode(node)
     ;(event.currentTarget as HTMLElement).focus({ preventScroll: true })
@@ -1223,13 +1242,14 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
     })
   }
 
-  private _onNodeContextMenu(event: MouseEvent, node: MnSidebarNode): void {
+  private _onNodeContextMenu(event: MouseEvent, node: MnSidebarNode, sectionId: string): void {
     if (node.disabled) return
     event.preventDefault()
     this.focusedNodeId = node.id
+    this.focusedSectionId = sectionId
     const current = this._selectedIdSet()
     const menuSelection = current.has(node.id) ? current : new Set([node.id])
-    if (!current.has(node.id)) this._commitSelection(menuSelection, node.id)
+    if (!current.has(node.id)) this._commitSelection(menuSelection, node.id, sectionId)
     this._nodeMenu(event, node, menuSelection)
   }
 
@@ -1279,31 +1299,55 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
     }))
   }
 
-  private _canDrag(node: MnSidebarNode): boolean {
+  private _canDrag(node: MnSidebarNode, sectionId: string): boolean {
     // master §3 Slice 8 (WS3 §5.3 REPAIR, C-D26): a read-only row is not a
     // movable one — this is the honest general rule, not a parked-work
     // special case. Without it a parked row (a record about a previous
     // life) could be dropped into a folder and issue a real move.
-    return this._hasCapability('dragDrop')
+    return sectionId !== FAVORITES_FILE_PANE_SECTION_ID
+      && this._hasCapability('dragDrop')
       && !node.disabled
       && !node.readOnly
       && (node.kind === 'document' || node.kind === 'folder')
   }
 
-  private _onDragStart(event: DragEvent, node: MnSidebarNode): void {
-    if (!this._canDrag(node) || !event.dataTransfer) {
+  private _onDragStart(event: DragEvent, node: MnSidebarNode, sectionId: string): void {
+    if (!this._canDrag(node, sectionId) || !event.dataTransfer) {
       event.preventDefault()
       return
     }
+    const selected = this._selectedIdSet()
+    const selectedNodes = selected.has(node.id) && selected.size > 1
+      ? this._selectionNodes(selected)
+      : []
+    const batch = selectedNodes.length > 1 && selectedNodes.every(candidate =>
+      (candidate.kind ?? 'document') === 'document' && this._canDrag(candidate, sectionId),
+    )
+      ? selectedNodes
+      : [node]
+    const sources = [node, ...batch.filter(candidate => candidate.id !== node.id)]
     this.draggedNodeId = node.id
+    this.draggedNodeIds = sources.map(candidate => candidate.id)
+    this.draggedSectionId = sectionId
     event.dataTransfer.effectAllowed = 'move'
     event.dataTransfer.setData('text/plain', node.id)
     event.dataTransfer.setData('application/x-shrubbery-sidebar-node', JSON.stringify({
       id: node.id,
+      sourceIds: this.draggedNodeIds,
       kind: node.kind,
       parentId: node.parentId ?? null,
       section: node.section ?? null,
     }))
+  }
+
+  private _draggedSources(): MnSidebarNode[] | null {
+    const ids = this.draggedNodeIds.length > 0
+      ? this.draggedNodeIds
+      : this.draggedNodeId ? [this.draggedNodeId] : []
+    const sources = ids
+      .map(id => this._nodeById(id, this.draggedSectionId ?? undefined))
+      .filter((node): node is MnSidebarNode => node !== null)
+    return sources.length === ids.length ? sources : null
   }
 
   private _dropAllowed(source: MnSidebarNode, target: MnSidebarNode): boolean {
@@ -1314,8 +1358,8 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
   }
 
   private _onDragOver(event: DragEvent, target: MnSidebarNode): void {
-    const source = this._nodeById(this.draggedNodeId)
-    if (!source || !event.dataTransfer || !this._dropAllowed(source, target)) return
+    const sources = this._draggedSources()
+    if (!sources || sources.length === 0 || !event.dataTransfer || sources.some(source => !this._dropAllowed(source, target))) return
     event.preventDefault()
     event.dataTransfer.dropEffect = 'move'
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
@@ -1326,6 +1370,12 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
       position = offset < height * 0.25 ? 'before' : offset > height * 0.75 ? 'after' : 'inside'
     } else {
       position = offset < height * 0.5 ? 'before' : 'after'
+    }
+    if (sources.length > 1 && position !== 'inside') {
+      event.dataTransfer.dropEffect = 'none'
+      this.dropTargetId = null
+      this.dropPosition = null
+      return
     }
     this.dropTargetId = target.id
     this.dropPosition = position
@@ -1345,13 +1395,20 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
     if (this._isFileDrag(event)) return
     event.preventDefault()
     event.stopPropagation()
-    const source = this._nodeById(this.draggedNodeId)
+    const source = this._nodeById(this.draggedNodeId, this.draggedSectionId ?? undefined)
+    const sources = this._draggedSources()
     const position = this.dropTargetId === target.id ? this.dropPosition : null
     this._clearDragState()
-    if (!source || !position || !this._dropAllowed(source, target)) return
+    if (
+      !source || !sources || sources.length === 0 || !position
+      || (sources.length > 1 && position !== 'inside')
+      || sources.some(candidate => !this._dropAllowed(candidate, target))
+    ) return
     this._emit<MnSidebarNodeDropDetail>('mn-sidebar-node-drop', {
       sourceId: source.id,
       source,
+      sourceIds: sources.map(candidate => candidate.id),
+      sources,
       targetId: target.id,
       target,
       position,
@@ -1360,6 +1417,8 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
 
   private _clearDragState(): void {
     this.draggedNodeId = null
+    this.draggedNodeIds = []
+    this.draggedSectionId = null
     this.dropTargetId = null
     this.dropPosition = null
   }
@@ -1415,7 +1474,8 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
   ): void {
     if (node.disabled) return
     this.focusedNodeId = node.id
-    const selectionOnly = this._selectFromPointer(event, node)
+    this.focusedSectionId = section.id
+    const selectionOnly = this._selectFromPointer(event, node, section.id)
     this._emit<MnSidebarNodeDetail>('mn-sidebar-node-select', { id: node.id, node })
     if (!selectionOnly && node.kind === 'folder') {
       const next = [...this._columnPath(section.id).slice(0, columnIndex), node.id]
@@ -1445,7 +1505,7 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
       const next = this._columnPath(section.id).slice(0, Math.max(0, columnIndex - 1))
       this._commitColumnPath(section.id, next)
       const parentId = this._columnPath(section.id)[columnIndex - 1]
-      if (parentId) this._setFocus(parentId)
+      if (parentId) this._setFocus(parentId, section.id)
     }
   }
 
@@ -1474,16 +1534,17 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
         })}
         data-column-node
         data-node-id=${node.id}
+        data-row-section=${section.id}
         data-kind=${kind}
         data-status=${node.status ?? nothing}
         aria-pressed=${selected ? 'true' : 'false'}
         aria-current=${active ? 'page' : nothing}
         ?disabled=${node.disabled}
-        draggable=${this._canDrag(node) ? 'true' : 'false'}
+        draggable=${this._canDrag(node, section.id) ? 'true' : 'false'}
         @click=${(event: MouseEvent) => this._onColumnNodeClick(event, section, node, columnIndex)}
         @keydown=${(event: KeyboardEvent) => this._onColumnNodeKeyDown(event, section, node, columnIndex)}
-        @contextmenu=${(event: MouseEvent) => this._onNodeContextMenu(event, node)}
-        @dragstart=${(event: DragEvent) => this._onDragStart(event, node)}
+        @contextmenu=${(event: MouseEvent) => this._onNodeContextMenu(event, node, section.id)}
+        @dragstart=${(event: DragEvent) => this._onDragStart(event, node, section.id)}
         @dragend=${() => this._clearDragState()}
         @dragover=${(event: DragEvent) => this._onDragOver(event, node)}
         @dragleave=${(event: DragEvent) => this._onDragLeave(event, node)}
@@ -1704,6 +1765,7 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
 
   private _renderNode(
     node: MnSidebarNode,
+    sectionId: string,
     level: number,
     siblingIndex = 0,
     siblingCount = 1,
@@ -1718,8 +1780,8 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
       ?? this.activeId
       ?? this._visibleNodes().find(({ node: candidate }) => !candidate.disabled)?.node.id
       ?? null
-    const focused = node.id === (this.focusedNodeId ?? fallbackFocusId)
-    const dragging = node.id === this.draggedNodeId
+    const focused = node.id === (this.focusedNodeId ?? fallbackFocusId) && sectionId === this.focusedSectionId
+    const dragging = this.draggedNodeIds.includes(node.id)
     const dropBefore = node.id === this.dropTargetId && this.dropPosition === 'before'
     const dropInside = node.id === this.dropTargetId && this.dropPosition === 'inside'
     const dropAfter = node.id === this.dropTargetId && this.dropPosition === 'after'
@@ -1743,6 +1805,7 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
         })}
         style="--level:${level}"
         data-node-id=${node.id}
+        data-row-section=${sectionId}
         data-kind=${kind}
         data-status=${node.status ?? nothing}
         data-selected=${selected || active ? 'true' : 'false'}
@@ -1754,11 +1817,12 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
         aria-level=${level + 1}
         aria-posinset=${siblingIndex + 1}
         aria-setsize=${siblingCount}
-        draggable=${this._canDrag(node) ? 'true' : 'false'}
-        @click=${(event: MouseEvent) => this._onNodeClick(event, node)}
-        @keydown=${(event: KeyboardEvent) => this._onNodeKeyDown(event, node)}
+        draggable=${this._canDrag(node, sectionId) ? 'true' : 'false'}
+        @click=${(event: MouseEvent) => this._onNodeClick(event, node, sectionId)}
+        @keydown=${(event: KeyboardEvent) => this._onNodeKeyDown(event, node, sectionId)}
         @focus=${() => {
           this.focusedNodeId = node.id
+          this.focusedSectionId = sectionId
           this._intentNode(node)
         }}
         @blur=${() => this._endIntentNode(node)}
@@ -1766,8 +1830,8 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
         @pointerleave=${(event: PointerEvent) => {
           if (this.shadowRoot?.activeElement !== event.currentTarget) this._endIntentNode(node)
         }}
-        @contextmenu=${(event: MouseEvent) => this._onNodeContextMenu(event, node)}
-        @dragstart=${(event: DragEvent) => this._onDragStart(event, node)}
+        @contextmenu=${(event: MouseEvent) => this._onNodeContextMenu(event, node, sectionId)}
+        @dragstart=${(event: DragEvent) => this._onDragStart(event, node, sectionId)}
         @dragend=${() => this._clearDragState()}
         @dragover=${(event: DragEvent) => this._onDragOver(event, node)}
         @dragleave=${(event: DragEvent) => this._onDragLeave(event, node)}
@@ -1815,7 +1879,7 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
     return [
       row,
       ...(expanded
-        ? children.flatMap((child, index) => this._renderNode(child, level + 1, index, children.length))
+        ? children.flatMap((child, index) => this._renderNode(child, sectionId, level + 1, index, children.length))
         : []),
     ]
   }
@@ -1843,7 +1907,7 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
           ${nodes.length > 0
             ? html`<div class="tree" role="tree">
                 ${repeat(
-                  nodes.flatMap((node, index) => this._renderNode(node, 0, index, nodes.length)),
+                  nodes.flatMap((node, index) => this._renderNode(node, section.id, 0, index, nodes.length)),
                   (_, index) => index,
                   (part) => part,
                 )}
@@ -1858,7 +1922,7 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
     const sections = this._displaySections()
     const resolvedPresentation = this._resolvedPresentation()
     const unavailable = this._renderUnavailableState()
-    const columnSections = sections.filter(section => section.id === 'documents')
+    const columnSections = sections.filter(section => section.id === 'documents' || section.id === FAVORITES_FILE_PANE_SECTION_ID)
     const controls = this._renderControls()
     const operationalBanner = this._renderOperationalBanner()
     const storage = this._renderStorage()

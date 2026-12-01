@@ -102,6 +102,123 @@ describe('mn-sidebar-panel — real custom element', () => {
     expect(sr(el).querySelector('[data-node-id="tag-shrubbery"] .node-count')?.textContent).toBe('8')
   })
 
+  it('shows favorites above Documents, keeps their added order, collapses them, and opens their rows', async () => {
+    const el = await mount(node => {
+      node.sections = [
+        {
+          id: 'favorites', label: 'Favorites', icon: 'star', count: 2,
+          nodes: [
+            { id: 'doc-b', label: 'Wire audit', kind: 'document', section: 'favorites' },
+            { id: 'doc-a', label: 'Garden parity plan', kind: 'document', section: 'favorites' },
+          ],
+        },
+        ...sections,
+      ]
+      node.sort = { criterion: 'alphabetical', direction: 'asc', foldersFirst: true }
+    })
+    const opens: string[] = []
+    el.addEventListener('mn-sidebar-node-open', event => {
+      opens.push((event as CustomEvent<MnSidebarNodeDetail>).detail.id)
+    })
+
+    const favoriteRows = () => Array.from(sr(el).querySelectorAll('[data-section-id="favorites"] [data-node-id]'))
+    expect(sr(el).querySelector('.section')?.getAttribute('data-section-id')).toBe('favorites')
+    expect(favoriteRows().map(row => row.getAttribute('data-node-id'))).toEqual(['doc-b', 'doc-a'])
+    ;(favoriteRows()[0] as HTMLElement).click()
+    expect(opens).toEqual(['doc-b'])
+
+    ;(sr(el).querySelector('[data-section-id="favorites"] .section-header') as HTMLButtonElement).click()
+    await el.updateComplete
+    expect((sr(el).querySelector('[data-section-id="favorites"] .section-body') as HTMLElement).hidden).toBe(true)
+    expect(sr(el).querySelector('[data-section-id="documents"] .section-body')?.hasAttribute('hidden')).toBe(false)
+
+    el.presentation = 'columns'
+    await el.updateComplete
+    expect(sr(el).querySelector('[data-columns-section="favorites"]')).not.toBeNull()
+    expect(Array.from(sr(el).querySelectorAll('[data-columns-section="favorites"] [data-node-id]')).map(row => row.getAttribute('data-node-id')))
+      .toEqual(['doc-b', 'doc-a'])
+  })
+
+  it('keeps keyboard focus section-qualified when a favorite and its document share an id', async () => {
+    const el = await mount(node => {
+      node.sections = [
+        {
+          id: 'favorites', label: 'Favorites', icon: 'star',
+          nodes: [
+            { id: 'doc-b', label: 'Wire audit', kind: 'document', section: 'favorites' },
+            { id: 'doc-a', label: 'Garden parity plan', kind: 'document', section: 'favorites' },
+          ],
+        },
+        ...sections,
+      ]
+    })
+    const row = (sectionId: string, id: string) => sr(el).querySelector(
+      `[data-section-id="${sectionId}"] [data-node-id="${id}"]`,
+    ) as HTMLElement
+
+    row('documents', 'doc-a').focus()
+    await el.updateComplete
+    row('documents', 'doc-a').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+    await el.updateComplete
+
+    expect(row('documents', 'doc-b').tabIndex).toBe(0)
+    expect(row('favorites', 'doc-b').tabIndex).toBe(-1)
+    expect(Array.from(sr(el).querySelectorAll<HTMLElement>('[data-node-id="doc-b"]')).filter(candidate => candidate.tabIndex === 0)).toHaveLength(1)
+  })
+
+  it('refuses favorite drags and keeps canonical document drag identity', async () => {
+    const el = await mount(node => {
+      node.sections = [
+        {
+          id: 'favorites', label: 'Favorites', icon: 'star',
+          nodes: [{ id: 'doc-a', label: 'Garden parity plan', kind: 'document', section: 'favorites', parentId: 'folder-1' }],
+        },
+        ...sections,
+      ]
+    })
+    const drops: MnSidebarNodeDropDetail[] = []
+    el.addEventListener('mn-sidebar-node-drop', event => {
+      drops.push((event as CustomEvent<MnSidebarNodeDropDetail>).detail)
+    })
+    const favorite = sr(el).querySelector('[data-section-id="favorites"] [data-node-id="doc-a"]') as HTMLElement
+    const canonical = sr(el).querySelector('[data-section-id="documents"] [data-node-id="doc-a"]') as HTMLElement
+    const target = sr(el).querySelector('[data-section-id="documents"] [data-node-id="folder-1"]') as HTMLElement
+    expect(favorite.getAttribute('draggable')).toBe('false')
+    expect(canonical.getAttribute('draggable')).toBe('true')
+
+    const values = new Map<string, string>()
+    const transfer = {
+      effectAllowed: 'none',
+      dropEffect: 'none',
+      setData(type: string, value: string) { values.set(type, value) },
+      getData(type: string) { return values.get(type) ?? '' },
+    } as unknown as DataTransfer
+    const dispatchDrag = (element: HTMLElement, type: string, clientY = 0): void => {
+      const event = new Event(type, { bubbles: true, cancelable: true, composed: true }) as DragEvent
+      Object.defineProperties(event, {
+        dataTransfer: { configurable: true, value: transfer },
+        clientY: { configurable: true, value: clientY },
+      })
+      element.dispatchEvent(event)
+    }
+    Object.defineProperty(target, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => ({ x: 0, y: 0, top: 0, right: 240, bottom: 28, left: 0, width: 240, height: 28, toJSON() {} }),
+    })
+
+    dispatchDrag(favorite, 'dragstart')
+    dispatchDrag(target, 'drop', 14)
+    expect(drops).toHaveLength(0)
+    expect(transfer.effectAllowed).toBe('none')
+
+    dispatchDrag(canonical, 'dragstart')
+    dispatchDrag(target, 'dragover', 14)
+    dispatchDrag(target, 'drop', 14)
+    expect(drops).toHaveLength(1)
+    expect(drops[0].source.id).toBe('doc-a')
+    expect(drops[0].source.section).not.toBe('favorites')
+  })
+
   // ── source-state badges (master §3 Slice 4) — decorated onto document
   //    nodes by `decorateSidebarSectionsWithSourceState` (apps/organism);
   //    this component only needs to RENDER `badgeTone`/`badge` faithfully,
@@ -313,6 +430,27 @@ describe('mn-sidebar-panel — real custom element', () => {
     })
     expect(transfer.effectAllowed).toBe('move')
     expect(transfer.dropEffect).toBe('move')
+
+    el.selectedIds = ['doc-a', 'doc-b']
+    await el.updateComplete
+    const batchSource = sr(el).querySelector('[data-node-id="doc-b"]') as HTMLElement
+    dispatchDrag(batchSource, 'dragstart')
+    dispatchDrag(target, 'dragover', 14)
+    dispatchDrag(target, 'drop', 14)
+    expect(drops).toHaveLength(2)
+    expect(drops[1]).toMatchObject({
+      sourceId: 'doc-b',
+      sourceIds: ['doc-b', 'doc-a'],
+      targetId: 'folder-1',
+      position: 'inside',
+    })
+    expect(drops[1].sources?.map(node => node.id)).toEqual(['doc-b', 'doc-a'])
+
+    dispatchDrag(batchSource, 'dragstart')
+    dispatchDrag(target, 'dragover', 1)
+    dispatchDrag(target, 'drop', 1)
+    expect(drops).toHaveLength(2)
+    expect(transfer.dropEffect).toBe('none')
   })
 
   it('accepts an OS file drop anywhere in the content area (not internal node-reorder drag) and shows a drop-active overlay', async () => {
@@ -573,6 +711,12 @@ describe('mn-sidebar-panel — real custom element', () => {
       new MouseEvent('contextmenu', { bubbles: true, composed: true, cancelable: true }),
     )
     expect(actions.at(-1)).toMatchObject({ action: 'node-menu', nodeId: 'doc-b', nodeIds: ['doc-a', 'doc-b'] })
+    expect(actions.at(-1)?.nodes?.map(node => node.id)).toEqual(['doc-a', 'doc-b'])
+
+    ;(sr(el).querySelector('[data-node-id="doc-b"]') as HTMLElement).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }),
+    )
+    expect(actions.at(-1)).toMatchObject({ action: 'delete', nodeId: 'doc-b', nodeIds: ['doc-a', 'doc-b'] })
     expect(actions.at(-1)?.nodes?.map(node => node.id)).toEqual(['doc-a', 'doc-b'])
 
     ;(sr(el).querySelector('[data-node-id="doc-c"]') as HTMLElement).dispatchEvent(

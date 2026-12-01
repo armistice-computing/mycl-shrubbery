@@ -17,11 +17,13 @@ import type {
 import {
   DEFAULT_FILE_PANE_GROUPING,
   DEFAULT_FILE_PANE_SORT,
+  FAVORITES_FILE_PANE_SECTION_ID,
 } from '@shrubbery/nucleus'
 
 export {
   DEFAULT_FILE_PANE_GROUPING,
   DEFAULT_FILE_PANE_SORT,
+  FAVORITES_FILE_PANE_SECTION_ID,
 } from '@shrubbery/nucleus'
 
 export type {
@@ -217,7 +219,10 @@ export function deriveFilePaneColumns(
   sort: FilePaneSort = DEFAULT_FILE_PANE_SORT,
 ): FilePaneColumn[] {
   const columns: FilePaneColumn[] = []
-  let nodes = sortFilePaneNodes(section.nodes ?? [], sort)
+  const sortNodes = (nodes: readonly FilePaneNode[]): FilePaneNode[] => section.id === FAVORITES_FILE_PANE_SECTION_ID
+    ? [...nodes]
+    : sortFilePaneNodes(nodes, sort)
+  let nodes = sortNodes(section.nodes ?? [])
   let parentId: string | null = null
   let parentLabel = section.label
   columns.push({ id: `${section.id}:root`, sectionId: section.id, parentId, parentLabel, nodes })
@@ -225,7 +230,7 @@ export function deriveFilePaneColumns(
   for (const folderId of folderPath) {
     const folder = nodes.find(node => node.id === folderId && node.kind === 'folder')
     if (!folder) break
-    nodes = sortFilePaneNodes(folder.children ?? [], sort)
+    nodes = sortNodes(folder.children ?? [])
     parentId = folder.id
     parentLabel = folder.label
     columns.push({ id: `${section.id}:${folder.id}`, sectionId: section.id, parentId, parentLabel, nodes })

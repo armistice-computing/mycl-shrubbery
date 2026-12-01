@@ -2176,6 +2176,8 @@ export class MnSettingsPage extends SkinAware(LitElement) {
   private _importCardMeta(actionId: string): { readonly eyebrow: string; readonly icon: string } {
     if (actionId === 'import-files') return { eyebrow: 'Documents', icon: 'file-text' }
     if (actionId === 'import-obsidian') return { eyebrow: 'Vault archive', icon: 'folder' }
+    if (actionId === 'import-trello') return { eyebrow: 'Board export', icon: 'table' }
+    if (actionId === 'import-onenote') return { eyebrow: 'Notebook', icon: 'book-open' }
     if (actionId === 'import-notion') return { eyebrow: 'Graph archive', icon: 'package' }
     if (actionId === 'import-roam') return { eyebrow: 'Graph archive', icon: 'graph' }
     return { eyebrow: 'Importer', icon: actionId.includes('file') ? 'file-text' : 'upload' }

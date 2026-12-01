@@ -19,6 +19,39 @@ import { icon, iconStyles } from './icons.js'
 
 export type MnVaultPreviewPhase = 'scanning' | 'ready' | 'expired' | 'refused' | 'failed' | 'cancelled'
 
+/** A vault (folder or .zip), or another app's export that the node converts. */
+export type MnVaultSourceKind = 'folder' | 'zip' | 'trello' | 'onenote-folder' | 'onenote-section'
+
+/** What a conversion found in the export: the node's own counts and notes. */
+export interface MnVaultConversion {
+  readonly counts: ReadonlyArray<{ readonly label: string; readonly count: number }>
+  readonly notes: readonly string[]
+}
+
+/** The words the dialog uses for each kind of source. */
+interface SourceWords {
+  /** "your vault", "the board". */
+  readonly noun: string
+  readonly title: string
+  readonly placeholder: string
+  readonly holds: string
+}
+
+function sourceWords(kind: MnVaultSourceKind): SourceWords {
+  switch (kind) {
+    case 'trello':
+      return { noun: 'board', title: 'Bring in a Trello board', placeholder: 'My board', holds: 'This is what Mycl made from the board export' }
+    case 'onenote-folder':
+      return { noun: 'notebook', title: 'Bring in a OneNote notebook', placeholder: 'My notebook', holds: 'This is what Mycl made from the notebook' }
+    case 'onenote-section':
+      return { noun: 'section', title: 'Bring in a OneNote section', placeholder: 'My notebook', holds: 'This is what Mycl made from the section' }
+    case 'zip':
+      return { noun: 'vault', title: 'Bring in a whole vault', placeholder: 'My vault', holds: 'This is what the .zip holds' }
+    case 'folder':
+      return { noun: 'vault', title: 'Bring in a whole vault', placeholder: 'My vault', holds: 'This is what the folder holds' }
+  }
+}
+
 export interface MnVaultPreviewEntry {
   readonly path: string
   readonly kind: 'directory' | 'note' | 'attachment'
@@ -437,8 +470,10 @@ export class MnVaultPreviewDialog extends SkinAware(LitElement) {
 
   @property({ type: Boolean, reflect: true }) open = false
   @property({ type: String }) phase: MnVaultPreviewPhase = 'scanning'
-  /** What was chosen, for the title: a folder or a .zip. */
-  @property({ type: String }) sourceKind: 'folder' | 'zip' = 'folder'
+  /** What was chosen: a vault folder or .zip, or another app's export. */
+  @property({ type: String }) sourceKind: MnVaultSourceKind = 'folder'
+  /** What the conversion found, for another app's export. */
+  @property({ attribute: false }) conversion: MnVaultConversion | null = null
   @property({ attribute: false }) entries: readonly MnVaultPreviewEntry[] = []
   @property({ type: Number }) totalEntries = 0
   @property({ type: Boolean }) hasMore = false
@@ -559,7 +594,7 @@ export class MnVaultPreviewDialog extends SkinAware(LitElement) {
       items.push(html`<li>${plural(c.generatedTagHubs, 'tag')} become${c.generatedTagHubs === 1 ? 's a page' : ' pages'} in a Tags folder, each wired to the notes that use it with “is an example of”${uses}</li>`)
     }
     if (c.attachments > 0) items.push(html`<li>${plural(c.attachments, 'other file')}, like images and PDFs, come${c.attachments === 1 ? 's' : ''} in with the notes</li>`)
-    if (c.folders > 0) items.push(html`<li>${plural(c.folders, 'folder')} from the vault keep${c.folders === 1 ? 's its' : ' their'} place</li>`)
+    if (c.folders > 0) items.push(html`<li>${plural(c.folders, 'folder')} from the ${this.words.noun} keep${c.folders === 1 ? 's its' : ' their'} place</li>`)
     if (c.wires > 0) items.push(html`<li>${plural(c.wires, 'wire')} in the new graph, from links and tags</li>`)
     const refs = review.supportedRefs + review.unmappedRefs
     return html`<div class="stack">
@@ -567,10 +602,11 @@ export class MnVaultPreviewDialog extends SkinAware(LitElement) {
       <ul class="counts">${items}</ul>
       ${refs > 0 ? html`<p class="note">${this.referencesLine(review)}</p>` : nothing}
       ${this.renderCountdown(review)}
-      <p class="promise">Your vault is never changed. Everything lands in the new graph, and this graph is not touched.${review.originalsPreserved ? ' Each document keeps its original file, unchanged.' : ''}</p>
-      ${review.warnings.length > 0 ? html`<div class="stack">
+      <p class="promise">Your ${this.words.noun} is never changed. Everything lands in the new graph, and this graph is not touched.${review.originalsPreserved ? ' Each document keeps its original file, unchanged.' : ''}</p>
+      ${review.warnings.length > 0 || this.conversionNotes.length > 0 ? html`<div class="stack">
         <p class="totals">Worth knowing</p>
         <ul class="warnings" aria-label="Warnings">
+          ${this.conversionNotes.map(note => html`<li>${note}</li>`)}
           ${review.warnings.map(w => html`<li>${w.path ? html`<span class="path">${w.path}</span>` : nothing}${w.message}</li>`)}
         </ul>
         ${review.omittedWarnings > 0 ? html`<p class="note">And ${plural(review.omittedWarnings, 'more warning')}.</p>` : nothing}
@@ -584,7 +620,7 @@ export class MnVaultPreviewDialog extends SkinAware(LitElement) {
     const seconds = Math.ceil((review.expiresAt - this.now()) / 1000)
     if (seconds >= 60) return nothing
     if (seconds <= 0) return html`<p class="note" role="status">This preview has closed. Scan the vault again to import it.</p>`
-    return html`<p class="note" role="status">This preview closes in ${plural(seconds, 'second')}. After that, scan the vault again.</p>`
+    return html`<p class="note" role="status">This preview closes in ${plural(seconds, 'second')}. After that, choose the ${this.words.noun} again.</p>`
   }
 
   /** Resolved, not "clickable": some resolve as document-level wires. */
@@ -690,7 +726,7 @@ export class MnVaultPreviewDialog extends SkinAware(LitElement) {
         }
         return html`<div class="stack">
           <p class="message">“${name}” is ready.</p>
-          ${c ? html`<p class="note">${plural(c.sourceNotes, 'note')}${c.generatedTagHubs > 0 ? `, ${plural(c.generatedTagHubs, 'tag page')}` : ''}${c.attachments > 0 ? `, ${plural(c.attachments, 'file')}` : ''} and ${plural(c.wires, 'wire')} came in. Your vault was not changed.</p>` : nothing}
+          ${c ? html`<p class="note">${plural(c.sourceNotes, 'note')}${c.generatedTagHubs > 0 ? `, ${plural(c.generatedTagHubs, 'tag page')}` : ''}${c.attachments > 0 ? `, ${plural(c.attachments, 'file')}` : ''} and ${plural(c.wires, 'wire')} came in. Your ${this.words.noun} was not changed.</p>` : nothing}
         </div>`
       }
       case 'abandoned':
@@ -737,6 +773,32 @@ export class MnVaultPreviewDialog extends SkinAware(LitElement) {
     </div>`
   }
 
+  private get words(): SourceWords {
+    return sourceWords(this.sourceKind)
+  }
+
+  /** Another app's export, converted before the scan. */
+  private get conversionKind(): boolean {
+    return this.sourceKind !== 'folder' && this.sourceKind !== 'zip'
+  }
+
+  private get conversionNotes(): readonly string[] {
+    return this.conversionKind ? this.conversion?.notes ?? [] : []
+  }
+
+  /** What the export held, apart from what the graph will hold. */
+  private renderConversion(): TemplateResult | typeof nothing {
+    const conversion = this.conversionKind ? this.conversion : null
+    if (!conversion) return nothing
+    const counts = conversion.counts.filter(c => c.count > 0)
+    return html`<div class="stack">
+      ${counts.length ? html`<p class="note">From the ${this.words.noun}: ${counts.map(c => `${c.count.toLocaleString()} ${c.label}`).join(', ')}.</p>` : nothing}
+      ${conversion.notes.length ? html`<ul class="warnings" aria-label="What did not come over">
+        ${conversion.notes.map(note => html`<li>${note}</li>`)}
+      </ul>` : nothing}
+    </div>`
+  }
+
   /** The quiet way back to recent imports, wherever the flow has come to rest. */
   private recentEntry(): TemplateResult {
     return html`<button type="button" class="action link" @click=${() => this.emit('recent')}>Recent imports</button>`
@@ -755,7 +817,8 @@ export class MnVaultPreviewDialog extends SkinAware(LitElement) {
         `
       case 'ready':
         return html`
-          <p class="lead">This is what the ${this.sourceKind === 'zip' ? '.zip' : 'folder'} holds. Nothing has come in yet, and the original is not changed.</p>
+          <p class="lead">${this.words.holds}. Nothing has come in yet, and the original is not changed.</p>
+          <div class="conversion">${this.renderConversion()}</div>
           <p class="totals">${this.totalsLine()}</p>
           <div class="list">${this.renderEntries()}</div>
           <div class="more" ?hidden=${!this.hasMore}><button
@@ -771,7 +834,7 @@ export class MnVaultPreviewDialog extends SkinAware(LitElement) {
                 id="vault-graph-title"
                 type="text"
                 maxlength="120"
-                placeholder="My vault"
+                placeholder=${this.words.placeholder}
                 .value=${this.graphTitle}
                 @input=${(event: Event) => this.emit('title', (event.target as HTMLInputElement).value)}
               />
@@ -780,14 +843,14 @@ export class MnVaultPreviewDialog extends SkinAware(LitElement) {
           ` : nothing}</div>
         `
       case 'expired':
-        return html`<p class="message">This scan has expired: a chosen vault stays open for an hour. Choose it again to see it.</p>`
+        return html`<p class="message">This scan has expired: a chosen ${this.words.noun} stays open for an hour. Choose it again to see it.</p>`
       case 'refused':
-        return html`<p class="message">This scan belongs to a graph that has since been deleted or replaced. Choose the vault again.</p>`
+        return html`<p class="message">This scan belongs to a graph that has since been deleted or replaced. Choose the ${this.words.noun} again.</p>`
       case 'cancelled':
         return html`<p class="message">The scan was stopped. Nothing came in.</p>`
       case 'failed':
         return html`
-          <p class="message">The vault couldn't be scanned. Nothing came in.</p>
+          <p class="message">${this.conversionKind ? `The ${this.words.noun} couldn't be read.` : 'The vault couldn\'t be scanned.'} Nothing came in.</p>
           <p class="note" ?hidden=${!this.errorText}>${this.errorText}</p>
         `
     }
@@ -810,7 +873,7 @@ export class MnVaultPreviewDialog extends SkinAware(LitElement) {
           ${this.recentEntry()}
           <button type="button" class="action" @click=${() => this.emit('close')}>Close</button>
           ${this.needsReselect ? nothing : html`<button type="button" class="action" @click=${() => this.emit('back')}>Back</button>`}
-          <button type="button" class="action primary" @click=${() => this.emit('choose-again')}>${this.needsReselect ? 'Choose the vault again' : 'Choose again'}</button>
+          <button type="button" class="action primary" @click=${() => this.emit('choose-again')}>${this.needsReselect ? `Choose the ${this.words.noun} again` : 'Choose again'}</button>
         </span>`
       case 'job': {
         const phase = this.job?.phase
@@ -882,7 +945,7 @@ export class MnVaultPreviewDialog extends SkinAware(LitElement) {
         @keydown=${this.onKeydown}
       >
         <div class="header">
-          <h2 class="title" id="vault-preview-title">Bring in a whole vault</h2>
+          <h2 class="title" id="vault-preview-title">${this.words.title}</h2>
           <button
             type="button"
             class="close-button"

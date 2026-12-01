@@ -45,6 +45,7 @@ describe('mn-help-settings', () => {
   it('outside the desktop app, the graph actions are off and say why', async () => {
     const el = await mount(false)
     expect(q<HTMLButtonElement>(el, '[data-help-add-getting-started]')!.disabled).toBe(true)
+    expect(q<HTMLButtonElement>(el, '[data-help-show-notices]')!.disabled).toBe(true)
     expect(q<HTMLButtonElement>(el, '[data-wipe-start]')!.disabled).toBe(true)
     expect(el.shadowRoot!.textContent).toContain('Only in the desktop app.')
     el.remove()

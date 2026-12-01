@@ -18,6 +18,8 @@ export interface FilePaneSessionState {
   readonly selectedIds: readonly string[]
   readonly selectionAnchorId: string | null
   readonly columnPaths: Readonly<Record<string, readonly string[]>>
+  readonly favoriteIds: readonly string[]
+  readonly favoritesDirty: boolean
 }
 
 const STORAGE_PREFIX = 'shrubbery:file-pane:v1'
@@ -29,6 +31,8 @@ function defaultState(): FilePaneSessionState {
     selectedIds: [],
     selectionAnchorId: null,
     columnPaths: {},
+    favoriteIds: [],
+    favoritesDirty: false,
   }
 }
 
@@ -65,6 +69,9 @@ function normalizedState(value: unknown): FilePaneSessionState {
   const selectedIds = Array.isArray(record.selectedIds)
     ? [...new Set(record.selectedIds.filter((id): id is string => typeof id === 'string'))]
     : []
+  const favoriteIds = Array.isArray(record.favoriteIds)
+    ? [...new Set(record.favoriteIds.filter((id): id is string => typeof id === 'string' && id.length > 0))]
+    : []
   return {
     sort: {
       criterion: isSortCriterion(sortRecord.criterion) ? sortRecord.criterion : DEFAULT_FILE_PANE_SORT.criterion,
@@ -80,6 +87,8 @@ function normalizedState(value: unknown): FilePaneSessionState {
     selectedIds,
     selectionAnchorId: typeof record.selectionAnchorId === 'string' ? record.selectionAnchorId : null,
     columnPaths,
+    favoriteIds,
+    favoritesDirty: record.favoritesDirty === true,
   }
 }
 
@@ -92,6 +101,8 @@ function cloneState(state: FilePaneSessionState): FilePaneSessionState {
     columnPaths: Object.fromEntries(
       Object.entries(state.columnPaths).map(([sectionId, ids]) => [sectionId, [...ids]]),
     ),
+    favoriteIds: [...state.favoriteIds],
+    favoritesDirty: state.favoritesDirty,
   }
 }
 
@@ -104,8 +115,21 @@ export class FilePaneController {
 
   constructor(
     private readonly storage: FilePaneStorageLike | null,
-    private readonly durableSortStorage: FilePaneStorageLike | null = null,
+    private readonly durableStorage: FilePaneStorageLike | null = null,
   ) {}
+
+  private favoritesStorageKey(graphId: string): string {
+    return `${storageKey(graphId)}:favorites`
+  }
+
+  private readDurableFavoriteIds(graphId: string): readonly string[] | null {
+    try {
+      const raw = this.durableStorage?.getItem(this.favoritesStorageKey(graphId))
+      return raw ? normalizedState({ favoriteIds: JSON.parse(raw) }).favoriteIds : null
+    } catch {
+      return null
+    }
+  }
 
   snapshot(graphId: string): FilePaneSessionState {
     const existing = this.states.get(graphId)
@@ -122,7 +146,7 @@ export class FilePaneController {
       }
     }
     if (!restoredFromSession) {
-      const durableRaw = this.durableSortStorage?.getItem(`${storageKey(graphId)}:sort`)
+      const durableRaw = this.durableStorage?.getItem(`${storageKey(graphId)}:sort`)
       if (durableRaw) {
         try {
           initial = {
@@ -134,6 +158,10 @@ export class FilePaneController {
         }
       }
     }
+    const durableFavorites = this.readDurableFavoriteIds(graphId)
+    if (!initial.favoritesDirty && durableFavorites) {
+      initial = { ...initial, favoriteIds: durableFavorites }
+    }
     this.states.set(graphId, initial)
     return cloneState(initial)
   }
@@ -141,7 +169,7 @@ export class FilePaneController {
   setSort(graphId: string, sort: FilePaneSort): FilePaneSessionState {
     const next = this.update(graphId, { sort: normalizedState({ sort }).sort })
     try {
-      this.durableSortStorage?.setItem(`${storageKey(graphId)}:sort`, JSON.stringify(next.sort))
+      this.durableStorage?.setItem(`${storageKey(graphId)}:sort`, JSON.stringify(next.sort))
     } catch {
       // A denied or quota-limited durable write must not break the session update.
     }
@@ -159,6 +187,28 @@ export class FilePaneController {
     })
   }
 
+  async setFavorite(graphId: string, documentId: string, favorite: boolean): Promise<FilePaneSessionState> {
+    if (!documentId) return this.snapshot(graphId)
+    const commit = (): FilePaneSessionState => {
+      const current = this.snapshot(graphId)
+      const latest = current.favoritesDirty
+        ? current.favoriteIds
+        : this.readDurableFavoriteIds(graphId) ?? current.favoriteIds
+      const favoriteIds = favorite
+        ? latest.includes(documentId) ? latest : [...latest, documentId]
+        : latest.filter(id => id !== documentId)
+      const next = this.update(graphId, { favoriteIds, favoritesDirty: true })
+      try {
+        this.durableStorage?.setItem(this.favoritesStorageKey(graphId), JSON.stringify(next.favoriteIds))
+        return this.update(graphId, { favoritesDirty: false })
+      } catch {
+        return next
+      }
+    }
+    const locks = globalThis.navigator?.locks
+    return locks ? locks.request(this.favoritesStorageKey(graphId), { mode: 'exclusive' }, commit) : commit()
+  }
+
   setColumnPath(graphId: string, detail: FilePaneColumnPathChangeDetail): FilePaneSessionState {
     const current = this.snapshot(graphId)
     return this.update(graphId, {
@@ -167,6 +217,33 @@ export class FilePaneController {
         [detail.sectionId]: [...new Set(detail.folderIds)],
       },
     })
+  }
+
+  syncFromStorageKey(key: string | null): boolean {
+    if (!key) return false
+    let changed = false
+    for (const graphId of this.states.keys()) {
+      if (key !== this.favoritesStorageKey(graphId)) continue
+      const favoriteIds = this.readDurableFavoriteIds(graphId)
+      if (!favoriteIds) continue
+      const current = this.snapshot(graphId)
+      const unchanged = JSON.stringify(current.favoriteIds) === JSON.stringify(favoriteIds)
+      if (current.favoritesDirty && !unchanged) continue
+      if (!current.favoritesDirty && unchanged) continue
+      const next = normalizedState({
+        ...current,
+        favoriteIds: current.favoritesDirty ? current.favoriteIds : favoriteIds,
+        favoritesDirty: false,
+      })
+      this.states.set(graphId, next)
+      try {
+        this.storage?.setItem(storageKey(graphId), JSON.stringify(next))
+      } catch {
+        // The in-memory view still follows the other window's durable write.
+      }
+      changed = true
+    }
+    return changed
   }
 
   clearTransientSelection(graphId: string): FilePaneSessionState {

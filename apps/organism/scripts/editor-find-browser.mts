@@ -17,6 +17,7 @@
  *   Enter                     -> match 4, inside the folded block, is on screen
  *                                (its fold was opened)
  *   Shift+Enter               -> back to match 3, on screen
+ *   Lock, Mod+F, type "needle" -> read-only find works; replacement stays absent
  *
  *   SHRUBBERY_BROWSER_ENGINE=webkit pnpm -C apps/organism run test:editor-find
  */
@@ -216,6 +217,28 @@ try {
     await page.keyboard.press('Shift+Enter')
     await page.waitForTimeout(500)
     expectOnScreen(await record('shift+enter'), 'Paragraph 75 ', 'shift+enter')
+
+    await page.keyboard.press('Escape')
+    await page.locator('mn-sidebar-panel [data-node-id="find-doc"]').click({ button: 'right' })
+    const menu = page.locator('mn-context-menu[open]')
+    await menu.getByRole('menuitem', { name: 'Lock Document', exact: true }).click()
+    await page.waitForFunction(() => document.querySelector('sh-editor-host')?.shadowRoot
+      ?.querySelector('.ProseMirror')?.getAttribute('contenteditable') === 'false')
+
+    await page.keyboard.press(`${mod}+f`)
+    await page.locator('mn-editor-toolbar .find-bar').waitFor({ state: 'visible' })
+    await page.waitForFunction(() => {
+      const toolbar = document.querySelector('sh-editor-host')?.shadowRoot?.querySelector('mn-editor-toolbar')
+      return toolbar?.shadowRoot?.activeElement instanceof HTMLInputElement
+    })
+    await page.keyboard.type('needle', { delay: 40 })
+    await page.waitForTimeout(500)
+    const readOnlyMatch = await record('read-only')
+    assert(readOnlyMatch?.count === 4, `read-only search found ${readOnlyMatch?.count ?? 0} matches`)
+    expectOnScreen(readOnlyMatch, 'Paragraph 5 ', 'read-only')
+    assert(await page.locator('mn-editor-toolbar [data-replace-input]').count() === 0, 'read-only find exposed replacement input')
+    assert(await page.locator('mn-editor-toolbar [data-replace-current]').count() === 0, 'read-only find exposed Replace')
+    assert(await page.locator('mn-editor-toolbar [data-replace-all]').count() === 0, 'read-only find exposed Replace All')
   } finally {
     console.log(JSON.stringify({ engine: engineName, steps, pageErrors }, null, 2))
   }

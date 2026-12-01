@@ -123,6 +123,7 @@ export {
   type TagLensBlock,
   type TagLensOpenBlockDetail,
   type TagLensOptions,
+  type ReplaceInGraphOptions,
   type TagLensRefreshDetail,
   type TagLensStatus,
   type ZoteroSourceAnnotation,

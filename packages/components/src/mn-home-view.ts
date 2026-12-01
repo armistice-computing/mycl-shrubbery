@@ -521,7 +521,15 @@ export class MnHomeView extends SkinAware(LitElement) {
         background var(--mn-transition-fast, 120ms ease),
         color var(--mn-transition-fast, 120ms ease);
     }
-    .row:hover .pin, .pin:focus-visible, .pin[aria-pressed='true'] {
+    /* The pin shows only on the row under the pointer, or reached by the
+       keyboard: an option, not a call to act (Eschaton, 2026-12-01). The
+       rows are .doc-row; a rule naming .row matched nothing, so on a Mac
+       the pin was never seen. */
+    .doc-row:hover .pin, .pin:focus-visible, .pin[aria-pressed='true'] {
+      opacity: 1;
+    }
+    /* Its own rule: an engine without :has() drops only this one. */
+    .doc-row:has(:focus-visible) .pin {
       opacity: 1;
     }
     .pin:hover {
@@ -628,9 +636,6 @@ export class MnHomeView extends SkinAware(LitElement) {
     button:focus-visible {
       outline: none;
       box-shadow: var(--mn-focus-ring, 0 0 0 2px #2d6a4f);
-    }
-    @media (hover: none) {
-      .pin { opacity: 0.68; }
     }
     @media (max-width: 620px) {
       .home { padding: var(--mn-space-7, 1.75rem) var(--mn-space-4, 1rem) var(--mn-space-10, 2.5rem); }

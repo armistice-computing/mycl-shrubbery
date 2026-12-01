@@ -36,7 +36,14 @@
  * + CSS var names, never a module import. (Verified by the island test.)
  */
 
-import type { LitElement } from 'lit'
+import { css, type CSSResultGroup, type LitElement } from 'lit'
+
+const textSelectionStyles = css`
+  ::selection {
+    background: var(--mn-color-selection-bg, rgb(var(--mn-color-accent-ch, 79 134 107) / 0.26));
+    color: var(--mn-color-selection-text, currentColor);
+  }
+`
 
 type Constructor<T> = new (...args: any[]) => T
 
@@ -81,6 +88,11 @@ function readAmbient(el: Element, attr: string): string {
  */
 export function SkinAware<TBase extends Constructor<LitElement>>(Base: TBase) {
   class SkinAwareElement extends Base implements SkinAwareHost {
+    static finalizeStyles(styles?: CSSResultGroup): CSSResultGroup {
+      const inherited = (Base as unknown as typeof LitElement).finalizeStyles(styles)
+      return Array.isArray(inherited) ? [...inherited, textSelectionStyles] : [inherited, textSelectionStyles]
+    }
+
     private _skin = ''
     private _theme = ''
     private _rootObserver?: MutationObserver

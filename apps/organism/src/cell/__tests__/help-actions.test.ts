@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   addGettingStarted,
   gettingStartedGraphId,
+  openThirdPartyNotices,
+  readAppVersion,
   wipeAndStartOver,
   wipeConfirmationMatches,
   type HelpGraphOps,
@@ -75,5 +77,32 @@ describe('Settings → Help graph actions', () => {
     expect(wipeConfirmationMatches('  DELETE ')).toBe(true)
     expect(wipeConfirmationMatches('delet')).toBe(false)
     expect(wipeConfirmationMatches('delete everything')).toBe(false)
+  })
+})
+
+describe('openThirdPartyNotices', () => {
+  it('asks the node to open the notices, with no path', async () => {
+    const invoke = vi.fn(async () => ({ opened: true }))
+    expect(await openThirdPartyNotices(invoke)).toEqual({ ok: true, message: 'Opened the notices in your text app.' })
+    expect(invoke).toHaveBeenCalledWith('open_third_party_notices', {})
+  })
+
+  it('says a build without the command does not carry the notices yet', async () => {
+    const outcome = await openThirdPartyNotices(async () => { throw new Error('Command open_third_party_notices not found') })
+    expect(outcome.ok).toBe(false)
+    expect(outcome.message).toContain('next version')
+  })
+
+  it('gives the node’s first line when opening fails', async () => {
+    const outcome = await openThirdPartyNotices(async () => { throw { code: 'missing', message: 'The notices file is missing.\nmore' } })
+    expect(outcome).toEqual({ ok: false, message: 'Couldn’t open the notices: The notices file is missing.' })
+  })
+})
+
+describe('readAppVersion', () => {
+  it('reads the running app\u2019s version, and gives null outside the app or when refused', async () => {
+    expect(await readAppVersion(async (command) => command === 'plugin:app|version' ? '0.2.0' : null)).toBe('0.2.0')
+    expect(await readAppVersion(null)).toBeNull()
+    expect(await readAppVersion(async () => { throw new Error('app.version not allowed') })).toBeNull()
   })
 })

@@ -95,6 +95,8 @@ export interface FilePaneNode {
   readonly ingestedDocumentId?: string | null
 }
 
+export const FAVORITES_FILE_PANE_SECTION_ID = 'favorites'
+
 export interface FilePaneSection {
   readonly id: string
   readonly label: string
@@ -181,6 +183,8 @@ export interface FilePaneNodeDetail {
 export interface FilePaneNodeDropDetail {
   readonly sourceId: string
   readonly source: FilePaneNode
+  readonly sourceIds?: readonly string[]
+  readonly sources?: readonly FilePaneNode[]
   readonly targetId: string
   readonly target: FilePaneNode
   readonly position: FilePaneDropPosition

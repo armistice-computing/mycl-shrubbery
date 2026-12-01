@@ -1219,6 +1219,93 @@ export class MnEditorToolbar extends SkinAware(LitElement) {
     `)
   }
 
+  private renderFindBar() {
+    const hasResults = this.searchResultCount > 0
+    if (!this.searchOpen) return nothing
+    return html`
+      <div class="find-bar" popover="manual" data-open="true">
+        <div class="find-row">
+          <input
+            autocapitalize="off"
+            autocorrect="off"
+            writingsuggestions="false"
+            data-search-input
+            type="search"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Find"
+            .value=${this.searchQuery}
+            @input=${this.onSearchInput}
+            @keydown=${this.onSearchKeyDown}
+          />
+          <span class="find-count" data-search-count>${this.resultLabel()}</span>
+          <span class="find-nav">
+            <mn-icon-button
+              data-search-prev
+              .icon=${'chevron-left'}
+              .label=${'Previous match'}
+              .size=${'sm'}
+              .disabled=${!hasResults}
+              @click=${() => this.emitEmpty('mn-editor-search-prev')}
+            ></mn-icon-button>
+            <mn-icon-button
+              data-search-next
+              .icon=${'chevron-right'}
+              .label=${'Next match'}
+              .size=${'sm'}
+              .disabled=${!hasResults}
+              @click=${() => this.emitEmpty('mn-editor-search-next')}
+            ></mn-icon-button>
+            <mn-icon-button
+              data-search-close
+              .icon=${'close'}
+              .label=${'Close find'}
+              .size=${'sm'}
+              @click=${() => this.emitEmpty('mn-editor-search-close')}
+            ></mn-icon-button>
+          </span>
+        </div>
+        ${this.readOnly
+          ? nothing
+          : html`
+              <div class="replace-row">
+                <input
+                  autocapitalize="off"
+                  autocorrect="off"
+                  writingsuggestions="false"
+                  data-replace-input
+                  type="text"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="Replace"
+                  .value=${this.replaceQuery}
+                  @input=${this.onReplaceInput}
+                  @keydown=${this.onReplaceKeyDown}
+                />
+                <span class="replace-actions">
+                  <mn-button
+                    data-replace-current
+                    variant="secondary"
+                    size="xs"
+                    .label=${'Replace'}
+                    .disabled=${!hasResults}
+                    @click=${() => this.emitEmpty('mn-editor-replace-current')}
+                  ></mn-button>
+                  <mn-button
+                    data-replace-all
+                    variant="secondary"
+                    size="xs"
+                    .label=${'All'}
+                    .disabled=${!hasResults}
+                    @click=${() => this.emitEmpty('mn-editor-replace-all')}
+                  ></mn-button>
+                </span>
+              </div>
+            `}
+      </div>
+    `
+  }
+
   private renderReadOnlyToolbar() {
     const saving = this.makeEditableStatus === 'saving'
     const activationConflict = this.activationState === 'conflict'
@@ -1308,6 +1395,20 @@ export class MnEditorToolbar extends SkinAware(LitElement) {
               @click=${(event: MouseEvent) => this.emitModifierIntent('mn-editor-tts-toggle', event)}
             ></mn-icon-button>
           </mn-toolbar-group>
+          <mn-toolbar-group label="Search">
+            <div class="search-anchor">
+              <mn-icon-button
+                data-search-open
+                .icon=${'text-search'}
+                .label=${this.searchOpen ? 'Close find' : 'Find in document'}
+                .size=${'sm'}
+                .pressed=${this.searchOpen}
+                .keepFocus=${true}
+                @click=${() => this.emitEmpty(this.searchOpen ? 'mn-editor-search-close' : 'mn-editor-search-open')}
+              ></mn-icon-button>
+              ${this.renderFindBar()}
+            </div>
+          </mn-toolbar-group>
         </mn-toolbar>
         <mn-icon-button
           class="toolbar-scroll-control end"
@@ -1332,7 +1433,6 @@ export class MnEditorToolbar extends SkinAware(LitElement) {
     if (this.effectiveOriginalViewMode() !== 'document') return this.renderOriginalViewToolbar()
     if (this.readOnly) return this.renderReadOnlyToolbar()
     const fs = this.formatState
-    const hasResults = this.searchResultCount > 0
 
     return this.renderScrollableToolbar(true, html`
       <mn-toolbar
@@ -1595,86 +1695,7 @@ export class MnEditorToolbar extends SkinAware(LitElement) {
             .keepFocus=${true}
             @click=${() => this.emitEmpty(this.searchOpen ? 'mn-editor-search-close' : 'mn-editor-search-open')}
           ></mn-icon-button>
-          ${this.searchOpen
-            ? html`
-                <div class="find-bar" popover="manual" data-open="true">
-                  <div class="find-row">
-                    <input
-                      autocapitalize="off"
-                      autocorrect="off"
-                      writingsuggestions="false"
-                      data-search-input
-                      type="search"
-                      autocomplete="off"
-                      spellcheck="false"
-                      placeholder="Find"
-                      .value=${this.searchQuery}
-                      @input=${this.onSearchInput}
-                      @keydown=${this.onSearchKeyDown}
-                    />
-                    <span class="find-count" data-search-count>${this.resultLabel()}</span>
-                    <span class="find-nav">
-                      <mn-icon-button
-                        data-search-prev
-                        .icon=${'chevron-left'}
-                        .label=${'Previous match'}
-                        .size=${'sm'}
-                        .disabled=${!hasResults}
-                        @click=${() => this.emitEmpty('mn-editor-search-prev')}
-                      ></mn-icon-button>
-                      <mn-icon-button
-                        data-search-next
-                        .icon=${'chevron-right'}
-                        .label=${'Next match'}
-                        .size=${'sm'}
-                        .disabled=${!hasResults}
-                        @click=${() => this.emitEmpty('mn-editor-search-next')}
-                      ></mn-icon-button>
-                      <mn-icon-button
-                        data-search-close
-                        .icon=${'close'}
-                        .label=${'Close find'}
-                        .size=${'sm'}
-                        @click=${() => this.emitEmpty('mn-editor-search-close')}
-                      ></mn-icon-button>
-                    </span>
-                  </div>
-                  <div class="replace-row">
-                    <input
-                      autocapitalize="off"
-                      autocorrect="off"
-                      writingsuggestions="false"
-                      data-replace-input
-                      type="text"
-                      autocomplete="off"
-                      spellcheck="false"
-                      placeholder="Replace"
-                      .value=${this.replaceQuery}
-                      @input=${this.onReplaceInput}
-                      @keydown=${this.onReplaceKeyDown}
-                    />
-                    <span class="replace-actions">
-                      <mn-button
-                        data-replace-current
-                        variant="secondary"
-                        size="xs"
-                        .label=${'Replace'}
-                        .disabled=${!hasResults}
-                        @click=${() => this.emitEmpty('mn-editor-replace-current')}
-                      ></mn-button>
-                      <mn-button
-                        data-replace-all
-                        variant="secondary"
-                        size="xs"
-                        .label=${'All'}
-                        .disabled=${!hasResults}
-                        @click=${() => this.emitEmpty('mn-editor-replace-all')}
-                      ></mn-button>
-                    </span>
-                  </div>
-                </div>
-              `
-            : nothing}
+          ${this.renderFindBar()}
         </div>
         </mn-toolbar>
     `)

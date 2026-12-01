@@ -1,7 +1,17 @@
 import type {
+  CenterPaneLocation,
   CenterPanesIntent,
   CenterPanesState,
 } from '@shrubbery/runtime'
+
+export function documentPaneLocation(
+  graphId: string,
+  documentId: string,
+  knownTitle?: string,
+  sidebarTitle?: string,
+): CenterPaneLocation {
+  return { kind: 'document', graphId, documentId, title: knownTitle ?? sidebarTitle ?? documentId }
+}
 
 interface CenterPaneIntentController {
   readonly state: CenterPanesState

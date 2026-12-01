@@ -181,4 +181,28 @@ describe('sh-editor-host find/replace surface', () => {
       '0 / 0',
     )
   })
+
+  it('opens Mod-F search in a read-only document without exposing or accepting replacement', async () => {
+    const h = await mountLiveHost()
+    setEditorContent(h, '<p>alpha beta alpha gamma</p>')
+    h.documentAccess = { readOnly: true }
+    await settle(h)
+
+    await openFindWithShortcut(h)
+    await inputValue(h, '[data-search-input]', 'alpha')
+
+    expect((await toolbarRoot(h)).querySelector('[data-search-count]')?.textContent?.trim()).toBe('1 / 2')
+    expect(h.shadowRoot!.querySelectorAll('.search-match')).toHaveLength(2)
+    expect((await toolbarRoot(h)).querySelector('[data-replace-input]')).toBeNull()
+    expect((await toolbarRoot(h)).querySelector('[data-replace-current]')).toBeNull()
+    expect((await toolbarRoot(h)).querySelector('[data-replace-all]')).toBeNull()
+
+    await clickToolbarControl(h, '[data-search-next]')
+    expect((await toolbarRoot(h)).querySelector('[data-search-count]')?.textContent?.trim()).toBe('2 / 2')
+
+    const toolbar = h.shadowRoot!.querySelector('mn-editor-toolbar')!
+    toolbar.dispatchEvent(new CustomEvent('mn-editor-replace-current', { bubbles: true, composed: true }))
+    toolbar.dispatchEvent(new CustomEvent('mn-editor-replace-all', { bubbles: true, composed: true }))
+    expect(h.liveEditor!.getText()).toBe('alpha beta alpha gamma')
+  })
 })

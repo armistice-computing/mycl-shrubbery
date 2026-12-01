@@ -245,12 +245,15 @@ export function sourceOperationsForToolMutation(
         newParentId: valueAt(arguments_, ['newParentId', 'new_parent_id', 'parentId', 'parent_id']) ?? null,
         newOrder: valueAt(arguments_, ['newOrder', 'new_order', 'order']) ?? null,
       }, 0, operationId)]
-    case 'make_document_editable':
+    case 'make_document_editable': {
       if (!documentId) return undefined
+      const editable = valueAt(arguments_, ['editable'])
+      if (editable !== undefined && typeof editable !== 'boolean') return undefined
       return [command(toolName, 'workspace.updateDocument', documentId, {
         documentId,
-        readOnly: false,
+        readOnly: editable === false,
       }, 0, operationId)]
+    }
     case 'rename': {
       const type = stringAt(arguments_, ['entityType', 'entity_type', 'type'])?.toLowerCase()
       const name = stringAt(arguments_, ['newName', 'new_name', 'name', 'title'])

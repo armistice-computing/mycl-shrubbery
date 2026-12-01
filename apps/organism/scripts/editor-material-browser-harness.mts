@@ -46,6 +46,21 @@ async function waitForWorkspace(page: Page): Promise<void> {
   assert(error == null, `workspace boot error: ${String(error)}`)
 }
 
+async function editorGeometry(page: Page): Promise<{ leftInset: number; editorWidth: number; mountWidth: number }> {
+  return page.locator('sh-editor-host').evaluate(host => {
+    const mount = host.shadowRoot?.querySelector<HTMLElement>('.editor-mount')
+    const editor = host.shadowRoot?.querySelector<HTMLElement>('.ProseMirror')
+    if (!mount || !editor) throw new Error('live editor geometry nodes are missing')
+    const mountRect = mount.getBoundingClientRect()
+    const editorRect = editor.getBoundingClientRect()
+    return {
+      leftInset: editorRect.left - mountRect.left,
+      editorWidth: editorRect.width,
+      mountWidth: mountRect.width,
+    }
+  })
+}
+
 async function appendThroughPointerCaret(page: Page, expectedHeading: string, suffix: string): Promise<void> {
   // Shell navigation commits before the provider-gated editor swap. Wait on
   // the live body, not only activeDocumentId, so this proof never types into
@@ -167,6 +182,10 @@ try {
   await settings.getByRole('button', { name: 'Appearance', exact: true }).click()
   const materialSelect = settings.getByLabel('Editor canvas', { exact: true })
   assert(await materialSelect.inputValue() === 'continuous', 'editor material should default to continuous')
+  const alignmentSelect = settings.getByLabel('Editor alignment', { exact: true })
+  assert(await alignmentSelect.inputValue() === 'centered', 'editor alignment should default to centered')
+  await alignmentSelect.selectOption('left')
+  await page.waitForFunction(() => document.documentElement.dataset.editorAlignment === 'left')
   await materialSelect.selectOption('paper')
   await page.waitForFunction(() => document.documentElement.dataset.editorMaterial === 'paper')
   assert(await materialSelect.inputValue() === 'paper', 'Settings did not select the paper posture')
@@ -178,8 +197,7 @@ try {
 
   await page.goto(`http://127.0.0.1:${port}/browser-harness.html`, { waitUntil: 'commit' })
   await waitForWorkspace(page)
-  const home = page.locator('.app-container mn-home-view')
-  await home.locator('[data-document-id="architecture"] button.open').click()
+  await page.locator('mn-sidebar-panel [data-node-id="architecture"]').click()
   await page.waitForFunction(() => window.__organism?.state.activeDocumentId === 'architecture')
   const desktop = await page.locator('sh-editor-host').evaluate((host) => {
     const root = host.shadowRoot
@@ -196,9 +214,12 @@ try {
       mountWidth: mountRect.width,
       editorWidth: editorRect.width,
       editorHeight: editorRect.height,
+      editorLeftInset: editorRect.left - mountRect.left,
       editorTopInset: editorRect.top - mountRect.top,
       background: editorStyle.backgroundColor,
       color: editorStyle.color,
+      selectionBackground: getComputedStyle(editor, '::selection').backgroundColor,
+      selectionColor: getComputedStyle(editor, '::selection').color,
       borderTopWidth: editorStyle.borderTopWidth,
       boxShadow: editorStyle.boxShadow,
       rulerDisplay: rulerStyle.display,
@@ -208,7 +229,10 @@ try {
   assert(desktop.rootMaterial === 'paper' && desktop.hostMaterial === 'paper', 'paper state did not cross the shadow boundary')
   assert(Math.abs(desktop.editorWidth - 816) <= 1, `paper width is ${desktop.editorWidth}px, expected 816px`)
   assert(desktop.editorHeight >= 1056, 'paper sheet lost its minimum page height')
+  assert(Math.abs(desktop.editorLeftInset) <= 1, `left-aligned paper inset is ${desktop.editorLeftInset}px`)
   assert(desktop.editorTopInset >= 30, 'paper sheet lost its print-like top offset')
+  assert(desktop.selectionBackground === 'rgba(79, 134, 107, 0.26)', `selection is ${desktop.selectionBackground}`)
+  assert(desktop.selectionColor === 'rgb(41, 39, 35)', `selection text is ${desktop.selectionColor}`)
   assert(desktop.background === 'rgb(255, 253, 248)', 'paper sheet is not cream')
   assert(desktop.color === 'rgb(41, 39, 35)', 'paper sheet did not establish dark physical ink')
   assert(desktop.borderTopWidth === '1px' && desktop.boxShadow !== 'none', 'paper edge/depth is absent')
@@ -265,6 +289,10 @@ try {
   await restoredSettings.getByRole('button', { name: 'Appearance', exact: true }).click()
   const restoredSelect = restoredSettings.getByLabel('Editor canvas', { exact: true })
   assert(await restoredSelect.inputValue() === 'paper', 'Settings did not restore the paper page')
+  const restoredAlignment = restoredSettings.getByLabel('Editor alignment', { exact: true })
+  assert(await restoredAlignment.inputValue() === 'left', 'Settings did not restore left alignment')
+  await restoredAlignment.selectOption('centered')
+  await page.waitForFunction(() => !document.documentElement.hasAttribute('data-editor-alignment'))
   await restoredSelect.selectOption('continuous')
   await page.waitForFunction(() => !document.documentElement.hasAttribute('data-editor-material'))
   const persistedOff = await page.evaluate(() => {
@@ -278,13 +306,35 @@ try {
   await page.setViewportSize({ width: 1800, height: 1100 })
   await page.goto(`http://127.0.0.1:${port}/browser-harness.html`, { waitUntil: 'commit' })
   await waitForWorkspace(page)
-  await page.locator('.app-container mn-home-view [data-document-id="research-notes"] button.open').click()
+  await page.locator('mn-sidebar-panel [data-node-id="research-notes"]').click()
   await page.waitForFunction(() => window.__organism?.state.activeDocumentId === 'research-notes')
   await appendThroughPointerCaret(page, 'Research Notes', ' Continuous mode targets the clicked paragraph.')
   assert(
     await page.locator('sh-editor-host').getAttribute('editor-material') == null,
     'continuous editing unexpectedly retained a material attribute',
   )
+  const centeredContinuous = await editorGeometry(page)
+  assert(centeredContinuous.leftInset > 0, `centered continuous inset was ${centeredContinuous.leftInset}`)
+
+  await page.goto(`http://127.0.0.1:${port}/settings-browser-harness.html`, { waitUntil: 'domcontentloaded' })
+  await waitForSettings(page)
+  const alignmentSettings = page.locator('mn-settings-page')
+  await alignmentSettings.getByRole('button', { name: 'Appearance', exact: true }).click()
+  await alignmentSettings.getByLabel('Editor alignment', { exact: true }).selectOption('left')
+  await page.goto(`http://127.0.0.1:${port}/browser-harness.html`, { waitUntil: 'commit' })
+  await waitForWorkspace(page)
+  await page.locator('mn-sidebar-panel [data-node-id="research-notes"]').click()
+  await page.waitForFunction(() => window.__organism?.state.activeDocumentId === 'research-notes')
+  const leftContinuous = await editorGeometry(page)
+  assert(Math.abs(leftContinuous.leftInset) <= 1, `left continuous inset was ${leftContinuous.leftInset}`)
+
+  await page.setViewportSize({ width: 700, height: 900 })
+  await page.evaluate(() => new Promise<void>(resolve => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+  }))
+  const narrowContinuous = await editorGeometry(page)
+  assert(Math.abs(narrowContinuous.leftInset) <= 1, `narrow continuous inset was ${narrowContinuous.leftInset}`)
+  assert(Math.abs(narrowContinuous.editorWidth - narrowContinuous.mountWidth) <= 1, 'narrow continuous did not fill its mount')
 
   assert(pageErrors.length === 0, `page errors: ${pageErrors.join('\n')}`)
   assert(consoleErrors.length === 0, `console errors: ${consoleErrors.join('\n')}`)
@@ -293,6 +343,8 @@ try {
     browser: 'chromium',
     settingsPersistence: true,
     desktopPaperGeometry: true,
+    leftAlignmentAndThemedSelection: true,
+    continuousCenteredLeftAndNarrowGeometry: true,
     noRuler: true,
     ninetyEightMaterialRoles: true,
     glassMaterialRoles: true,

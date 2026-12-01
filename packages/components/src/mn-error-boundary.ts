@@ -15,6 +15,11 @@ export class MnErrorBoundary extends LitElement {
   static styles = css`
     ${unsafeCSS(iconStyles)}
 
+    ::selection {
+      background: var(--mn-color-selection-bg, rgb(var(--mn-color-accent-ch, 79 134 107) / 0.26));
+      color: var(--mn-color-selection-text, var(--mn-color-text-primary));
+    }
+
     :host {
       display: block;
     }

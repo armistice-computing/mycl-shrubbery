@@ -61,7 +61,7 @@ export const GARDEN_NATIVE_MENU: NativeMenuLayout = {
     {
       title: 'File',
       items: [
-        'document.new', 'file.new-folder', 'go.today',
+        'document.new', 'document.new-in-window', 'window.new', 'file.new-folder', 'go.today',
         '-', 'file.import', 'document.export',
         '-', 'document.rename', 'document.move', 'document.history',
         '-', 'document.delete',
@@ -75,7 +75,7 @@ export const GARDEN_NATIVE_MENU: NativeMenuLayout = {
         // ProseMirror's (the Cmd+A lesson, again).
         'edit.undo', 'edit.redo',
         '-', 'native:cut', 'native:copy', 'native:paste', 'edit.select-all',
-        '-', 'edit.find', 'edit.add-comment',
+        '-', 'edit.find', 'edit.replace-in-graph', 'edit.add-comment',
       ],
     },
     {
@@ -219,6 +219,18 @@ export function buildNativeMenuSpec(
 export interface NativeMenuBridge {
   readonly invoke: (command: string, args: Record<string, unknown>) => Promise<unknown>
   readonly listen: (event: string, handler: (event: { payload: unknown }) => void) => Promise<() => void>
+  /**
+   * This window's label (`main`, `window-N`, `note-N`). The shell sends every
+   * menu click to all windows and names the one it is for, so each window runs
+   * only its own. Absent means a single-window shell: run every click.
+   */
+  readonly windowLabel?: string
+  /**
+   * Call `onFocus` when this window comes to the front. macOS has one menu
+   * bar, and the shell takes a spec only from the window that last gained
+   * focus, so each window resends its own then.
+   */
+  readonly onWindowFocus?: (onFocus: () => void) => () => void
 }
 
 /** What has focus when a menu command fires. */
@@ -281,7 +293,16 @@ export interface NativeMenuOptions {
   readonly context: () => CommandContext
   readonly bridge: NativeMenuBridge
   readonly onError?: (error: unknown) => void
+  /**
+   * Run `send` once the page has gone quiet; return a cancel. The default
+   * waits MENU_SYNC_QUIET_MS after the last sync, so the burst of renders at
+   * boot sends one spec instead of six or seven. Tests pass their own.
+   */
+  readonly schedule?: (send: () => void) => () => void
 }
+
+/** How long sync waits for renders to stop before it sends the menu. */
+export const MENU_SYNC_QUIET_MS = 150
 
 export interface NativeMenuHandle {
   /** Resend the menu if anything it shows changed. Cheap; call it after state changes. */
@@ -296,26 +317,44 @@ export function installNativeMenu(options: NativeMenuOptions): NativeMenuHandle 
   const layout = options.layout ?? GARDEN_NATIVE_MENU
   const onError = options.onError ?? (() => undefined)
   let lastSent = ''
-  let queued = false
+  let cancelScheduled: (() => void) | null = null
+  const schedule = options.schedule ?? ((run: () => void) => {
+    const timer = setTimeout(run, MENU_SYNC_QUIET_MS)
+    return () => clearTimeout(timer)
+  })
   let disposed = false
   let unlisten: (() => void) | null = null
 
   const send = (): void => {
-    queued = false
+    cancelScheduled = null
     if (disposed) return
     const spec = buildNativeMenuSpec(layout, options.registry, options.context())
     const serialized = JSON.stringify(spec)
     if (serialized === lastSent) return
     lastSent = serialized
-    void options.bridge.invoke('set_app_menu', { spec }).catch((error: unknown) => {
+    void options.bridge.invoke('set_app_menu', { spec }).then((applied) => {
+      // `false`: another window owns the menu bar. Send again when this one
+      // comes to the front.
+      if (applied === false) lastSent = ''
+    }, (error: unknown) => {
       lastSent = ''
       onError(error)
     })
   }
 
+  const stopFocus = options.bridge.onWindowFocus?.(() => {
+    if (disposed) return
+    lastSent = ''
+    send()
+  })
+
   void options.bridge.listen(APP_MENU_EVENT, (event) => {
-    const id = (event.payload as { id?: unknown } | null)?.id
+    const payload = event.payload as { id?: unknown; window?: unknown } | null
+    const id = payload?.id
     if (typeof id !== 'string' || disposed) return
+    const target = payload?.window
+    const own = options.bridge.windowLabel
+    if (typeof target === 'string' && own !== undefined && target !== own) return
     const command = options.registry.get(id)
     if (!command || (options.canRun ? !options.canRun(command) : false)) return
     void options.registry.exec(id, options.context()).catch(onError)
@@ -327,13 +366,15 @@ export function installNativeMenu(options: NativeMenuOptions): NativeMenuHandle 
   send()
   return {
     sync(): void {
-      if (queued || disposed) return
-      queued = true
-      queueMicrotask(send)
+      if (disposed) return
+      cancelScheduled?.()
+      cancelScheduled = schedule(send)
     },
     dispose(): void {
       disposed = true
+      cancelScheduled?.()
       unlisten?.()
+      stopFocus?.()
     },
   }
 }

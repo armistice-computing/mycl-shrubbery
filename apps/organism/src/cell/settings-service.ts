@@ -1,6 +1,7 @@
 import type {
   MnSettingsActionDetail,
   MnSettingsJobActionDetail,
+  MnSettingsOption,
   MnSettingsSection,
   MnSettingsSecretActionDetail,
   MnSettingsSelectChangeDetail,
@@ -69,6 +70,50 @@ export interface GraphicsSettingsContext {
   setDisableCompositing(disabled: boolean): Promise<void>
 }
 
+/** The shell's system-wide quick-note key (garden quick_note_shortcut_get). */
+export interface QuickNoteShortcutSnapshot {
+  /** False where system-wide keys cannot work, such as Linux under Wayland. */
+  readonly supported: boolean
+  /** The key in Tauri's accelerator form ("Control+Alt+N"), or null for off. */
+  readonly accelerator: string | null
+  /** Why the saved key could not be registered, such as another app holding it. */
+  readonly error: string | null
+}
+
+export interface QuickNoteShortcutContext {
+  loadSettings(): Promise<QuickNoteShortcutSnapshot>
+  /** Rejects with the shell's reason when the key cannot be registered; the old key stays. */
+  setAccelerator(accelerator: string | null): Promise<void>
+}
+
+/**
+ * The keys offered for a quick note. Few, and rarely bound elsewhere: a
+ * system-wide key takes its combination from every other app.
+ */
+export const QUICK_NOTE_KEYS: ReadonlyArray<{ readonly accelerator: string; readonly mac: string; readonly other: string }> = [
+  { accelerator: 'Control+Alt+N', mac: '⌃⌥N', other: 'Ctrl+Alt+N' },
+  { accelerator: 'Control+Alt+Super+N', mac: '⌃⌥⌘N', other: 'Ctrl+Alt+Super+N' },
+  { accelerator: 'Control+Alt+Space', mac: '⌃⌥Space', other: 'Ctrl+Alt+Space' },
+]
+
+function isMacPlatform(): boolean {
+  if (typeof navigator === 'undefined') return false
+  const platform = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform
+    ?? navigator.platform
+    ?? ''
+  return platform.toLowerCase().includes('mac')
+}
+
+function quickNoteKeyOptions(mac: boolean, current: string | null): MnSettingsOption[] {
+  const options = [
+    { value: 'off', label: 'Off' },
+    ...QUICK_NOTE_KEYS.map(key => ({ value: key.accelerator, label: mac ? key.mac : key.other })),
+  ]
+  // A key set some other way still shows as what it is.
+  if (current && !QUICK_NOTE_KEYS.some(key => key.accelerator === current)) options.push({ value: current, label: current })
+  return options
+}
+
 export interface TerminalSettingsContext {
   loadSettings(): Promise<boolean>
   setEnabled(enabled: boolean): Promise<void>
@@ -127,6 +172,15 @@ export interface DefaultSettingsServiceOptions {
   readonly help?: HelpSettingsContext
   readonly terminal?: TerminalSettingsContext
   readonly graphics?: GraphicsSettingsContext
+  /** The system-wide quick-note key; only in the desktop app. */
+  readonly quickNote?: QuickNoteShortcutContext
+  /**
+   * False in a second desktop window (New Window, a note window). The shell
+   * runs the terminal only in the main window, so here the terminal setting
+   * says where to find it. Omitted means the main window.
+   * (The vault import's own gate is GardendSettingsOperationsOptions.mainWindow.)
+   */
+  readonly mainWindow?: boolean
 }
 
 interface PreferenceState {
@@ -150,6 +204,7 @@ const DEFAULTS: PreferenceState = {
   editorMaterial: GARDEN_SITE_BUNDLE.appearance.defaultEditorMaterial,
   editorFont: 'default',
   lineWidth: 'default',
+  editorAlignment: 'centered',
   blockSpacing: 'default',
   textSize: '100',
   valueMarkers: 'hover',
@@ -290,6 +345,11 @@ export const LINE_WIDTHS = {
   full: { label: 'Full width', width: '10000px' },
 } as const satisfies Record<string, { label: string, width: string | null }>
 
+export const EDITOR_ALIGNMENTS = {
+  centered: 'Centered',
+  left: 'Left aligned',
+} as const
+
 export const BLOCK_SPACINGS = {
   default: { label: 'Default', gap: null },
   compact: { label: 'Compact', gap: '0' },
@@ -314,12 +374,14 @@ export type ValueMarkersPreference = keyof typeof VALUE_MARKERS
 
 export type EditorFontPreference = keyof typeof EDITOR_FONTS
 export type LineWidthPreference = keyof typeof LINE_WIDTHS
+export type EditorAlignmentPreference = keyof typeof EDITOR_ALIGNMENTS
 export type BlockSpacingPreference = keyof typeof BLOCK_SPACINGS
 export type TextSizePreference = (typeof TEXT_SIZES)[number]
 
 export interface EditorTypePreferences {
   readonly editorFont: EditorFontPreference
   readonly lineWidth: LineWidthPreference
+  readonly editorAlignment: EditorAlignmentPreference
   readonly blockSpacing: BlockSpacingPreference
   readonly textSize: TextSizePreference
   readonly valueMarkers: ValueMarkersPreference
@@ -364,6 +426,7 @@ function editorTypeFrom(preferences: PreferenceState): EditorTypePreferences {
   return {
     editorFont: isKeyOf(EDITOR_FONTS, preferences.editorFont) ? preferences.editorFont : 'default',
     lineWidth: isKeyOf(LINE_WIDTHS, preferences.lineWidth) ? preferences.lineWidth : 'default',
+    editorAlignment: isKeyOf(EDITOR_ALIGNMENTS, preferences.editorAlignment) ? preferences.editorAlignment : 'centered',
     blockSpacing: isKeyOf(BLOCK_SPACINGS, preferences.blockSpacing) ? preferences.blockSpacing : 'default',
     textSize: (TEXT_SIZES as readonly unknown[]).includes(size) ? size as TextSizePreference : '100',
     valueMarkers: isKeyOf(VALUE_MARKERS, preferences.valueMarkers) ? preferences.valueMarkers : 'hover',
@@ -394,6 +457,8 @@ export function applyEditorTypePreferences(
   set('--mn-editor-line-width', LINE_WIDTHS[preferences.lineWidth].width)
   set('--mn-editor-block-gap', BLOCK_SPACINGS[preferences.blockSpacing].gap)
   set('--mn-editor-text-scale', preferences.textSize === '100' ? null : String(Number(preferences.textSize) / 100))
+  if (preferences.editorAlignment === 'centered') root.removeAttribute?.('data-editor-alignment')
+  else root.setAttribute?.('data-editor-alignment', preferences.editorAlignment)
   // The editor host mirrors this attribute (editor-host.ts _syncEditorMaterial).
   if (preferences.valueMarkers === 'hover') root.removeAttribute?.('data-value-markers')
   else root.setAttribute?.('data-value-markers', preferences.valueMarkers)
@@ -503,6 +568,10 @@ export class DefaultOrganismSettingsService implements OrganismSettingsService {
   readonly help: HelpSettingsContext
   private preferences: PreferenceState
   private graphics: GraphicsSettingsSnapshot = { supported: false, disableCompositing: false }
+  /** Null until loaded, and when the shell has no quick-note key (an older app): the row is then left out. */
+  private quickNote: QuickNoteShortcutSnapshot | null = null
+  /** Why the last change was refused. Kept across reloads until a change succeeds. */
+  private quickNoteSetError: string | null = null
   private readonly providerSecrets: ProviderSecretStore | null
   private providerSecretsAvailable = false
   private providerStatus: Record<Provider, boolean> = {
@@ -557,6 +626,10 @@ export class DefaultOrganismSettingsService implements OrganismSettingsService {
       this.options.localAi?.ensureLoaded(),
       this.options.terminal?.loadSettings(),
       this.options.graphics?.loadSettings().then(settings => { this.graphics = settings }),
+      this.options.quickNote?.loadSettings().then(
+        settings => { this.quickNote = settings },
+        () => { this.quickNote = null },
+      ),
     ])
     const hasProviderSecrets = Boolean(this.providerSecrets && this.providerSecretsAvailable)
     const local = this.options.runtimeMode === 'local'
@@ -608,6 +681,13 @@ export class DefaultOrganismSettingsService implements OrganismSettingsService {
             description: 'How long a line of text runs before it wraps.',
             value: editorTypeFrom(p).lineWidth,
             options: Object.entries(LINE_WIDTHS).map(([value, width]) => ({ value, label: width.label })),
+          },
+          {
+            id: 'editorAlignment',
+            label: 'Editor alignment',
+            description: 'Center the text column, or align it to the left of the pane.',
+            value: editorTypeFrom(p).editorAlignment,
+            options: Object.entries(EDITOR_ALIGNMENTS).map(([value, label]) => ({ value, label })),
           },
           {
             id: 'blockSpacing',
@@ -674,6 +754,18 @@ export class DefaultOrganismSettingsService implements OrganismSettingsService {
             value: homeListFrom(p.homeListSecond, 'opened'),
             options: HOME_LIST_OPTIONS.map(option => ({ ...option })),
           },
+          ...(this.quickNote ? [{
+            id: 'quickNoteShortcut',
+            label: 'Quick note from anywhere',
+            description: !this.quickNote.supported
+              ? 'Not available on this system.'
+              : this.quickNoteSetError
+                ?? this.quickNote.error
+                ?? 'A key that opens a new note in its own window, from any app, while Mycl is running.',
+            value: this.quickNote.accelerator ?? 'off',
+            options: quickNoteKeyOptions(isMacPlatform(), this.quickNote.accelerator),
+            disabled: !this.quickNote.supported,
+          }] : []),
         ],
         toggles: [
           {
@@ -703,9 +795,11 @@ export class DefaultOrganismSettingsService implements OrganismSettingsService {
           {
             id: 'terminalEnabled',
             label: 'Terminal',
-            description: this.options.terminal?.snapshot().available
-              ? 'A terminal in the right panel, running your own shell. Nothing starts until you choose Open. Once it is on, its font and text size are under Appearance.'
-              : 'The terminal is available in the Mycl desktop app.',
+            description: this.options.mainWindow === false
+              ? 'The terminal opens in the main Mycl window.'
+              : this.options.terminal?.snapshot().available
+                ? 'A terminal in the right panel, running your own shell. Nothing starts until you choose Open. Once it is on, its font and text size are under Appearance.'
+                : 'The terminal is available in the Mycl desktop app.',
             checked: this.options.terminal?.snapshot().enabled ?? false,
             disabled: !this.options.terminal?.snapshot().available,
           },
@@ -741,6 +835,8 @@ export class DefaultOrganismSettingsService implements OrganismSettingsService {
         actions: [
           { id: 'import-files', label: 'Import files', disabled: this.actionUnavailable('import-files') },
           { id: 'import-obsidian', label: 'Import Obsidian vault', disabled: this.actionUnavailable('import-obsidian') },
+          { id: 'import-trello', label: 'Import Trello board', disabled: this.actionUnavailable('import-trello') },
+          { id: 'import-onenote', label: 'Import OneNote notebook', disabled: this.actionUnavailable('import-onenote') },
           { id: 'import-notion', label: 'Import Notion archive', disabled: this.actionUnavailable('import-notion') },
           { id: 'import-roam', label: 'Import Roam archive', disabled: this.actionUnavailable('import-roam') },
         ],
@@ -847,13 +943,26 @@ export class DefaultOrganismSettingsService implements OrganismSettingsService {
   }
 
   async select(detail: MnSettingsSelectChangeDetail): Promise<void> {
+    if (detail.settingId === 'quickNoteShortcut') {
+      if (!this.options.quickNote || !this.quickNote) throw new Error('The quick-note key is available in the Mycl desktop app.')
+      const accelerator = detail.value === 'off' ? null : detail.value
+      try {
+        await this.options.quickNote.setAccelerator(accelerator)
+        this.quickNote = { ...this.quickNote, accelerator, error: null }
+        this.quickNoteSetError = null
+      } catch (error) {
+        // The shell kept the old key; say why under the select.
+        this.quickNoteSetError = error instanceof Error ? error.message : String(error)
+      }
+      return
+    }
     if (this.options.localAi?.handlesSelect(detail.settingId)) {
       await this.options.localAi.select(detail.settingId, detail.value)
       return
     }
     const normalized = detail.settingId === 'editorMaterial'
       ? editorMaterialFrom({ editorMaterial: detail.value })
-      : detail.settingId === 'editorFont' || detail.settingId === 'lineWidth' || detail.settingId === 'blockSpacing' || detail.settingId === 'textSize' || detail.settingId === 'valueMarkers'
+      : detail.settingId === 'editorFont' || detail.settingId === 'lineWidth' || detail.settingId === 'editorAlignment' || detail.settingId === 'blockSpacing' || detail.settingId === 'textSize' || detail.settingId === 'valueMarkers'
         ? editorTypeFrom({ [detail.settingId]: detail.value })[detail.settingId]
       : detail.settingId === 'terminalFont' || detail.settingId === 'terminalSize'
         ? terminalAppearanceFrom({ [detail.settingId]: detail.value })[detail.settingId]

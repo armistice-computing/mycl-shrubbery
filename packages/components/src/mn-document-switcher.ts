@@ -69,6 +69,11 @@ export interface MnDocumentSwitcherAction {
   readonly disabled?: boolean
 }
 
+/** ⌘O's way into Replace in Graph: the query carries over. */
+export interface MnDocumentSwitcherReplaceDetail {
+  readonly query: string
+}
+
 export interface MnDocumentSwitcherQueryDetail {
   readonly query: string
   readonly scope: MnDocumentSwitcherScope
@@ -1018,6 +1023,16 @@ export class MnDocumentSwitcher extends SkinAware(LitElement) {
                   ${this._renderSortButton('alphabetical', 'A-Z')}
                 `}
             <span class="status" data-tone=${this.status === 'error' ? 'error' : 'default'}>${statusText}</span>
+            ${actionsMode || graphsMode || this.wireMode
+              ? nothing
+              : html`<button
+                  type="button"
+                  class="sort-button"
+                  title="Find and replace this text across the graph"
+                  @click=${() => {
+                    this._emit<MnDocumentSwitcherReplaceDetail>('mn-document-switcher-replace', { query: this.query })
+                  }}
+                >Replace in Graph…</button>`}
           </div>
         </div>
 

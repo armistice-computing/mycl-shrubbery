@@ -65,7 +65,7 @@ export class MnRelations extends SkinAware(LitElement) {
       gap: 8px;
       flex-wrap: wrap;
       padding: 4px 6px;
-      border-radius: var(--mn-radius-control, 4px);
+      border-radius: var(--mn-radius-control, 6px);
       border: 1px solid transparent;
       font-family: var(--mn-font-chrome, system-ui, sans-serif);
       font-size: var(--mn-text-xs, 11px);

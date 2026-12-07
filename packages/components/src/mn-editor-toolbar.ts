@@ -246,8 +246,6 @@ export class MnEditorToolbar extends SkinAware(LitElement) {
     .toolbar-scroll-shell > mn-toolbar {
       width: 100%;
       min-width: 0;
-      scrollbar-color: var(--mn-color-border-strong, #b8c0b9) transparent;
-      scrollbar-width: thin;
       scroll-padding-inline: 2.25rem;
     }
 
@@ -359,7 +357,7 @@ export class MnEditorToolbar extends SkinAware(LitElement) {
        their own group, lightly tinted. */
     mn-toolbar-group[data-annotate] {
       padding: 0 2px;
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       background: color-mix(in srgb, var(--mn-color-text-accent, #376d57) 9%, transparent);
       color: var(--mn-color-text-accent-strong, #2d6a4f);
       /* The group divider is a border on its end edge, which the tint would
@@ -402,7 +400,7 @@ export class MnEditorToolbar extends SkinAware(LitElement) {
       align-items: center;
       min-height: 1.75rem;
       padding: 0 0.55rem;
-      border-radius: 999px;
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-subtle, #eef2f0);
       color: var(--mn-color-text-secondary, #394150);
       font-weight: 650;
@@ -442,7 +440,7 @@ export class MnEditorToolbar extends SkinAware(LitElement) {
       gap: 0.5rem;
       padding: 0.55rem;
       border: 1px solid var(--mn-color-border-subtle, #e6e8eb);
-      border-radius: var(--mn-radius-md, 8px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-base, #fff);
       box-shadow: var(--mn-shadow-raised, 0 8px 24px rgba(15, 23, 42, 0.16));
     }
@@ -531,7 +529,7 @@ export class MnEditorToolbar extends SkinAware(LitElement) {
         flex-direction: column;
         overflow: hidden;
         border: 1px solid var(--mn-color-border-default, #d0d7de);
-        border-radius: var(--mn-radius-lg, 14px);
+        border-radius: var(--mn-radius-control, 6px);
         background: var(--mn-color-surface-base, #fff);
         box-shadow: var(--mn-shadow-modal, 0 20px 50px rgba(15, 23, 42, 0.28));
       }
@@ -567,7 +565,7 @@ export class MnEditorToolbar extends SkinAware(LitElement) {
         min-height: var(--mn-touch-target-size, 48px);
         padding: 0 0.85rem;
         border: 0;
-        border-radius: var(--mn-radius-control, 8px);
+        border-radius: var(--mn-radius-control, 6px);
         background: transparent;
         color: var(--mn-color-text-accent, #2563eb);
         font: inherit;

@@ -184,6 +184,12 @@ function filmstripConstraints(): LeafConstraints {
   return { minWidth: 320, minHeight: 180, overflow: 'clip' }
 }
 
+function setStandardScrollbar(element: HTMLElement): void {
+  if (typeof CSS === 'undefined' || CSS.supports('selector(*::-webkit-scrollbar)')) return
+  element.style.scrollbarColor = 'var(--mn-color-border-strong,#b8c0b9) transparent'
+  element.style.scrollbarWidth = 'thin'
+}
+
 export function createFilmstripFace(): FaceRegistration {
   return {
     faceId: FILMSTRIP_FACE_ID,
@@ -200,12 +206,14 @@ export function createFilmstripFace(): FaceRegistration {
       stage.dataset.obsFilmstrip = 'true'
       stage.setAttribute('aria-label', title)
       stage.style.cssText = 'box-sizing:border-box;width:100%;height:100%;overflow:auto;padding:12px;background:var(--mn-surface-1,#111);color:var(--mn-text,#eee)'
+      setStandardScrollbar(stage)
       const heading = document.createElement('h3')
       heading.textContent = title
       heading.style.cssText = 'margin:0 0 10px;font:600 14px/1.3 system-ui'
       stage.append(heading)
       const strip = document.createElement('div')
       strip.style.cssText = 'display:grid;grid-auto-flow:column;grid-auto-columns:minmax(240px,34%);gap:12px;overflow-x:auto;padding-bottom:6px'
+      setStandardScrollbar(strip)
       if (resource.frames.length === 0) {
         const empty = document.createElement('p')
         empty.textContent = 'No evidenced Hoja beats are present in the raw retention window.'

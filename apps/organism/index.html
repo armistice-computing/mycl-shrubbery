@@ -209,7 +209,7 @@
         font-size: 12px;
         padding: 4px 8px;
         border: 1px solid #d1d5db;
-        border-radius: 4px;
+        border-radius: var(--mn-radius-chip, 4px);
         background: #fff;
         cursor: pointer;
       }
@@ -335,14 +335,14 @@
         color: var(--mn-color-text-danger, #b91c1c);
         background: var(--mn-color-surface-sunken, #fef2f2);
         border: 1px solid var(--mn-color-border-default, #fecaca);
-        border-radius: 8px;
+        border-radius: var(--mn-radius-surface, 12px);
       }
       #host .cell-error-panel__retry {
         font: inherit;
         font-size: 13px;
         padding: 6px 16px;
         border: 1px solid var(--mn-color-border-default, #d1d5db);
-        border-radius: 6px;
+        border-radius: var(--mn-radius-control, 6px);
         background: var(--mn-color-surface-raised, #fff);
         color: var(--mn-color-text-primary, #111827);
         cursor: pointer;
@@ -710,7 +710,7 @@
         width: 6px;
         height: 6px;
         margin-inline: 2px 5px;
-        border-radius: 999px;
+        border-radius: var(--mn-radius-control, 6px);
         background: var(--mn-color-border-strong, #a49e92);
       }
       #host [data-surface-part='pane-header'][data-active='true'] .pane-position {
@@ -734,7 +734,7 @@
         flex: none;
       }
       #host .surface-pane-header .pane-position-bubble:focus-visible {
-        border-radius: 999px;
+        border-radius: var(--mn-radius-control, 6px);
         outline: 2px solid var(--mn-color-accent, #4d8768);
         outline-offset: -1px;
       }
@@ -778,7 +778,7 @@
         min-width: 27px;
         height: 27px;
         padding: 0 6px;
-        border-radius: 5px;
+        border-radius: var(--mn-radius-control, 6px);
         color: var(--mn-color-text-secondary, #627068);
         cursor: pointer;
       }
@@ -842,6 +842,38 @@
         text-overflow: ellipsis;
         color: var(--mn-color-text-secondary, #536159);
       }
+      /* midText (@shrubbery/nucleus/mid-text) in light DOM: the pane title,
+         an empty pane's recents and a note window's name lose their middle,
+         not their end. Same rules as midTextStyles for shadow roots. */
+      .mid-text {
+        display: inline-flex;
+        max-width: 100%;
+        min-width: 0;
+        overflow: hidden;
+        vertical-align: bottom;
+        white-space: pre;
+      }
+      .mid-text-head {
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .mid-text-tail {
+        flex: 0 0 auto;
+      }
+      .mid-text[data-mid-fit] .mid-text-head {
+        text-overflow: clip;
+      }
+      .mid-text[data-mid-fit] .mid-text-tail {
+        position: relative;
+      }
+      .mid-text[data-mid-fit] .mid-text-tail::before {
+        content: '…';
+        position: absolute;
+        top: 0;
+        inset-inline-end: 100%;
+      }
       #host .surface-pane-header .pane-title:hover .pane-title-text {
         color: var(--mn-color-text-primary, #18211b);
       }
@@ -904,7 +936,7 @@
         margin-left: -6px;
         overflow: hidden;
         border: 0;
-        border-radius: 4px;
+        border-radius: var(--mn-radius-chip, 4px);
         color: var(--mn-color-text-primary, #26302a);
         background: none;
         font: 14px/1.4 var(--mn-font-prose, Georgia, serif);
@@ -924,7 +956,7 @@
         min-height: 32px;
         padding: 0 12px;
         border: 1px solid var(--mn-color-border-default, #c8c2b7);
-        border-radius: 6px;
+        border-radius: var(--mn-radius-control, 6px);
         color: var(--mn-color-accent-strong, #2f684b);
         background: var(--mn-color-surface-raised, #fff);
         cursor: pointer;

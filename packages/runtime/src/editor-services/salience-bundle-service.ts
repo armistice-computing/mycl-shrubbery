@@ -94,7 +94,7 @@ export function makeScopedSalienceBundleLoader(
 
 // ── Display/cycling helpers (pure — operate on a BlockScore, not a lookup) ────
 //
-// Importance levels a click cycles through: unrated → flag → double-flag →
+// Importance levels a click cycles through: unrated → flag → star-shine →
 // unrated. 0 is "active forgetting", a deliberate "this doesn't matter"
 // judgment distinct from null (unrated). It is NOT on the click cycle: a
 // third click used to set it silently, and ⌘Z can't undo a value
@@ -154,7 +154,7 @@ export function nextValence(score: BlockScore | undefined): number | null {
 /** Flag icon name for current importance state. */
 export function importanceIcon(score: BlockScore | undefined): string {
   const imp = score?.userImportance ?? null
-  if (imp === 5) return 'flag' // very important — solid flag (rendered doubled by the caller)
+  if (imp === 5) return 'star-shine' // very important
   if (imp === 3) return 'flag' // important — flag
   if (imp === 0) return 'circle-slash' // actively forgetting — ∅
   return 'flag-off' // unrated
@@ -175,8 +175,8 @@ export function hasUserImportance(score: BlockScore | undefined): boolean {
 export function valenceIcon(score: BlockScore | undefined): string {
   const val = score?.userValence ?? null
   if (val === 4) return 'sunrise' // breakthrough
-  if (val === -4) return 'eclipse' // tension
-  return 'sun-moon' // neutral
+  if (val === -4) return 'moon-fog' // tension
+  return 'sun-2' // neutral
 }
 
 /**

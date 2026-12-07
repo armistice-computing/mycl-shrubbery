@@ -27,6 +27,8 @@ import {
   applySkin,
   applyTheme,
   isVisualIdentitySkin,
+  type EditorMaterial,
+  type Skin,
   type Theme,
   type VisualIdentitySkin,
 } from '@shrubbery/tokens'
@@ -306,8 +308,18 @@ function hostedAccessContract(value: unknown): HostedAccessContract | null {
     : null
 }
 
+export type AppliedSkinResolver = (stored: VisualIdentitySkin) => Skin
+const storedSkin: AppliedSkinResolver = skin => skin
+
+function appliedEditorMaterial(resolveSkin: AppliedSkinResolver): EditorMaterial {
+  const storage = browserStorage()
+  const appearance = readAppearancePreferences(storage)
+  return readEditorMaterialPreference(storage, resolveSkin(appearance.skin))
+}
+
 function applyPreference(
   detail: MnSettingsToggleChangeDetail | MnSettingsSelectChangeDetail,
+  resolveSkin: AppliedSkinResolver = storedSkin,
 ): void {
   const root = document.documentElement
   if ('value' in detail && detail.settingId === 'theme') {
@@ -325,6 +337,7 @@ function applyPreference(
     const skin = isVisualIdentitySkin(detail.value) ? detail.value : 'garden'
     applySkin({ skin, target: root })
     applySkin({ skin, target: document.body })
+    applyEditorMaterial({ material: appliedEditorMaterial(resolveSkin), target: root })
     document.dispatchEvent(new CustomEvent<OrganismAppearanceChangeDetail>(
       ORGANISM_APPEARANCE_CHANGE_EVENT,
       { detail: { skin } },
@@ -333,7 +346,7 @@ function applyPreference(
     root.toggleAttribute('data-reduced-motion', detail.checked)
     document.dispatchEvent(new CustomEvent(REDUCED_MOTION_CHANGE_EVENT))
   } else if ('value' in detail && detail.settingId === 'editorMaterial') {
-    applyEditorMaterial({ material: detail.value === 'paper' ? 'paper' : 'continuous', target: root })
+    applyEditorMaterial({ material: appliedEditorMaterial(resolveSkin), target: root })
   } else if ('value' in detail && (detail.settingId === 'editorFont' || detail.settingId === 'lineWidth' || detail.settingId === 'editorAlignment' || detail.settingId === 'blockSpacing' || detail.settingId === 'textSize' || detail.settingId === 'valueMarkers')) {
     // The service persisted the change before calling here.
     applyEditorTypePreferences(readEditorTypePreferences(browserStorage()), root)
@@ -385,20 +398,20 @@ async function settingsAction(
 
 const SETTINGS_ACTIONS = new Set(['sign-out', 'copy-api-url', 'copy-mcp-url', 'open-history'])
 
-function settingsFeature<TContract>(): ShellFeature<TContract> {
+function settingsFeature<TContract>(resolveSkin: AppliedSkinResolver = storedSkin): ShellFeature<TContract> {
   return {
     id: 'settings-controller',
     workspaceSnapshot() {
       applyStoredAppearance()
       applyEditorMaterial({
-        material: readEditorMaterialPreference(browserStorage()),
+        material: appliedEditorMaterial(resolveSkin),
         target: document.documentElement,
       })
     },
     routeOptions(context) {
       applyStoredAppearance()
       applyEditorMaterial({
-        material: readEditorMaterialPreference(browserStorage()),
+        material: appliedEditorMaterial(resolveSkin),
         target: document.documentElement,
       })
       const contract = context.contract as FeatureContract | null
@@ -456,6 +469,7 @@ function settingsFeature<TContract>(): ShellFeature<TContract> {
           apiBaseUrl: base,
           mcpUrl: base ? `${base.replace(/\/$/, '')}/mcp` : '',
           storage: browserStorage(),
+          resolveAppliedSkin: resolveSkin,
           invoke,
           providerSecrets: contract?.providerSecrets,
           ...(context.graphId ? { graph: { id: context.graphId, title: context.graphTitle ?? null } } : {}),
@@ -471,7 +485,7 @@ function settingsFeature<TContract>(): ShellFeature<TContract> {
           mainWindow: isMainShellWindow(),
           graphics: nativeGraphicsSettings() ?? undefined,
           quickNote: nativeQuickNoteShortcut() ?? undefined,
-          onPreferenceChange: applyPreference,
+          onPreferenceChange: detail => applyPreference(detail, resolveSkin),
           isActionAvailable: actionId => SETTINGS_ACTIONS.has(actionId) && (
             actionId !== 'sign-out' || typeof contract?.auth?.signOut === 'function'
           ) && (actionId !== 'open-history' || Boolean(context.documentId)),
@@ -1049,9 +1063,15 @@ function originalFileFeature<TContract>(): ShellFeature<TContract> {
   }
 }
 
-export function createOrganismShellFeatureHost<TContract = unknown>(): ShellFeatureHost<TContract> {
+export interface OrganismShellFeatureHostOptions {
+  readonly resolveAppliedSkin?: AppliedSkinResolver
+}
+
+export function createOrganismShellFeatureHost<TContract = unknown>(
+  options: OrganismShellFeatureHostOptions = {},
+): ShellFeatureHost<TContract> {
   const features: readonly ShellFeature<TContract>[] = [
-    settingsFeature<TContract>(),
+    settingsFeature<TContract>(options.resolveAppliedSkin),
     createAgentStudioWorkspaceFeature<TContract>(),
     ttsFeature<TContract>(),
     terminalFeature<TContract>(),

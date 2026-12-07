@@ -80,7 +80,7 @@ export class MnResearchSourceChip extends SkinAware(LitElement) {
       box-sizing: border-box;
       padding: 0 var(--mn-space-2, 8px);
       border: 1px solid var(--mn-color-border-subtle, #e5e7eb);
-      border-radius: var(--mn-radius-full, 999px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-raised, #fff);
       color: inherit;
       font: inherit;

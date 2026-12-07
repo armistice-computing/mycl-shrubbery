@@ -219,14 +219,15 @@ describe('DefaultOrganismSettingsService', () => {
     const storage = new MemoryStorage()
     const service = createDefaultSettingsService({ runtimeMode: 'local', storage })
     await service.toggle({ sectionId: 'appearance', settingId: 'reducedMotion', checked: true })
-    await service.select({ sectionId: 'appearance', settingId: 'editorMaterial', value: 'paper' })
+    await service.select({ sectionId: 'appearance', settingId: 'skin', value: 'risograph' })
+    await service.select({ sectionId: 'appearance', settingId: 'editorMaterial', value: 'discrete' })
     await service.select({ sectionId: 'appearance', settingId: 'theme', value: 'dark' })
     const snapshot = await service.load()
     const appearance = snapshot.sections.find(section => section.id === 'appearance')!
     expect(appearance.toggles?.find(toggle => toggle.id === 'reducedMotion')?.checked).toBe(true)
-    expect(appearance.selects?.find(select => select.id === 'editorMaterial')?.value).toBe('paper')
+    expect(appearance.selects?.find(select => select.id === 'editorMaterial')?.value).toBe('discrete')
     expect(appearance.selects?.find(select => select.id === 'theme')?.value).toBe('dark')
-    expect(readEditorMaterialPreference(storage)).toBe('paper')
+    expect(readEditorMaterialPreference(storage)).toBe('discrete')
     expect(readReducedMotionPreference(storage)).toBe(true)
     expect(storage.values.size).toBe(1)
 
@@ -287,15 +288,22 @@ describe('DefaultOrganismSettingsService', () => {
     expect(readAskDocumentNamePreference(storage)).toBe(false)
   })
 
-  it('retires the Classic Word page: a stored choice reads back as the paper page', async () => {
+  it('retires Classic Word and the physical page, resolving the legacy value by skin', async () => {
     const storage = new MemoryStorage()
     storage.setItem('shrubbery.organism.settings.v1', JSON.stringify({ editorMaterial: 'classic-word' }))
-    expect(readEditorMaterialPreference(storage)).toBe('paper')
+    expect(readEditorMaterialPreference(storage)).toBe('continuous')
     const service = createDefaultSettingsService({ runtimeMode: 'local', storage })
     const appearance = (await service.load()).sections.find(section => section.id === 'appearance')!
     const material = appearance.selects?.find(select => select.id === 'editorMaterial')
-    expect(material?.value).toBe('paper')
-    expect(material?.options.map(option => option.value)).toEqual(['continuous', 'paper'])
+    expect(material?.value).toBe('default')
+    expect(material?.options.map(option => option.value)).toEqual(['default', 'continuous'])
+
+    await service.select({ sectionId: 'appearance', settingId: 'skin', value: 'risograph' })
+    expect(readEditorMaterialPreference(storage)).toBe('discrete')
+    const risographMaterial = (await service.load()).sections.find(section => section.id === 'appearance')!
+      .selects?.find(select => select.id === 'editorMaterial')
+    expect(risographMaterial?.value).toBe('discrete')
+    expect(risographMaterial?.options.map(option => option.value)).toEqual(['default', 'continuous', 'discrete'])
   })
 
   it('persists editor typography and block spacing, and rejects values outside the catalogs', async () => {
@@ -346,21 +354,72 @@ describe('DefaultOrganismSettingsService', () => {
     expect(attrs.has('data-value-markers')).toBe(false)
   })
 
-  it('shows no Skin picker while Garden is the only skin, and persists appearance', async () => {
+  it('offers and persists the global visual identities', async () => {
     const storage = new MemoryStorage()
     const service = createDefaultSettingsService({ runtimeMode: 'local', storage })
     const initial = await service.load()
     const skin = initial.sections.find(section => section.id === 'appearance')
       ?.selects?.find(select => select.id === 'skin')
-    expect(skin).toBeUndefined()
+    expect(skin?.options).toEqual([
+      { value: 'garden', label: 'Garden (Default)' },
+      { value: 'vesper', label: 'Vesper' },
+      { value: 'prophecy', label: 'Prophecy' },
+      { value: 'electricity', label: 'Electricity' },
+      { value: 'risograph', label: 'Risograph' },
+    ])
 
-    await service.select({ sectionId: 'appearance', settingId: 'skin', value: 'garden' })
-    expect(readAppearancePreferences(storage)).toEqual({ skin: 'garden', theme: 'system' })
+    await service.select({ sectionId: 'appearance', settingId: 'skin', value: 'risograph' })
+    expect(readAppearancePreferences(storage)).toEqual({ skin: 'risograph', theme: 'system' })
+    await service.select({ sectionId: 'appearance', settingId: 'skin', value: 'vesper' })
+    expect(readAppearancePreferences(storage)).toEqual({ skin: 'vesper', theme: 'system' })
+    await service.select({ sectionId: 'appearance', settingId: 'skin', value: 'prophecy' })
+    expect(readAppearancePreferences(storage)).toEqual({ skin: 'prophecy', theme: 'system' })
+    await service.select({ sectionId: 'appearance', settingId: 'skin', value: 'electricity' })
+    expect(readAppearancePreferences(storage)).toEqual({ skin: 'electricity', theme: 'system' })
 
     persistAppearancePreferences(storage, { skin: 'garden', theme: 'dark' })
     expect(readAppearancePreferences(storage)).toEqual({ skin: 'garden', theme: 'dark' })
     expect(resolveThemePreference('system', true)).toBe('dark')
     expect(resolveThemePreference('system', false)).toBe('light')
+  })
+
+  it('makes Default editor layout follow the skin while preserving explicit overrides', async () => {
+    const storage = new MemoryStorage()
+    const service = createDefaultSettingsService({ runtimeMode: 'local', storage })
+    const initial = await service.load()
+    const initialMaterial = initial.sections.find(section => section.id === 'appearance')
+      ?.selects?.find(select => select.id === 'editorMaterial')
+    expect(initialMaterial?.label).toBe('Editor layout')
+    expect(initialMaterial?.value).toBe('default')
+    expect(initialMaterial?.options).toEqual([
+      { value: 'default', label: 'Default' },
+      { value: 'continuous', label: 'Continuous canvas' },
+    ])
+    expect(readEditorMaterialPreference(storage)).toBe('continuous')
+
+    await service.select({ sectionId: 'appearance', settingId: 'skin', value: 'risograph' })
+    expect(readEditorMaterialPreference(storage)).toBe('discrete')
+    const risographMaterial = (await service.load()).sections.find(section => section.id === 'appearance')
+      ?.selects?.find(select => select.id === 'editorMaterial')
+    expect(risographMaterial?.options.map(option => option.value)).toEqual(['default', 'continuous', 'discrete'])
+    await service.select({ sectionId: 'appearance', settingId: 'editorMaterial', value: 'continuous' })
+    expect(readEditorMaterialPreference(storage)).toBe('continuous')
+    await service.select({ sectionId: 'appearance', settingId: 'skin', value: 'vesper' })
+    expect(readEditorMaterialPreference(storage)).toBe('continuous')
+
+    await service.select({ sectionId: 'appearance', settingId: 'editorMaterial', value: 'default' })
+    expect(readEditorMaterialPreference(storage)).toBe('continuous')
+    await service.select({ sectionId: 'appearance', settingId: 'skin', value: 'prophecy' })
+    expect(readEditorMaterialPreference(storage)).toBe('continuous')
+    await service.select({ sectionId: 'appearance', settingId: 'skin', value: 'electricity' })
+    expect(readEditorMaterialPreference(storage)).toBe('continuous')
+    expect(JSON.parse(storage.getItem('shrubbery.organism.settings.v1') ?? '{}').editorMaterial).toBe('default')
+    await service.select({ sectionId: 'appearance', settingId: 'skin', value: 'garden' })
+    expect(readEditorMaterialPreference(storage)).toBe('continuous')
+    await service.select({ sectionId: 'appearance', settingId: 'editorMaterial', value: 'discrete' })
+    expect(readEditorMaterialPreference(storage)).toBe('continuous')
+    await service.select({ sectionId: 'appearance', settingId: 'skin', value: 'risograph' })
+    expect(readEditorMaterialPreference(storage)).toBe('discrete')
   })
 
   it('overwrites removed and unknown stored identities with Garden', () => {
@@ -374,14 +433,14 @@ describe('DefaultOrganismSettingsService', () => {
     expect(JSON.parse(storage.getItem('shrubbery.organism.settings.v1') ?? '{}').skin).toBe('garden')
   })
 
-  it('migrates the former paperPage boolean without losing an opted-in page', async () => {
+  it('migrates the former paperPage boolean to the skin-supported material', async () => {
     const storage = new MemoryStorage()
     storage.setItem('shrubbery.organism.settings.v1', JSON.stringify({ paperPage: true }))
-    expect(readEditorMaterialPreference(storage)).toBe('paper')
+    expect(readEditorMaterialPreference(storage)).toBe('continuous')
     const snapshot = await createDefaultSettingsService({ runtimeMode: 'local', storage }).load()
     const material = snapshot.sections.find(section => section.id === 'appearance')
       ?.selects?.find(select => select.id === 'editorMaterial')
-    expect(material?.value).toBe('paper')
+    expect(material?.value).toBe('default')
   })
 
   it('offers no OpenRouter key in the desktop app: image generation is held back', async () => {

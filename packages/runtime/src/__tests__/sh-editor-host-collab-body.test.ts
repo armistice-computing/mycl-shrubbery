@@ -2240,10 +2240,10 @@ describe('the importance view (What Has Become Important)', () => {
   const flagCount = (h: ShEditorHost): number =>
     h.shadowRoot!.querySelectorAll('.block-controls-button[data-action="importance"] svg').length
 
-  it('shows Very important as two flags and Important as one, as the value gutter does', async () => {
+  it('shows one importance glyph for both Very important and Important, as the value gutter does', async () => {
     const very = await mountView(IMPORTANCE_VIEW_DOCUMENT_ID, 5)
     await until(() => flagCount(very.h) > 0)
-    expect(flagCount(very.h)).toBe(2)
+    expect(flagCount(very.h)).toBe(1)
 
     const important = await mountView(IMPORTANCE_VIEW_DOCUMENT_ID, 3)
     await until(() => flagCount(important.h) > 0)

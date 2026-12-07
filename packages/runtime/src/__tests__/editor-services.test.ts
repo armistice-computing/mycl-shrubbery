@@ -799,7 +799,7 @@ describe('SalienceBundleService — pure display/cycling helpers (ported from th
     expect(importanceIcon(blockScore({ userImportance: null }))).toBe('flag-off')
     expect(importanceIcon(blockScore({ userImportance: 0 }))).toBe('circle-slash')
     expect(importanceIcon(blockScore({ userImportance: 3 }))).toBe('flag')
-    expect(importanceIcon(blockScore({ userImportance: 5 }))).toBe('flag')
+    expect(importanceIcon(blockScore({ userImportance: 5 }))).toBe('star-shine')
     expect(isVeryImportant(blockScore({ userImportance: 5 }))).toBe(true)
     expect(isVeryImportant(blockScore({ userImportance: 3 }))).toBe(false)
     expect(importanceLabel(blockScore({ userImportance: 0 }))).toBe('Actively forgetting')
@@ -808,8 +808,8 @@ describe('SalienceBundleService — pure display/cycling helpers (ported from th
 
   it('valence icon/label read neutral for both null and (collapsed) 0', () => {
     expect(valenceIcon(blockScore({ userValence: 4 }))).toBe('sunrise')
-    expect(valenceIcon(blockScore({ userValence: -4 }))).toBe('eclipse')
-    expect(valenceIcon(blockScore({ userValence: null }))).toBe('sun-moon')
+    expect(valenceIcon(blockScore({ userValence: -4 }))).toBe('moon-fog')
+    expect(valenceIcon(blockScore({ userValence: null }))).toBe('sun-2')
     expect(valenceLabel(blockScore({ userValence: 4 }))).toBe('Breakthrough')
     expect(valenceLabel(blockScore({ userValence: -4 }))).toBe('Tension')
   })

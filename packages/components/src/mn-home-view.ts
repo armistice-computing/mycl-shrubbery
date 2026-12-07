@@ -21,6 +21,7 @@ import { LitElement, css, html, nothing, unsafeCSS } from 'lit'
 import { customElement, property } from 'lit/decorators.js'
 import { SkinAware } from './skin-aware.js'
 import { icon, iconStyles } from './icons.js'
+import { midText, midTextStyles } from '@shrubbery/nucleus/mid-text'
 import './mn-daily-note-row.js'
 
 export interface MnHomeDocument {
@@ -105,7 +106,7 @@ function relativeTime(timestamp: number | null | undefined): string {
 
 @customElement('mn-home-view')
 export class MnHomeView extends SkinAware(LitElement) {
-  static styles = css`
+  static styles = [midTextStyles, css`
     ${unsafeCSS(iconStyles)}
 
     :host {
@@ -135,7 +136,8 @@ export class MnHomeView extends SkinAware(LitElement) {
     }
     .top {
       display: grid;
-      grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+      /* Recents a touch wider for longer names (Eschaton, 12/04: +5%). */
+      grid-template-columns: minmax(252px, 336px) minmax(0, 1fr);
       gap: var(--mn-space-10, 2.5rem) clamp(2rem, 5vw, 4.5rem);
       align-items: start;
     }
@@ -175,11 +177,18 @@ export class MnHomeView extends SkinAware(LitElement) {
     .doc-row {
       display: flex;
       align-items: center;
-      gap: var(--mn-space-1, 0.25rem);
+      gap: 0;
       border-bottom: 1px solid var(--mn-color-rule, var(--mn-color-border-subtle, #d8ded9));
       transition: background var(--mn-transition-fast, 120ms ease);
     }
     .doc-row:hover { background: var(--mn-color-neutral-100, var(--mn-color-surface-hover, #f3f7f4)); }
+    /* Garden (no data-skin) has surface-subtle = Home's own paper, so the
+       wash above paints nothing there. Give it the botanical hover wash:
+       subtle, but the row answers the pointer (Eschaton, 12/04). */
+    :host(:not([data-skin])) .doc-row:hover,
+    :host([data-skin='garden']) .doc-row:hover {
+      background: var(--mn-color-surface-hover, rgba(34, 68, 53, 0.055));
+    }
     .doc-open {
       flex: 1;
       width: 100%;
@@ -195,18 +204,17 @@ export class MnHomeView extends SkinAware(LitElement) {
       text-align: left;
       font: inherit;
     }
-    /* Two lines, then an ellipsis. Block display, so the clamp holds inside
-       the button in WebKit, where a nowrap span spilled into the Song. */
+    /* One line; a long name loses its middle (midText). Block display, so
+       the line holds inside the button in WebKit, where a nowrap inline span
+       spilled into the Song. */
     .doc-title {
-      display: -webkit-box;
+      display: block;
       max-width: 100%;
       overflow: hidden;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 2;
+      white-space: nowrap;
       font-family: var(--mn-font-prose, var(--mn-font-serif, Georgia, serif));
       font-size: var(--mn-text-base, 0.9375rem);
       line-height: 1.35;
-      overflow-wrap: anywhere;
     }
     .doc-meta {
       display: flex;
@@ -242,7 +250,7 @@ export class MnHomeView extends SkinAware(LitElement) {
       gap: var(--mn-space-3, 0.75rem);
       padding: var(--mn-space-4, 1rem) var(--mn-space-4, 1rem) var(--mn-space-3, 0.75rem);
       border: 1px solid var(--mn-color-border-subtle, #e2e0d6);
-      border-radius: var(--mn-radius-lg, 8px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-raised, #fbfaf6);
       color: var(--mn-color-text-primary, #18211b);
       cursor: pointer;
@@ -280,12 +288,14 @@ export class MnHomeView extends SkinAware(LitElement) {
       gap: var(--mn-space-2, 0.5rem);
       padding: var(--mn-space-4, 1rem);
       border: 0;
-      border-radius: var(--mn-radius-lg, 8px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-accent, #eef2ec);
       color: var(--mn-color-text-primary, #18211b);
       cursor: pointer;
       text-align: left;
       font: inherit;
+      /* A grid item; without this its title's one-line width sets its size. */
+      min-width: 0;
     }
     .remembers {
       display: grid;
@@ -300,7 +310,15 @@ export class MnHomeView extends SkinAware(LitElement) {
       letter-spacing: 0.12em;
       text-transform: uppercase;
     }
+    /* One line; a long name loses its middle (midText). The block clips, so
+       the name can never paint past the card (WebKit sized the one-line name
+       to its full width here). */
     .remember-title {
+      display: block;
+      max-width: 100%;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
       font-family: var(--mn-font-prose, var(--mn-font-serif, Georgia, serif));
       font-size: var(--mn-text-base, 0.9375rem);
       font-weight: 600;
@@ -327,7 +345,7 @@ export class MnHomeView extends SkinAware(LitElement) {
     }
     @container home (max-width: 980px) {
       .top {
-        grid-template-columns: minmax(190px, 250px) minmax(0, 1fr);
+        grid-template-columns: minmax(200px, 262px) minmax(0, 1fr);
         column-gap: var(--mn-space-8, 2rem);
       }
       .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -378,23 +396,25 @@ export class MnHomeView extends SkinAware(LitElement) {
       gap: var(--mn-space-2, 0.5rem);
       min-width: 0;
     }
-    /* A pill: one line, 36px, sized to its content. Home's top-bar control. */
+    /* A pill: one line, 40px, sized to its content. Home's top-bar control.
+       A size up from the 36px / 13px pills (Eschaton, 12/04). Its corners
+       follow the skin: --mn-radius-pill is round except in the sharp skins. */
     .pill {
       display: inline-flex;
       align-items: center;
       gap: 0.5rem;
-      height: 36px;
+      height: 40px;
       box-sizing: border-box;
       min-width: 0;
       max-width: 100%;
-      padding: 0 0.875rem;
+      padding: 0 1rem;
       border: 1px solid var(--mn-color-rule, var(--mn-color-border-subtle, #d8ded9));
-      border-radius: 999px;
+      border-radius: var(--mn-radius-pill, 8px);
       background: var(--mn-color-surface-raised, #fbfaf6);
       color: var(--mn-color-text-secondary, #46544b);
       cursor: pointer;
       font-family: var(--mn-font-utility, system-ui, sans-serif);
-      font-size: var(--mn-text-sm, 0.875rem);
+      font-size: var(--mn-text-base, 0.9375rem);
       font-weight: 600;
       white-space: nowrap;
       touch-action: manipulation;
@@ -410,11 +430,18 @@ export class MnHomeView extends SkinAware(LitElement) {
       color: var(--mn-color-text-accent-strong, #2d6a4f);
     }
     .pill:active { background: var(--mn-color-surface-active, #e4eee7); }
+    /* Today's pill matches the others here; the sidebar's keeps its own size. */
+    .quick mn-daily-note-row {
+      --mn-daily-pill-height: 40px;
+      --mn-daily-pill-inset: 14px;
+      --mn-daily-pill-text: var(--mn-text-base, 0.9375rem);
+      --mn-daily-pill-hint: var(--mn-text-sm, 13px);
+    }
     .pill .mn-icon { flex-shrink: 0; }
     .pill.resume { max-width: 340px; color: var(--mn-color-text-accent-strong, #2d6a4f); }
     .pill-kicker {
       color: var(--mn-color-text-tertiary, var(--mn-color-text-muted, #66736a));
-      font-size: var(--mn-text-2xs, 0.625rem);
+      font-size: var(--mn-text-xs, 0.75rem);
       letter-spacing: 0.1em;
       text-transform: uppercase;
     }
@@ -505,8 +532,11 @@ export class MnHomeView extends SkinAware(LitElement) {
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      width: 44px;
-      min-height: 44px;
+      /* The pin is hidden until hover but keeps its room, so its width comes
+         out of every name: 28px with a mouse, a 44px target on touch
+         (Eschaton, 12/04: names had too little of the column). */
+      width: 28px;
+      min-height: 28px;
       padding: 0;
       border: 0;
       border-radius: var(--mn-radius-control, 6px);
@@ -525,6 +555,9 @@ export class MnHomeView extends SkinAware(LitElement) {
        keyboard: an option, not a call to act (Eschaton, 2026-12-01). The
        rows are .doc-row; a rule naming .row matched nothing, so on a Mac
        the pin was never seen. */
+    @media (pointer: coarse) {
+      .pin { width: 44px; min-height: 44px; }
+    }
     .doc-row:hover .pin, .pin:focus-visible, .pin[aria-pressed='true'] {
       opacity: 1;
     }
@@ -546,7 +579,7 @@ export class MnHomeView extends SkinAware(LitElement) {
       margin: 0 0 var(--mn-space-6, 1.5rem);
       padding: var(--mn-space-4, 1rem);
       border: 1px solid var(--mn-color-border-subtle, #d8ded9);
-      border-radius: var(--mn-radius-surface, 10px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-raised, #fff);
     }
 
@@ -586,7 +619,7 @@ export class MnHomeView extends SkinAware(LitElement) {
       align-items: center;
       padding: var(--mn-space-3, 0.75rem);
       border: 1px solid transparent;
-      border-radius: var(--mn-radius-control, 8px);
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: var(--mn-color-text-primary, #111827);
       font: inherit;
@@ -642,7 +675,7 @@ export class MnHomeView extends SkinAware(LitElement) {
       .heading { margin-bottom: var(--mn-space-7, 1.75rem); }
       section { margin-top: var(--mn-space-7, 1.75rem); }
     }
-  `
+  `]
 
   @property({ type: String }) status: MnHomeStatus = 'ready'
   @property({ type: String }) error = ''
@@ -720,7 +753,7 @@ export class MnHomeView extends SkinAware(LitElement) {
       <div class="rows" data-list=${list}>
         ${documents.map(document => html`<div class="doc-row" data-document-id=${document.documentId}>
           <button class="doc-open" type="button" @click=${() => this.open(document)}>
-            <span class="doc-title">${document.title || 'Untitled'}</span>
+            <span class="doc-title">${midText(document.title || 'Untitled')}</span>
             <span class="doc-meta">${document.folder === null
                 ? html`<span class="unfiled">unfiled</span>`
                 : document.folder ? html`<span>${document.folder}</span>` : nothing}${document.folder !== undefined && document.timestamp
@@ -804,7 +837,7 @@ export class MnHomeView extends SkinAware(LitElement) {
           @click=${() => this.openBlock(item.documentId, item.blockId)}
         >
           <span class="remember-kind">${item.kind === 'recent' ? 'Slipping away' : 'From further back'}</span>
-          <span class="remember-title">${item.title}</span>
+          <span class="remember-title">${midText(item.title)}</span>
           <span class="remember-quote">\u201c${item.quote}\u201d</span>
           <span class="remember-meta">${item.timestamp !== null ? `${item.how} ${relativeTime(item.timestamp)} · ` : ''}importance ${item.importance.toFixed(1)}</span>
         </button>`)}
@@ -824,21 +857,22 @@ export class MnHomeView extends SkinAware(LitElement) {
         aria-label=${`Continue writing ${this.resume.title || 'Untitled'}`}
         @click=${() => this.open(this.resume!)}
       >
-        ${icon('arrow-left', { size: 14 })}
+        ${icon('arrow-left', { size: 18 })}
         <span class="pill-kicker">Continue</span>
-        <span class="pill-title">${this.resume.title || 'Untitled'}</span>
+        <span class="pill-title">${midText(this.resume.title || 'Untitled')}</span>
       </button>` : nothing}
       ${this.todayKey ? html`<mn-daily-note-row
         compact
+        icon-size="18"
         displayed-date=${this.todayKey}
         today-key=${this.todayKey}
         .doc=${this.todayDoc}
       ></mn-daily-note-row>` : nothing}
       <button class="pill new-document" type="button" @click=${() => this.emit('mn-home-new-document')}>
-        ${icon('file-plus-corner', { size: 14 })}<span>New document</span>
+        ${icon('file-plus-corner', { size: 18 })}<span>New document</span>
       </button>
       ${this.dreamJournal ? html`<button class="pill dream" type="button" @click=${() => this.open(this.dreamJournal!)}>
-        ${icon('moon', { size: 14 })}<span>Dream Journal</span>
+        ${icon('moon', { size: 18 })}<span>Dream Journal</span>
         ${this.dreamJournal.timestamp ? html`<span class="time">${relativeTime(this.dreamJournal.timestamp)}</span>` : nothing}
       </button>` : nothing}
     </div>`

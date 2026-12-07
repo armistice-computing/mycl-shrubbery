@@ -45,11 +45,6 @@
   --mn-color-info-strong:        #2c556c;
   --mn-color-info-surface:       #e9f2f6;
   --mn-color-info-border:        #bfd5df;
-  --mn-editor-paper-accent:       #2f7d5f;
-  --mn-editor-paper-accent-hover: #286a52;
-  --mn-editor-paper-accent-soft:  #e8f4ee;
-  --mn-editor-paper-accent-ch:    47 125 95;
-
   /* Surfaces - crisp, neutral, and slightly living without becoming green soup. */
   --mn-color-surface-canvas:   #eef2ed;
   --mn-color-surface-base:     #f4f6f2;
@@ -108,6 +103,9 @@
   /* Geometry and density - generous targets, restrained card radius. */
   --mn-radius-control: var(--mn-radius-md);
   --mn-radius-surface: var(--mn-radius-lg);
+  --mn-radius-chip: var(--mn-radius-default);
+  --mn-radius-pill: var(--mn-radius-lg);
+  --mn-radius-popover: var(--mn-radius-lg);
   --mn-radius-xl:      var(--mn-radius-lg);
   --mn-row-height:     30px;
   --mn-control-height: 32px;

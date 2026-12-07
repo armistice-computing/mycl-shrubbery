@@ -40,6 +40,9 @@
   /* Geometry — rounded, comfortable. */
   --mn-radius-control: var(--mn-radius-md);
   --mn-radius-surface: var(--mn-radius-xl);
+  --mn-radius-chip: var(--mn-radius-default);
+  --mn-radius-pill: var(--mn-radius-lg);
+  --mn-radius-popover: var(--mn-radius-xl);
   --mn-row-height:     30px;
   --mn-control-height: 30px;
 

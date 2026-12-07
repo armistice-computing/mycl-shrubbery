@@ -2,6 +2,7 @@
 import { sanitizeHtml } from '@shrubbery/chat-kernel'
 import { css, html, LitElement, nothing, type TemplateResult } from 'lit'
 import { customElement, property } from 'lit/decorators.js'
+import { scrollbarStyles } from '../../scrollbar-styles.js'
 import { unsafeHTML } from 'lit/directives/unsafe-html.js'
 
 export interface ComputeCellOutputView {
@@ -63,6 +64,7 @@ export function preferredComputeMime(data: unknown): { readonly mediaType: strin
 @customElement('sh-compute-cell-view')
 export class ShComputeCellView extends LitElement {
   static styles = css`
+    ${scrollbarStyles}
     :host {
       display: flex;
       width: 100%;
@@ -81,7 +83,7 @@ export class ShComputeCellView extends LitElement {
       overflow: hidden;
       background: var(--mn-color-surface-raised);
       border: 1px solid var(--mn-color-border-subtle);
-      border-radius: var(--mn-radius-surface, 8px);
+      border-radius: var(--mn-radius-surface, 12px);
       box-shadow: var(--mn-shadow-card);
     }
     .header {
@@ -101,7 +103,7 @@ export class ShComputeCellView extends LitElement {
     }
     .status {
       padding: 1px var(--mn-space-2, 8px);
-      border-radius: var(--mn-radius-full, 999px);
+      border-radius: var(--mn-radius-chip, 4px);
       font-weight: 650;
     }
     .status[data-status='ok'] {

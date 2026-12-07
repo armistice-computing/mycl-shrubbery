@@ -407,7 +407,7 @@ export class MnBottomBar extends SkinAware(LitElement) {
       padding: 0 2px;
       place-items: center;
       border: 1px solid var(--mn-bottom-bar-bg, #fafafa);
-      border-radius: 999px;
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-raised, #fff);
       color: var(--mn-bottom-bar-text, #374151);
       font-size: 7px;
@@ -433,7 +433,7 @@ export class MnBottomBar extends SkinAware(LitElement) {
     .runtime-pill {
       padding: 1px 5px;
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: 999px;
+      border-radius: var(--mn-radius-chip, 4px);
       color: var(--mn-bottom-bar-text, #374151);
       font-size: 9px;
       font-weight: 700;
@@ -450,7 +450,7 @@ export class MnBottomBar extends SkinAware(LitElement) {
       padding: 0;
       place-items: center;
       border: 1px solid var(--mn-color-border-default, #cbd5e1);
-      border-radius: 999px;
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-raised, #fff);
       color: var(--mn-color-text-secondary, #475569);
       font: inherit;
@@ -469,7 +469,7 @@ export class MnBottomBar extends SkinAware(LitElement) {
       overflow: auto;
       padding: 5px;
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: var(--mn-radius-surface, 8px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-raised, #fff);
       box-shadow: var(--mn-shadow-lg, 0 12px 30px rgba(15, 23, 42, 0.2));
     }
@@ -481,7 +481,7 @@ export class MnBottomBar extends SkinAware(LitElement) {
       min-height: 30px;
       padding: 4px 6px;
       border: 0;
-      border-radius: var(--mn-radius-control, 4px);
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: var(--mn-color-text-primary, #111827);
       font: inherit;
@@ -516,7 +516,7 @@ export class MnBottomBar extends SkinAware(LitElement) {
       background: var(--mn-color-surface-sunken, #f3f4f6);
       border: 1px solid var(--mn-color-border-subtle, transparent);
       /* Surface radius role: Garden rounded. */
-      border-radius: var(--mn-radius-surface, 4px);
+      border-radius: var(--mn-radius-surface, 12px);
       padding: 2px;
     }
     .toggle-btn {
@@ -531,7 +531,7 @@ export class MnBottomBar extends SkinAware(LitElement) {
       padding: 0 10px;
       border: none;
       /* Control radius role: Garden rounded. */
-      border-radius: var(--mn-radius-control, 2px);
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: var(--mn-bottom-bar-text-muted, #6b7280);
       font-size: var(--mn-text-2xs, 11px);

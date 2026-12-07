@@ -95,7 +95,8 @@ describe('mn-chip — token-driven (NO hardcoded color in the shipped CSS)', () 
     expect(css).toMatch(/var\(--mn-color-surface-raised/)
     expect(css).toMatch(/var\(--mn-color-text-secondary/)
     expect(css).toMatch(/var\(--mn-color-border-subtle/)
-    expect(css).toMatch(/var\(--mn-radius-full/)
+    // Corners name the chip role, so a sharp skin squares them (12/04).
+    expect(css).toMatch(/var\(--mn-radius-chip/)
   })
 
   it('the accent tone consumes the ACCENT role token (recolors per skin for free)', () => {

@@ -67,7 +67,7 @@ export class MnPresenceInspector extends LitElement {
       gap: var(--mn-space-3, 8px);
       padding: var(--mn-space-3, 10px);
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: var(--mn-radius-surface, 8px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-raised, #fff);
       color: var(--mn-color-text-primary, #111827);
       box-shadow: var(--mn-shadow-lg, 0 12px 30px rgba(15, 23, 42, 0.2));
@@ -123,7 +123,7 @@ export class MnPresenceInspector extends LitElement {
     .presence-badge {
       padding: 1px 5px;
       border: 1px solid var(--mn-color-border-subtle, #e5e7eb);
-      border-radius: 999px;
+      border-radius: var(--mn-radius-chip, 4px);
       color: var(--mn-color-text-secondary, #475569);
       background: var(--mn-color-surface-sunken, #f8fafc);
       font-size: 9px;
@@ -138,7 +138,7 @@ export class MnPresenceInspector extends LitElement {
       padding: 0;
       place-items: center;
       border: 0;
-      border-radius: var(--mn-radius-control, 4px);
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: var(--mn-color-text-secondary, #475569);
       cursor: pointer;
@@ -168,7 +168,7 @@ export class MnPresenceInspector extends LitElement {
       gap: 8px;
       padding: 6px 7px;
       border: 1px solid var(--mn-color-border-subtle, #e5e7eb);
-      border-radius: var(--mn-radius-control, 5px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-base, #fff);
     }
     .presence-session-copy {
@@ -192,7 +192,7 @@ export class MnPresenceInspector extends LitElement {
       height: 24px;
       padding: 0 8px;
       border: 1px solid var(--mn-color-border-default, #cbd5e1);
-      border-radius: var(--mn-radius-control, 4px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-raised, #fff);
       color: var(--mn-color-text-primary, #111827);
       font: inherit;
@@ -230,7 +230,7 @@ export class MnPresenceInspector extends LitElement {
       box-sizing: border-box;
       padding: 0 8px;
       border: 1px solid var(--mn-color-border-default, #cbd5e1);
-      border-radius: var(--mn-radius-control, 4px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-base, #fff);
       color: var(--mn-color-text-primary, #111827);
       font: inherit;

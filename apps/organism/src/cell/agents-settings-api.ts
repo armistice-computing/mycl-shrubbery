@@ -25,7 +25,11 @@
 import type { ShrubberyContract } from '@shrubbery/nucleus'
 import { gardendResponseError } from './document-transfer.js'
 import {
+  agentGraphOptionsFrom,
   agentRecordFrom,
+  kitCeilingsFrom,
+  type KitCeilings,
+  type AgentGraphOption,
   type AgentConnectionTest,
   type AgentLaunchInfo,
   type AgentRecord,
@@ -56,6 +60,12 @@ export interface AgentsSettingsApi {
   testConnection(mcpUrl: string, token: string): Promise<AgentConnectionTest>
   /** Null when the app can't say where its binary is. */
   launchInfo(): Promise<AgentLaunchInfo | null>
+  /** The graphs a key can be limited to (gardend's `GET /graphs`). */
+  listGraphs?(): Promise<AgentGraphOption[]>
+  /** The graph the page was opened in: ticked first when a key needs a graph. */
+  readonly homeGraphId?: string
+  /** The scopes each kit can hold (gardend's manifest grant profiles); null when absent. */
+  kitCeilings?(): Promise<KitCeilings | null>
 }
 
 /** The credential list could not be read because this viewer is not the owner. */
@@ -103,6 +113,25 @@ export class GardendAgentsSettingsApi implements AgentsSettingsApi {
 
   constructor(private readonly options: GardendAgentsSettingsApiOptions) {
     this.fetchImpl = options.fetch ?? globalThis.fetch.bind(globalThis)
+  }
+
+  get homeGraphId(): string {
+    return this.options.graphId
+  }
+
+  async listGraphs(): Promise<AgentGraphOption[]> {
+    const base = this.options.contract.runtime.graphBaseUrl(this.options.graphId).replace(/\/+$/, '')
+    // Without wait_ms gardend answers 202 with a job; with it, the list itself.
+    const response = await this.fetchImpl(`${base}/graphs?wait_ms=5000`, { headers: this.headers(), cache: 'no-store' })
+    await this.check(response, 'Could not read the graphs.')
+    return agentGraphOptionsFrom(await response.json())
+  }
+
+  async kitCeilings(): Promise<KitCeilings | null> {
+    const base = this.options.contract.runtime.graphBaseUrl(this.options.graphId).replace(/\/+$/, '')
+    const response = await this.fetchImpl(`${base}/manifest`, { headers: this.headers(), cache: 'no-store' })
+    await this.check(response, 'Could not read what each toolkit can do.')
+    return kitCeilingsFrom(await response.json())
   }
 
   async list(): Promise<AgentRecord[]> {

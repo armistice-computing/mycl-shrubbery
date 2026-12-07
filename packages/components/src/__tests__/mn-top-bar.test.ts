@@ -330,6 +330,21 @@ describe('mn-top-bar — desktop app (native menus)', () => {
     expect(home).toBe(1)
   })
 
+  it('has a New document button between home and the graph switcher', async () => {
+    const el = await mount((bar) => {
+      bar.nativeMenus = true
+      bar.breadcrumbs = crumbs
+    })
+    const root = sr(el)
+    const order = Array.from(root.querySelectorAll('[data-action="home"], [data-action="new-document"], .breadcrumbs'))
+      .map(node => node.getAttribute('data-action') ?? 'breadcrumbs')
+    expect(order).toEqual(['home', 'new-document', 'breadcrumbs'])
+    let made = 0
+    el.addEventListener('mn-new-document', () => { made += 1 })
+    ;(root.querySelector('[data-action="new-document"]') as HTMLButtonElement).click()
+    expect(made).toBe(1)
+  })
+
   it('keeps the whole bar in a browser', async () => {
     const el = await mount((bar) => {
       bar.apps = GARDEN_CHOREOGRAPH_TABS

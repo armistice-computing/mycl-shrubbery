@@ -95,7 +95,7 @@ export class MnSearchInput extends SkinAware(LitElement) {
       height: 16px;
       padding: 0 var(--mn-space-1, 4px);
       border: 1px solid var(--mn-color-border-subtle, #e5e7eb);
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-hover, #f3f4f6);
       color: var(--mn-color-text-tertiary, #6b7280);
       font-family: var(--mn-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
@@ -114,7 +114,7 @@ export class MnSearchInput extends SkinAware(LitElement) {
       height: 18px;
       padding: 0;
       border: 0;
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: transparent;
       color: var(--mn-color-text-muted, #6b7280);
       cursor: pointer;

@@ -791,7 +791,7 @@ export function ensureVegaTooltipStyles(doc: Document): void {
   font-size: var(--mn-text-xs, 12px);
   font-variant-numeric: tabular-nums;
   padding: var(--mn-space-2, 8px) var(--mn-space-3, 12px);
-  border-radius: var(--mn-radius-default, 4px);
+  border-radius: var(--mn-radius-popover, 12px);
   background: var(--mn-color-surface-elevated, #fffefa);
   border: 1px solid var(--mn-color-border-default, #eeeae2);
   color: var(--mn-color-text-primary, #292723);

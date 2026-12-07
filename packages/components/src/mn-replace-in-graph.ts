@@ -16,6 +16,7 @@ import { customElement, property } from 'lit/decorators.js'
 import { repeat } from 'lit/directives/repeat.js'
 import { SkinAware } from './skin-aware.js'
 import { icon, iconStyles } from './icons.js'
+import { midText, midTextStyles } from '@shrubbery/nucleus/mid-text'
 
 export type MnReplaceOption =
   | 'caseSensitive'
@@ -177,7 +178,7 @@ function plural(count: number, one: string, many = `${one}s`): string {
 
 @customElement('mn-replace-in-graph')
 export class MnReplaceInGraph extends SkinAware(LitElement) {
-  static styles = css`
+  static styles = [midTextStyles, css`
     ${unsafeCSS(iconStyles)}
 
     :host {
@@ -348,7 +349,7 @@ export class MnReplaceInGraph extends SkinAware(LitElement) {
 
     .badge {
       padding: 0 6px;
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-base, #fff);
     }
 
@@ -515,7 +516,7 @@ export class MnReplaceInGraph extends SkinAware(LitElement) {
     .icon-button:hover {
       background: var(--mn-color-surface-hover, #f3f4f6);
     }
-  `
+  `]
 
   @property({ attribute: false }) model: MnReplaceInGraphModel | null = null
 
@@ -663,7 +664,7 @@ export class MnReplaceInGraph extends SkinAware(LitElement) {
           @click=${() => this.emit({ type: 'expand', documentId: document.documentId, expanded: !document.expanded })}>
           ${icon(document.expanded ? 'chevron-down' : 'chevron-right', { size: 14 })}
         </button>
-        <span class="doc-title" title=${document.title}>${document.title}</span>
+        <span class="doc-title" title=${document.title}>${midText(document.title)}</span>
         ${document.quotesFile
           ? html`<span class="badge" title="These passages quote a file, which still holds the words.">quotes a file</span>`
           : document.readOnly ? html`<span class="badge">read-only</span>` : nothing}

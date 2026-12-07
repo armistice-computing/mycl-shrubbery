@@ -3,8 +3,8 @@ import { rightPanelAfterLeftCollapse } from '../left-panel-collapse.js'
 
 describe('closing the expanded left panel', () => {
   it('keeps the right panel closed when the Graph rolled out from a closed right panel', () => {
-    // Graph → Graph with the right panel closed: preExpandRightPanel holds the
-    // default panel, the roll-out record holds 'none'.
+    // Graph → Graph with the right panel closed: the roll-out record is
+    // authoritative even if another remembered panel exists.
     expect(rightPanelAfterLeftCollapse({ rightPanel: 'none' }, 'wires')).toBe('none')
   })
 
@@ -14,5 +14,9 @@ describe('closing the expanded left panel', () => {
 
   it('uses the remembered panel when the left panel was widened by hand', () => {
     expect(rightPanelAfterLeftCollapse(null, 'wires')).toBe('wires')
+  })
+
+  it('keeps the right panel closed after a manual expansion', () => {
+    expect(rightPanelAfterLeftCollapse(null, 'none')).toBe('none')
   })
 })

@@ -133,7 +133,7 @@ async function selectLiveHome(page: Page): Promise<void> {
   await page.waitForFunction(() => {
     const source = document.querySelector<HTMLSelectElement>('#source-select')
     const status = document.querySelector<HTMLElement>('#status')
-    return source?.value === 'SEED_NT' && status?.textContent?.includes('parsed 263 triples') === true
+    return source?.value === 'SEED_NT' && status?.textContent?.includes('parsed 250 triples') === true
   }, undefined, { timeout: 60_000 })
   await page.locator('#cell-graph-id').fill(graphId)
   await page.locator('#source-select').selectOption('CELL_LIVE')

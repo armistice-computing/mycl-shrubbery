@@ -319,7 +319,7 @@ export class MnCloudModePanel extends SkinAware(LitElement) {
         border-right: 0;
         border-bottom: 0;
         border-left: 0;
-        border-radius: var(--mn-radius-lg, 8px) var(--mn-radius-lg, 8px) 0 0;
+        border-radius: var(--mn-radius-surface, 12px) var(--mn-radius-surface, 12px) 0 0;
       }
 
       .row {

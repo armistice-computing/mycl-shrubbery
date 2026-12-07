@@ -12,6 +12,7 @@ import { repeat } from 'lit/directives/repeat.js'
 import { SkinAware } from './skin-aware.js'
 import { icon, iconStyles } from './icons.js'
 import { hidePopover, showPopover } from './popover.js'
+import { midText, midTextStyles } from '@shrubbery/nucleus/mid-text'
 
 export interface MnFolderPickerOption {
   readonly id: string
@@ -33,7 +34,7 @@ let folderPickerDialogInstance = 0
 
 @customElement('mn-folder-picker-dialog')
 export class MnFolderPickerDialog extends SkinAware(LitElement) {
-  static styles = css`
+  static styles = [midTextStyles, css`
     ${unsafeCSS(iconStyles)}
 
     :host {
@@ -81,7 +82,7 @@ export class MnFolderPickerDialog extends SkinAware(LitElement) {
       flex-direction: column;
       overflow: hidden;
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: var(--mn-radius-lg, 8px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-raised, #fff);
       box-shadow: var(--mn-shadow-xl, 0 24px 60px rgba(15, 23, 42, 0.22));
     }
@@ -320,7 +321,7 @@ export class MnFolderPickerDialog extends SkinAware(LitElement) {
         border-right: 0;
         border-bottom: 0;
         border-left: 0;
-        border-radius: var(--mn-radius-xl, 12px) var(--mn-radius-xl, 12px) 0 0;
+        border-radius: var(--mn-radius-surface, 12px) var(--mn-radius-surface, 12px) 0 0;
       }
 
       .header {
@@ -374,7 +375,7 @@ export class MnFolderPickerDialog extends SkinAware(LitElement) {
         flex: 1 1 auto;
       }
     }
-  `
+  `]
 
   @property({ type: Boolean, reflect: true }) open = false
   @property({ type: String }) title = 'Move to Folder'
@@ -608,7 +609,7 @@ export class MnFolderPickerDialog extends SkinAware(LitElement) {
         @click=${() => this.selectFolder(node.id)}
       >
         <span class="folder-icon" aria-hidden="true">${icon('folder', { size: 16 })}</span>
-        <span class="folder-name">${node.name}</span>
+        <span class="folder-name">${midText(node.name)}</span>
         ${current ? html`<span class="status-badge current-badge">Current</span>` : nothing}
         ${disabled ? html`<span class="status-badge unavailable-badge">Unavailable</span>` : nothing}
       </button>

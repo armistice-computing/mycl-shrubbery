@@ -115,7 +115,7 @@ export class MnResearchRunTrace extends SkinAware(LitElement) {
       box-sizing: border-box;
       padding: var(--mn-space-2, 8px);
       border: 1px solid var(--mn-color-border-subtle, #e5e7eb);
-      border-radius: var(--mn-radius-surface, var(--mn-radius-lg, 8px));
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-raised, #fff);
       box-shadow: var(--mn-shadow-sm, none);
       color: inherit;

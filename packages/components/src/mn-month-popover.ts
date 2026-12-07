@@ -52,7 +52,7 @@ export class MnMonthPopover extends SkinAware(LitElement) {
       width: 300px;
       padding: var(--mn-space-4, 16px);
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: var(--mn-radius-lg, 8px);
+      border-radius: var(--mn-radius-popover, 12px);
       background: var(--mn-color-surface-raised, var(--mn-color-surface-base, #fff));
       box-shadow: var(--mn-shadow-raised, 0 8px 24px rgba(15, 23, 42, 0.16));
       animation: mn-month-popover-fade-in 120ms ease-out;
@@ -133,7 +133,7 @@ export class MnMonthPopover extends SkinAware(LitElement) {
       height: 34px;
       padding: 0;
       border: 0;
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: var(--mn-color-text-secondary, #374151);
       cursor: pointer;
@@ -195,7 +195,7 @@ export class MnMonthPopover extends SkinAware(LitElement) {
     .footer-link {
       padding: 2px 4px;
       border: 0;
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: transparent;
       color: var(--mn-color-text-tertiary, #6b7280);
       cursor: pointer;

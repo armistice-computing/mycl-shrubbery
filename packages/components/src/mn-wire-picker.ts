@@ -11,6 +11,7 @@ import { LitElement, css, html, nothing, unsafeCSS, type PropertyValues, type Te
 import { customElement, property, query } from 'lit/decorators.js'
 import { SkinAware } from './skin-aware.js'
 import { icon, iconStyles } from './icons.js'
+import { midText, midTextStyles } from '@shrubbery/nucleus/mid-text'
 
 export type MnWirePickerPhase = 'options' | 'predicate' | 'document' | 'block'
 export type MnWirePickerDirection = 'forward' | 'reverse' | 'bidirectional'
@@ -95,7 +96,7 @@ function defaultPredicate(): MnWirePickerPredicateItem {
 
 @customElement('mn-wire-picker')
 export class MnWirePicker extends SkinAware(LitElement) {
-  static styles = css`
+  static styles = [midTextStyles, css`
     ${unsafeCSS(iconStyles)}
 
     :host {
@@ -126,7 +127,7 @@ export class MnWirePicker extends SkinAware(LitElement) {
       flex-direction: column;
       overflow: hidden;
       border: 1px solid var(--mn-color-border-subtle, rgba(15, 23, 42, 0.12));
-      border-radius: var(--mn-radius-lg, 8px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-base, #fff);
       box-shadow: var(--mn-shadow-modal, 0 24px 64px rgba(15, 23, 42, 0.2));
       transform: translate(-50%, -50%);
@@ -181,7 +182,7 @@ export class MnWirePicker extends SkinAware(LitElement) {
     .phase-badge {
       flex: 0 0 auto;
       padding: 2px var(--mn-space-1-5, 6px);
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-accent, #e0ecff);
       color: var(--mn-color-text-accent-strong, #1d4ed8);
       font-size: var(--mn-text-2xs, 10px);
@@ -224,7 +225,7 @@ export class MnWirePicker extends SkinAware(LitElement) {
       min-height: 42px;
       padding: 0 var(--mn-space-3, 12px);
       border: 1px solid var(--mn-color-border-subtle, #e5e7eb);
-      border-radius: var(--mn-radius-lg, 8px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-sunken, #f8fafc);
       color: inherit;
       cursor: pointer;
@@ -412,7 +413,7 @@ export class MnWirePicker extends SkinAware(LitElement) {
     .badge {
       flex: 0 0 auto;
       padding: 2px var(--mn-space-1-5, 6px);
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-sunken, #f3f4f6);
       color: var(--mn-color-text-secondary, #374151);
       font-size: var(--mn-text-2xs, 10px);
@@ -433,12 +434,12 @@ export class MnWirePicker extends SkinAware(LitElement) {
     kbd {
       display: inline-block;
       padding: 1px var(--mn-space-1, 4px);
-      border-radius: 3px;
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-sunken, #f3f4f6);
       font-family: var(--mn-font-mono, ui-monospace, monospace);
       font-size: var(--mn-text-2xs, 10px);
     }
-  `
+  `]
 
   @property({ type: Boolean, reflect: true }) open = false
   @property({ type: String }) phase: MnWirePickerPhase = 'options'
@@ -801,7 +802,7 @@ export class MnWirePicker extends SkinAware(LitElement) {
       return html`
         <div class="context">
           ${icon('file-text', { size: 14 })}
-          <span class="context-label">${this.selectedDocument.label}</span>
+          <span class="context-label">${midText(this.selectedDocument.label)}</span>
           <button type="button" class="back" title="Back to documents" @click=${() => this.requestPhase('document')}>
             ${icon('x', { size: 14 })}
           </button>
@@ -832,8 +833,8 @@ export class MnWirePicker extends SkinAware(LitElement) {
       >
         <span class="item-icon">${icon('file-text', { size: 14 })}</span>
         <span class="item-content">
-          <span class="item-label">${doc.label}</span>
-          ${trimmed(doc.path) ? html`<span class="item-preview">${doc.path}</span>` : nothing}
+          <span class="item-label">${midText(doc.label)}</span>
+          ${trimmed(doc.path) ? html`<span class="item-preview">${midText(doc.path)}</span>` : nothing}
         </span>
         ${index === this.selectedIndex ? html`<span class="chevron">${icon('chevron-right', { size: 14 })}</span>` : nothing}
       </button>

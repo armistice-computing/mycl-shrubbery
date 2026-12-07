@@ -107,7 +107,7 @@ const authStyles = css`
     gap: var(--mn-space-2, 8px);
     padding: var(--mn-space-2-5, 10px) var(--mn-space-3, 12px);
     border: 1px solid var(--mn-color-border-subtle, #d1d5db);
-    border-radius: var(--mn-radius-lg, 8px);
+    border-radius: var(--mn-radius-surface, 12px);
     background: var(--mn-color-surface-sunken, #f8fafc);
     color: var(--mn-color-text-secondary, #374151);
     line-height: 1.4;
@@ -687,7 +687,7 @@ export class MnAuthPage extends AuthBase {
       width: min(100%, 430px);
       padding: var(--mn-space-7, 28px);
       border: 1px solid var(--mn-color-border-subtle, #e5e7eb);
-      border-radius: var(--mn-radius-lg, 8px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-base, #fff);
       box-shadow: var(--mn-shadow-lg, 0 18px 42px rgba(15, 23, 42, 0.12));
       box-sizing: border-box;

@@ -9,12 +9,14 @@
 
 import { LitElement, css, html, nothing, unsafeCSS, type PropertyValues, type TemplateResult } from 'lit'
 import { customElement, property, query, state } from 'lit/decorators.js'
+import { keyed } from 'lit/directives/keyed.js'
 import { repeat } from 'lit/directives/repeat.js'
 import type { MenuEntry, MenuSelectDetail } from '@shrubbery/nucleus'
 import { SkinAware } from './skin-aware.js'
 import { icon, iconStyles } from './icons.js'
 import './mn-context-menu.js'
 import type { MnContextMenu } from './mn-context-menu.js'
+import { midText, midTextStyles } from '@shrubbery/nucleus/mid-text'
 
 export type MnDocumentSwitcherScope = 'all' | 'documents' | 'blocks' | 'graphs' | 'actions'
 
@@ -138,7 +140,7 @@ function badgeFor(item: MnDocumentSwitcherItem): string {
 
 @customElement('mn-document-switcher')
 export class MnDocumentSwitcher extends SkinAware(LitElement) {
-  static styles = css`
+  static styles = [midTextStyles, css`
     ${unsafeCSS(iconStyles)}
 
     :host {
@@ -156,7 +158,13 @@ export class MnDocumentSwitcher extends SkinAware(LitElement) {
       position: fixed;
       inset: 0;
       z-index: var(--mn-z-modal-backdrop, 1300);
-      background: var(--mn-color-surface-overlay, rgba(15, 23, 42, 0.34));
+      /* A veil of the overlay surface, so the window shows through in every
+         skin (Eschaton, 12/02: it looked good in Electricity, whose overlay
+         is already 90% white; elsewhere the overlay is opaque). */
+      background: var(
+        --mn-search-backdrop,
+        color-mix(in srgb, var(--mn-color-surface-overlay, #ffffff) 82%, transparent)
+      );
     }
 
     .container {
@@ -171,7 +179,7 @@ export class MnDocumentSwitcher extends SkinAware(LitElement) {
       overflow: hidden;
       flex-direction: column;
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: var(--mn-radius-lg, 8px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-base, #fff);
       box-shadow: var(--mn-shadow-xl, 0 24px 80px rgba(15, 23, 42, 0.24));
       transform: translateX(-50%);
@@ -211,6 +219,7 @@ export class MnDocumentSwitcher extends SkinAware(LitElement) {
       cursor: pointer;
       font: inherit;
       font-size: var(--mn-text-xs, 12px);
+      white-space: nowrap;
       box-sizing: border-box;
     }
 
@@ -222,6 +231,61 @@ export class MnDocumentSwitcher extends SkinAware(LitElement) {
     .scope-button,
     .sort-button {
       padding: 0 9px;
+    }
+
+    /* Each tab's own search progress (Eschaton, 12/02): a pulsing magnifier
+       while it searches, then a check that gives way to its count. Smaller
+       and lighter than the tab's name, so it informs without nagging. */
+    .tab-progress {
+      display: inline-grid;
+      place-items: center;
+      min-width: 1.1em;
+      margin-left: 5px;
+      font-size: 0.84em;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      opacity: 0.6;
+    }
+
+    .tab-progress > * {
+      grid-area: 1 / 1;
+    }
+
+    .tab-progress.searching .mn-icon {
+      animation: tab-search-pulse 1.1s ease-in-out infinite;
+    }
+
+    .tab-progress.done .check {
+      display: inline-flex;
+      opacity: 0;
+      animation: tab-check 900ms ease forwards;
+    }
+
+    .tab-progress.done .count {
+      opacity: 0;
+      animation: tab-count-in 280ms ease 620ms forwards;
+    }
+
+    @keyframes tab-search-pulse {
+      0%, 100% { transform: scale(0.78); opacity: 0.5; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+
+    @keyframes tab-check {
+      0% { opacity: 0; transform: scale(0.6); }
+      20% { opacity: 1; transform: scale(1); }
+      62% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1); }
+    }
+
+    @keyframes tab-count-in {
+      to { opacity: 1; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .tab-progress.searching .mn-icon { animation: none; opacity: 0.7; }
+      .tab-progress.done .check { display: none; }
+      .tab-progress.done .count { animation: none; opacity: 1; }
     }
 
     .semantic-button:hover,
@@ -279,8 +343,14 @@ export class MnDocumentSwitcher extends SkinAware(LitElement) {
       display: none;
     }
 
+    /* No reserved width: block progress lives on the tabs now, so this
+       holds only errors and indexing notes (and the tabs need the room). */
+    .status:empty {
+      display: none;
+    }
+
     .status {
-      min-width: 120px;
+      min-width: 0;
       color: var(--mn-color-text-tertiary, #6b7280);
       font-size: var(--mn-text-xs, 12px);
       text-align: right;
@@ -371,7 +441,7 @@ export class MnDocumentSwitcher extends SkinAware(LitElement) {
       align-items: center;
       padding: 0 6px;
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: 999px;
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-sunken, #f8fafc);
       color: var(--mn-color-text-tertiary, #6b7280);
       font-size: var(--mn-text-2xs, 11px);
@@ -419,7 +489,7 @@ export class MnDocumentSwitcher extends SkinAware(LitElement) {
       align-items: center;
       padding: 0 5px;
       border: 1px solid var(--mn-color-border-subtle, #e5e7eb);
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-sunken, #f8fafc);
       color: var(--mn-color-text-secondary, #374151);
       font-family: var(--mn-font-mono, ui-monospace, monospace);
@@ -445,7 +515,7 @@ export class MnDocumentSwitcher extends SkinAware(LitElement) {
         width: 100vw;
         max-height: 70vh;
         min-height: 240px;
-        border-radius: 0 0 var(--mn-radius-lg, 8px) var(--mn-radius-lg, 8px);
+        border-radius: 0 0 var(--mn-radius-surface, 12px) var(--mn-radius-surface, 12px);
         transform: none;
       }
 
@@ -464,7 +534,7 @@ export class MnDocumentSwitcher extends SkinAware(LitElement) {
         display: none;
       }
     }
-  `
+  `]
 
   @property({ type: Boolean, reflect: true }) open = false
   @property({ type: String }) query = ''
@@ -608,7 +678,8 @@ export class MnDocumentSwitcher extends SkinAware(LitElement) {
     if (this.statusText) return this.statusText
     switch (this.status) {
       case 'loading':
-        return 'Searching blocks...'
+        // The Blocks and All tabs show this themselves now.
+        return ''
       case 'indexing':
         return 'Indexing local embeddings...'
       case 'wiring':
@@ -840,13 +911,13 @@ export class MnDocumentSwitcher extends SkinAware(LitElement) {
         <span class="row-icon" aria-hidden="true">${icon(this._itemIcon(item), { size: 16 })}</span>
         <span class="row-content">
           <span class="row-top">
-            <span class="row-label">${item.label}</span>
+            <span class="row-label">${midText(item.label)}</span>
             <span class="badge" data-tone=${semanticBadge ? 'semantic' : 'default'}>${badge}</span>
           </span>
           ${item.kind === 'block' && trimmed(item.snippet)
             ? html`<span class="row-snippet">${item.snippet}</span>`
             : nothing}
-          ${trimmed(item.path) ? html`<span class="row-path">${item.path}</span>` : nothing}
+          ${trimmed(item.path) ? html`<span class="row-path">${midText(item.path)}</span>` : nothing}
         </span>
       </div>
     `
@@ -892,7 +963,7 @@ export class MnDocumentSwitcher extends SkinAware(LitElement) {
         <span class="row-icon" aria-hidden="true">${icon('graph-star', { size: 16 })}</span>
         <span class="row-content">
           <span class="row-top">
-            <span class="row-label">${graph.label}</span>
+            <span class="row-label">${midText(graph.label)}</span>
             ${this.scope === 'all' ? html`<span class="badge">Graph</span>` : nothing}
             ${current ? html`<span class="badge">Open now</span>` : nothing}
           </span>
@@ -932,14 +1003,61 @@ export class MnDocumentSwitcher extends SkinAware(LitElement) {
     }
   }
 
+  /**
+   * Where a tab's search stands. Documents and graphs are matched here at
+   * once; blocks come from the host, so Blocks (and All) search while
+   * status is 'loading'. Null when the tab has nothing to show: no query, or
+   * a scope the host did not search.
+   */
+  private _scopeProgress(scope: MnDocumentSwitcherScope): { readonly searching: true } | { readonly searching: false; readonly count: number } | null {
+    const query = trimmed(this.query)
+    if (!query || this.scope === 'actions' || this.status === 'error') return null
+    const blocksSearched = (this.scope === 'all' || this.scope === 'blocks') && query.length >= 2
+    const blocksPending = blocksSearched && this.status === 'loading'
+    switch (scope) {
+      case 'documents':
+        if (this.scope !== 'all' && this.scope !== 'documents') return null
+        return { searching: false, count: this.items.filter(item => item.kind !== 'block').length }
+      case 'graphs':
+        return { searching: false, count: this._visibleGraphs().length }
+      case 'blocks':
+        if (!blocksSearched) return null
+        return blocksPending ? { searching: true } : { searching: false, count: this.items.filter(item => item.kind === 'block').length }
+      case 'all':
+        if (this.scope !== 'all') return null
+        return blocksPending ? { searching: true } : { searching: false, count: this._itemRows().length }
+      default:
+        return null
+    }
+  }
+
+  private _renderScopeProgress(scope: MnDocumentSwitcherScope): unknown {
+    const progress = this._scopeProgress(scope)
+    if (!progress) return nothing
+    if (progress.searching) {
+      return html`<span class="tab-progress searching" aria-hidden="true">${icon('search', { size: 11 })}</span>`
+    }
+    // Keyed by the query: a new search plays the check again; a later
+    // reordering of the same results (salience) does not.
+    return keyed(`${trimmed(this.query)}|${this.scope}`, html`
+      <span class="tab-progress done" aria-hidden="true">
+        <span class="check">${icon('check', { size: 12, strokeWidth: 2.6 })}</span>
+        <span class="count">${progress.count}</span>
+      </span>
+    `)
+  }
+
   private _renderScopeButton(scope: MnDocumentSwitcherScope, label: string): TemplateResult {
+    const progress = this._scopeProgress(scope)
     return html`
       <button
         type="button"
         class="scope-button"
         data-active=${this.scope === scope ? 'true' : 'false'}
+        data-progress=${progress ? (progress.searching ? 'searching' : 'done') : 'none'}
+        aria-busy=${progress?.searching ? 'true' : 'false'}
         @click=${() => this._setScope(scope)}
-      >${label}</button>
+      >${label}${this._renderScopeProgress(scope)}</button>
     `
   }
 

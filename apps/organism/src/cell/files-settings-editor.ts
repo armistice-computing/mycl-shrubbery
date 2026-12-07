@@ -57,7 +57,7 @@ export class MnFilesSettings extends LitElement {
     button.origin:focus-visible {
       outline: 2px solid var(--mn-color-focus-ring, #2f6b4f);
       outline-offset: 2px;
-      border-radius: 2px;
+      border-radius: var(--mn-radius-chip, 4px);
     }
     :host {
       display: block;
@@ -144,7 +144,7 @@ export class MnFilesSettings extends LitElement {
       box-sizing: border-box;
       padding: 0 10px;
       border: 1px solid var(--mn-color-border-subtle, #d1d5db);
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-raised, #fff);
       color: var(--mn-color-text-primary, #111827);
       font-family: var(--mn-font-mono, ui-monospace, monospace);
@@ -153,7 +153,7 @@ export class MnFilesSettings extends LitElement {
     .error {
       margin: var(--mn-space-2, 8px) 0;
       padding: var(--mn-space-2, 8px) var(--mn-space-3, 12px);
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       line-height: 1.5;
       color: var(--mn-color-text-danger, #b91c1c);
       background: var(--mn-color-danger-surface, rgba(244, 63, 94, 0.08));

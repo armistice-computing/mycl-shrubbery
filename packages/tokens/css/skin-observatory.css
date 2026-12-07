@@ -59,11 +59,6 @@
   --mn-color-surface-accent:     rgb(var(--observatory-accent-ch) / 0.14);
   --mn-focus-ring-color:         var(--observatory-accent-hover);
   --mn-color-accent-ch:          var(--observatory-accent-ch);
-  --mn-editor-paper-accent:       #028fad;
-  --mn-editor-paper-accent-hover: #02a2c5;
-  --mn-editor-paper-accent-soft:  rgb(2 143 173 / 0.12);
-  --mn-editor-paper-accent-ch:    2 143 173;
-
   /* Surfaces — deep-field: the ink ramp, canvas at the darkest step, the
      validated dataviz dark surface (ink-50) as the primary dashboard paper. */
   --mn-color-surface-canvas:   var(--mn-ref-ink-0);
@@ -149,7 +144,10 @@
 
   /* Geometry — crisp instrument edges, tighter than Garden, not square. */
   --mn-radius-control: var(--mn-radius-sm);
+  --mn-radius-pill: var(--mn-radius-control);
   --mn-radius-surface: var(--mn-radius-md);
+  --mn-radius-chip: var(--mn-radius-sm);
+  --mn-radius-popover: var(--mn-radius-md);
   --mn-row-height:     28px;
   --mn-control-height: 28px;
 

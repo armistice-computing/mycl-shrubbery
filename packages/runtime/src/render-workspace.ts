@@ -37,6 +37,8 @@
  */
 
 import { html, svg, render, nothing, type TemplateResult } from 'lit'
+import { unsafeHTML } from 'lit/directives/unsafe-html.js'
+import { solarBrokenRuntimeIcons } from './icon-pack-data.js'
 import { ref } from 'lit/directives/ref.js'
 import {
   DEFAULT_FILE_PANE_GROUPING,
@@ -168,6 +170,7 @@ import type {
   SurfaceRatioChange,
 } from './layout/surface-host.js'
 import { LAYOUT_DASHBOARD_COMPONENT } from './layout/layout-dashboard-host.js'
+import { midText } from '@shrubbery/nucleus/mid-text'
 
 // Re-export the fragment-region marker alongside the other workspace option
 // types so shells import everything from one place.
@@ -1308,7 +1311,7 @@ export interface RenderWorkspaceOptions {
     /** @deprecated Compatibility input; only the last entry is selected. */
     readonly rightPanels?: readonly PanelId[]
     readonly isDark?: boolean
-    readonly activeSkin?: 'garden' | 'research' | 'greenhouse' | 'observatory'
+    readonly activeSkin?: 'garden' | 'risograph' | 'vesper' | 'prophecy' | 'electricity' | 'research' | 'greenhouse' | 'observatory'
     /**
      * The desktop app, whose native menu bar carries the app's actions. The
      * top bar then slims to a home icon, the graph switcher, search, Quick
@@ -1351,6 +1354,8 @@ export interface RenderWorkspaceOptions {
     /** Top-bar graph search (Cmd/Ctrl+O). The bar knows nothing about panes;
      *  the shell decides which pane the chosen document opens into. */
     readonly onGraphSearch?: () => void
+    /** The top bar's New document button. */
+    readonly onNewDocument?: () => void
     readonly onBreadcrumbOpen?: (detail: { readonly breadcrumb: WorkspaceChromeBreadcrumb }) => void
     readonly onBreadcrumbMenuOpen?: (detail: { readonly breadcrumb: WorkspaceChromeBreadcrumb, readonly x: number, readonly y: number }) => void
   }
@@ -2124,7 +2129,7 @@ function parkedReasonChip(reason: string): TemplateResult {
   const tone = PARKED_REASON_TONE[reason] ?? PARKED_REASON_TONE['orphaned']!
   const style =
     `display:inline-flex;align-items:center;gap:var(--mn-space-1);`
-    + `padding:0 var(--mn-space-2);border-radius:var(--mn-radius-pill);`
+    + `padding:0 var(--mn-space-2);border-radius:var(--mn-radius-chip);`
     + `font-size:var(--mn-text-xs);font-weight:var(--mn-font-weight-medium);`
     + `color:${tone.ink};border:1px ${tone.dashed ? 'dashed' : 'solid'} ${tone.edge};`
   return html`<span data-parked-reason-chip=${reason} style=${style} title=${PARKED_REASON_HELP[reason] ?? ''}>
@@ -2163,7 +2168,7 @@ function renderParkedDocumentRow(
 ): TemplateResult {
   const style =
     `padding:var(--mn-space-3);border:1px solid var(--mn-color-border-default);`
-    + `border-radius:var(--mn-radius-default);margin-bottom:var(--mn-space-2);`
+    + `border-radius:var(--mn-radius-surface);margin-bottom:var(--mn-space-2);`
     + (focused ? `outline:2px solid var(--mn-color-accent);outline-offset:1px;` : '')
   return html`<li
     data-parked-document
@@ -2637,6 +2642,7 @@ function renderChromeSurface(
       .activeWorkspaceId=${opts.chrome.activeWorkspaceId ?? ''}
       .workspaceBusyId=${opts.chrome.workspaceBusyId ?? ''}
       @mn-graph-search=${() => opts.chrome.onGraphSearch?.()}
+      @mn-new-document=${() => opts.chrome.onNewDocument?.()}
       @mn-breadcrumb-open=${(event: CustomEvent<{ breadcrumb: WorkspaceChromeBreadcrumb }>) =>
         opts.chrome.onBreadcrumbOpen?.(event.detail)}
       @mn-breadcrumb-menu-open=${(event: CustomEvent<{ breadcrumb: WorkspaceChromeBreadcrumb, x: number, y: number }>) =>
@@ -2750,6 +2756,20 @@ function forwardSplitReposition(
   panelLayout.onReposition?.({ role, width: Math.round(width), position: canonicalPosition, size })
 }
 
+function surfaceIcon(name: string, fallback: string): unknown {
+  const body = solarBrokenRuntimeIcons[name]
+  if (body && (globalThis as { __SHRUBBERY_ICON_SET__?: string }).__SHRUBBERY_ICON_SET__ === 'solar') {
+    return unsafeHTML(`<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`)
+  }
+  return fallback
+}
+
+function panelEdgeIcon(direction: 'left' | 'right', double = false): unknown {
+  const name = `${double ? 'double-' : ''}alt-arrow-${direction}`
+  const fallback = double ? (direction === 'left' ? '«' : '»') : direction === 'left' ? '‹' : '›'
+  return surfaceIcon(name, fallback)
+}
+
 function renderPanelEdgeControls(
   role: RegionRole,
   panelLayout: WorkspacePanelLayoutOptions | null,
@@ -2765,7 +2785,7 @@ function renderPanelEdgeControls(
         aria-expanded=${expanded ? 'true' : 'false'}
         title=${expanded ? 'Return to normal width' : 'Expand sidebar'}
         @click=${() => panelLayout.onLeftExpandedChange?.(!expanded)}
-      ><span aria-hidden="true">${expanded ? '‹' : '›'}</span></button>` : nothing}
+      ><span aria-hidden="true">${panelEdgeIcon(expanded ? 'left' : 'right')}</span></button>` : nothing}
       ${panelLayout.onLeftCollapsedChange ? html`<button
         type="button"
         data-panel-mode="collapsed"
@@ -2773,7 +2793,7 @@ function renderPanelEdgeControls(
         aria-expanded="true"
         title="Collapse sidebar"
         @click=${() => panelLayout.onLeftCollapsedChange?.(true)}
-      ><span aria-hidden="true">«</span></button>` : nothing}
+      ><span aria-hidden="true">${panelEdgeIcon('left', true)}</span></button>` : nothing}
     </div>`
   }
   if (role === 'right' && panelLayout.onRightCollapsedChange) {
@@ -2786,7 +2806,7 @@ function renderPanelEdgeControls(
       aria-expanded="true"
       title="Close panel"
       @click=${() => panelLayout.onRightCollapsedChange?.(true)}
-    ><span aria-hidden="true">»</span></button>`
+    ><span aria-hidden="true">${panelEdgeIcon('right', true)}</span></button>`
   }
   return nothing
 }
@@ -3282,8 +3302,12 @@ function shortPathSegment(name: string): string {
   return name.length > PANE_PATH_SEGMENT_MAX ? `${name.slice(0, PANE_PATH_SEGMENT_MAX - 1).trimEnd()}…` : name
 }
 
-/** Lucide `columns-2`, inline: this face imports only lit and nucleus. */
+/** `columns-2`, inline: this face imports only lit and nucleus. */
 function splitViewIcon(): unknown {
+  const body = solarBrokenRuntimeIcons['columns-2']
+  if ((globalThis as { __SHRUBBERY_ICON_SET__?: string }).__SHRUBBERY_ICON_SET__ === 'solar' && body) {
+    return unsafeHTML(`<svg class="split-icon" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`)
+  }
   return svg`<svg class="split-icon" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/></svg>`
 }
 
@@ -3435,7 +3459,7 @@ function renderSurfacePaneHeader(
       title=${surfaceEventTitle(pane.capabilities.navigateDisabledReason, 'Go back')}
       ?disabled=${!pane.canGoBack}
       @click=${() => group.onNavigate?.({ paneId: pane.id, direction: 'back' })}
-    >←</button>
+    >${surfaceIcon('arrow-left', '←')}</button>
     <button
       class="pane-command"
       data-pane-forward=${pane.id}
@@ -3443,7 +3467,7 @@ function renderSurfacePaneHeader(
       title=${surfaceEventTitle(pane.capabilities.navigateDisabledReason, 'Go forward')}
       ?disabled=${!pane.canGoForward}
       @click=${() => group.onNavigate?.({ paneId: pane.id, direction: 'forward' })}
-    >→</button>
+    >${surfaceIcon('arrow-right', '→')}</button>
     ${(() => {
       // The folder path, then the title. A click opens the document's menu,
       // as a right-click does (Eschaton, 2026-10-14).
@@ -3466,7 +3490,7 @@ function renderSurfacePaneHeader(
           const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
           group.onMenu({ paneId: pane.id, documentId, x: rect.left, y: rect.bottom + 4 })
         }}
-      >${path.map(name => html`<span class="pane-path-segment">${shortPathSegment(name)}</span><span class="pane-path-separator" aria-hidden="true">/</span>`)}<span class="pane-title-text">${pane.title}</span></button>`
+      >${path.map(name => html`<span class="pane-path-segment">${shortPathSegment(name)}</span><span class="pane-path-separator" aria-hidden="true">/</span>`)}<span class="pane-title-text">${midText(pane.title)}</span></button>`
     })()}
     ${pane.active ? html`<button
       class="split-command"
@@ -3508,7 +3532,7 @@ function renderEmptyPaneRecents(
           data-document-id=${document.documentId}
           title=${document.title}
           @click=${() => group.onOpenDocument?.({ paneId: pane.id, document })}
-        >${document.title}</button></li>`)}
+        >${midText(document.title)}</button></li>`)}
       </ul>
     </section>`
   }
@@ -3660,7 +3684,7 @@ function renderFragmentStatus(
   const containerStyle =
     `margin:var(--mn-space-4);padding:var(--mn-space-3) var(--mn-space-4);` +
     `font-family:var(--mn-font-sans);font-size:var(--mn-text-sm);color:var(--mn-color-text-secondary);` +
-    `background:${vars.wash};border-left:3px solid ${vars.edge};border-radius:var(--mn-radius-default);`
+    `background:${vars.wash};border-left:3px solid ${vars.edge};border-radius:var(--mn-radius-control);`
   const headlineStyle =
     `margin:0 0 var(--mn-space-1) 0;color:${vars.ink};font-weight:var(--mn-font-weight-medium);`
   return html`<div
@@ -4734,7 +4758,7 @@ function renderWorkspaceSurfaceFrame(
         aria-label="Expand sidebar"
         aria-expanded="false"
         @click=${() => opts.panelLayout?.onLeftCollapsedChange?.(false)}
-      ><span aria-hidden="true">»</span></button>`
+      ><span aria-hidden="true">${panelEdgeIcon('right', true)}</span></button>`
     : nothing
   const rightCollapseRail = rightCollapsed && opts.panelLayout?.onRightCollapsedChange
     ? html`<button
@@ -4744,7 +4768,7 @@ function renderWorkspaceSurfaceFrame(
         aria-label="Open right panel"
         aria-expanded="false"
         @click=${() => opts.panelLayout?.onRightCollapsedChange?.(false)}
-      ><span aria-hidden="true">«</span></button>`
+      ><span aria-hidden="true">${panelEdgeIcon('left', true)}</span></button>`
     : nothing
 
   return html`
@@ -5074,7 +5098,7 @@ export function renderWorkspaceTemplate(
         aria-label="Expand sidebar"
         aria-expanded="false"
         @click=${() => panelLayout.onLeftCollapsedChange?.(false)}
-      ><span aria-hidden="true">»</span></button>`
+      ><span aria-hidden="true">${panelEdgeIcon('right', true)}</span></button>`
     : nothing
   const rightCollapseRail = rightCollapsed && panelLayout?.onRightCollapsedChange
     ? html`<button
@@ -5084,7 +5108,7 @@ export function renderWorkspaceTemplate(
         aria-label="Open right panel"
         aria-expanded="false"
         @click=${() => panelLayout.onRightCollapsedChange?.(false)}
-      ><span aria-hidden="true">«</span></button>`
+      ><span aria-hidden="true">${panelEdgeIcon('left', true)}</span></button>`
     : nothing
 
   return html`

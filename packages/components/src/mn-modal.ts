@@ -92,7 +92,7 @@ export class MnModal extends SkinAware(LitElement) {
       max-height: calc(100vh - var(--mn-space-8, 32px));
       overflow: hidden;
       border: 1px solid var(--mn-color-border-subtle, transparent);
-      border-radius: var(--mn-radius-surface, var(--mn-radius-xl, 12px));
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-overlay, #fff);
       color: var(--mn-color-text-primary, #111827);
       box-shadow: var(--mn-shadow-xl, var(--mn-shadow-modal, 0 24px 60px rgba(15, 23, 42, 0.2)));
@@ -135,7 +135,7 @@ export class MnModal extends SkinAware(LitElement) {
       flex: 0 0 auto;
       padding: 0;
       border: 0;
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: var(--mn-color-text-tertiary, #6b7280);
       cursor: pointer;
@@ -184,7 +184,7 @@ export class MnModal extends SkinAware(LitElement) {
 
       .container:not(.size-full) .dialog {
         max-height: 100%;
-        border-radius: var(--mn-radius-xl, 12px) var(--mn-radius-xl, 12px) 0 0;
+        border-radius: var(--mn-radius-surface, 12px) var(--mn-radius-surface, 12px) 0 0;
       }
 
       .header,

@@ -176,7 +176,7 @@ export class MnInput extends SkinAware(LitElement) {
       height: 22px;
       padding: 0;
       border: 0;
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: transparent;
       color: var(--mn-color-text-tertiary, #6b7280);
       cursor: pointer;

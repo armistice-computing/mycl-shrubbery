@@ -63,7 +63,7 @@ export class MnTerminalPane extends SkinAware(LitElement) {
       min-height: 28px;
       padding: 0 var(--mn-space-3, 8px);
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: var(--mn-radius-control, 5px);
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: inherit;
       cursor: pointer;

@@ -71,7 +71,7 @@ export class MnPanelHeader extends SkinAware(LitElement) {
       box-sizing: border-box;
       flex: 0 0 auto;
       padding: 0 var(--mn-space-1, 4px);
-      border-radius: var(--mn-radius-full, 999px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-sunken, #f3f4f6);
       color: var(--mn-color-text-secondary, #4b5563);
       font-family: var(--mn-font-utility, system-ui, sans-serif);
@@ -95,7 +95,7 @@ export class MnPanelHeader extends SkinAware(LitElement) {
       height: 24px;
       padding: 0;
       border: 0;
-      border-radius: var(--mn-radius-control, var(--mn-radius-md, 6px));
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: var(--mn-color-text-tertiary, #6b7280);
       cursor: pointer;

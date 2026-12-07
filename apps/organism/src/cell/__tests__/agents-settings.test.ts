@@ -23,7 +23,18 @@ import {
   AGENT_HARNESSES,
   agentConfigHint,
   AGENT_ACCESS_CHOICES,
+  AGENT_TOOLKIT_CHOICES,
   agentConfigSnippet,
+  agentGraphOptionsFrom,
+  agentGraphsLabel,
+  KIT_ACCESS_CHOICES,
+  agentAccessLabel as accessLabelOf,
+  kitAccessHonoured,
+  kitCeilingsFrom,
+  kitCustomScopes,
+  kitScopeGroups,
+  type KitCeilings,
+  type AgentGraphOption,
   agentRecordFrom,
   agentRowState,
   agentRows,
@@ -77,13 +88,14 @@ describe.skipIf(!GARDEN)('agent access, derived from the garden checkout', () =>
     const reachable = [...tools].filter(([, scopes]) => scopes.length > 0 && scopes.every(scope => granted.has(scope)))
     expect(reachable.length).toBeGreaterThan(5)
     // Read scopes alone would also open these read tools outside garden's
-    // list: three never in it, and three Full access dropped on 11/18
-    // (garden a05f419). The node gives a scope-only key garden's ceiling
-    // (loopback_token_grants.rs effective_grant_profile_id), so none of
-    // them reaches the agent, and all are reads either way.
+    // list: three never in it, three Full access dropped on 11/18 (garden
+    // a05f419), and list_wire_predicates, moved to the developer profile on
+    // 12/04 (garden c13ac1d). The node gives a scope-only key garden's
+    // ceiling (loopback_token_grants.rs effective_grant_profile_id), so none
+    // of them reaches the agent, and all are reads either way.
     const outside = reachable.filter(([name]) => !garden.has(name)).map(([name]) => name).sort()
     expect(outside).toEqual([
-      'check_document', 'emporium_read', 'get_values', 'list_artifact_revisions', 'list_documents', 'sparql_query_named',
+      'check_document', 'emporium_read', 'get_values', 'list_artifact_revisions', 'list_documents', 'list_wire_predicates', 'sparql_query_named',
     ])
     for (const [name, scopes] of reachable) expect(scopes.every(isReadScope), name).toBe(true)
     expect(reachable.map(([name]) => name)).toContain('read_document')
@@ -156,7 +168,7 @@ describe('agent access model', () => {
   })
 
   it('keeps rows where the person last saw them, new keys first, a re-issued key in its place', () => {
-    const row = (tokenId: string) => ({ tokenId, name: tokenId, access: '', created: '', expires: '', state: 'active' as const })
+    const row = (tokenId: string) => ({ tokenId, name: tokenId, access: '', created: '', expires: '', state: 'active' as const, graphIds: [] })
     expect(orderAgentRows([row('c'), row('b'), row('a')], []).map(r => r.tokenId)).toEqual(['c', 'b', 'a'])
     // b was re-issued as b2: the page swapped b2 into b's place before reloading.
     expect(orderAgentRows([row('b2'), row('c'), row('a')], ['c', 'b2', 'a']).map(r => r.tokenId)).toEqual(['c', 'b2', 'a'])
@@ -199,7 +211,7 @@ describe('agent access model', () => {
       args: ['--mcp-stdio'],
       env: { GARDEN_MCP_TOKEN: 'tok', GARDEN_MCP_DROP_STRUCTURED: '1' },
     })
-    expect(AGENT_HARNESSES.map(h => h.label)).toEqual(['Claude Code', 'Claude Desktop', 'Codex', 'Cursor', 'Gemini CLI', 'Kimi Code', 'Other app'])
+    expect(AGENT_HARNESSES.map(h => h.label)).toEqual(['Claude Code', 'Claude Desktop', 'Codex', 'Cursor', 'Gemini CLI', 'Kimi Code', 'LM Studio', 'Other app'])
     for (const harness of ['cursor', 'gemini', 'kimi'] as const) expect(agentConfigHint(harness)).toMatch(/~\/\.(cursor|gemini|kimi-code)\//)
   })
 
@@ -252,6 +264,18 @@ describe('GardendAgentsSettingsApi', () => {
     ])
     expect(calls[1]!.body).toEqual({ label: 'Laptop', expiresInDays: 90, grantProfileId: 'garden' })
     expect(calls.every(c => c.auth === 'Bearer owner-token')).toBe(true)
+  })
+
+  it('lists the graphs a key can be limited to, waiting for the list rather than a job', async () => {
+    const calls: string[] = []
+    const fetch = (async (url: string) => {
+      calls.push(url)
+      return json([{ graph_id: 'default_x1', title: 'Default', status: 'active' }])
+    }) as unknown as typeof globalThis.fetch
+    const api = new GardendAgentsSettingsApi({ contract, graphId: 'default_x1', fetch })
+    expect(await api.listGraphs()).toEqual([{ graphId: 'default_x1', title: 'Default' }])
+    expect(calls).toEqual(['http://127.0.0.1:9/graphs?wait_ms=5000'])
+    expect(api.homeGraphId).toBe('default_x1')
   })
 
   it('names a not-owner refusal, and falls back when the app cannot say where it is', async () => {
@@ -313,6 +337,8 @@ class FakeAgentsApi implements AgentsSettingsApi {
   records: AgentRecord[] = []
   requests: CreateAgentRequest[] = []
   revoked: string[] = []
+  /** Behave like a node that predates kitAccess. */
+  ignoresKitAccess = false
   private next = 1
 
   async list(): Promise<AgentRecord[]> { return this.records }
@@ -327,6 +353,11 @@ class FakeAgentsApi implements AgentsSettingsApi {
       expiresAt: '9999999999999',
       revokedAt: null,
       active: true,
+      graphIds: request.graphIds ?? [],
+      kitAccess: this.ignoresKitAccess ? null
+        : 'kitAccess' in request ? request.kitAccess
+        : 'grantProfileId' in request && 'scopes' in request ? 'custom' : null,
+      kitScopes: !this.ignoresKitAccess && 'grantProfileId' in request && 'scopes' in request ? [...request.scopes] : null,
     }
     this.next += 1
     this.records = [...this.records, record]
@@ -355,6 +386,19 @@ class FakeAgentsApi implements AgentsSettingsApi {
   }
   launch: AgentLaunchInfo | null = null
   async launchInfo(): Promise<AgentLaunchInfo | null> { return this.launch }
+  graphs: AgentGraphOption[] = [
+    { graphId: 'default_x1', title: 'Default' },
+    { graphId: 'start', title: 'Start' },
+    { graphId: 'dragon', title: 'Dragon Lord' },
+  ]
+  homeGraphId = 'start'
+  async listGraphs(): Promise<AgentGraphOption[]> { return this.graphs }
+  // Kit ceilings as gardend's manifest gives them (no wires.delete or graphs.delete for a kit).
+  ceilings: KitCeilings | null = {
+    compact: ['mcp.tools.read', 'mcp.tools.call', 'documents.read', 'documents.history.read', 'orientation.read', 'documents.write.crdt', 'workspace.write.crdt', 'documents.delete.crdt', 'workspace.delete.crdt', 'wires.read', 'wires.write', 'memory.read', 'memory.write', 'salience.read', 'salience.write', 'search.lexical.read'],
+    minimal: ['mcp.tools.read', 'mcp.tools.call', 'documents.read', 'documents.write.crdt', 'wires.read', 'wires.write', 'memory.read', 'memory.write', 'search.lexical.read'],
+  }
+  async kitCeilings(): Promise<KitCeilings | null> { return this.ceilings }
 }
 
 async function settle(el: MnAgentsSettings): Promise<void> {
@@ -380,12 +424,323 @@ function type(input: HTMLInputElement, value: string): void {
   input.dispatchEvent(new Event('input'))
 }
 
+describe('agent keys for small models and chosen graphs', () => {
+  it('asks gardend for a kit and the chosen graphs, home first', () => {
+    expect(createAgentRequest('Gemma', 'full', [], 90, { toolkit: 'compact', graphIds: ['start'] }))
+      .toEqual({ label: 'Gemma', expiresInDays: 90, grantProfileId: 'compact', kitAccess: 'delete', graphIds: ['start'] })
+    expect(createAgentRequest('Tiny', 'custom', ['wires'], 30, { toolkit: 'minimal', graphIds: ['a', 'b'] }))
+      .toEqual({ label: 'Tiny', expiresInDays: 30, grantProfileId: 'minimal', kitAccess: 'write', graphIds: ['a', 'b'] })
+    expect(createAgentRequest('Gemma', 'full', [], 90, { toolkit: 'compact', kitAccess: 'read', graphIds: ['a'] }))
+      .toMatchObject({ grantProfileId: 'compact', kitAccess: 'read' })
+    // 'delete' is Compact's alone: a Minimal key never asks for it.
+    expect(createAgentRequest('Tiny', 'full', [], 90, { toolkit: 'minimal', kitAccess: 'delete', graphIds: ['a'] }))
+      .toMatchObject({ grantProfileId: 'minimal', kitAccess: 'write' })
+    expect(createAgentRequest('Claude', 'full', [], 90, { toolkit: 'frontier', graphIds: ['a'] }))
+      .toEqual({ label: 'Claude', expiresInDays: 90, grantProfileId: 'garden', graphIds: ['a'] })
+    expect(createAgentRequest('Claude', 'full')).toEqual({ label: 'Claude', expiresInDays: 90, grantProfileId: 'garden' })
+  })
+
+  it('reads the graph list and says where a key works', () => {
+    const options = agentGraphOptionsFrom([{ graphId: 'a', title: 'Alpha' }, { graphId: 'b' }, { title: 'no id' }, { graphId: 'a', title: 'dup' }])
+    expect(options).toEqual([{ graphId: 'a', title: 'Alpha' }, { graphId: 'b', title: 'b' }])
+    expect(agentGraphOptionsFrom({ items: [{ graphId: 'c', title: 'C' }] })).toEqual([{ graphId: 'c', title: 'C' }])
+    // gardend's GET /graphs rows (graph_catalog_projection.rs) are snake_case.
+    expect(agentGraphOptionsFrom([{ graph_id: 'default_x1', title: 'Default', status: 'active' }, { graph_id: 'old', title: 'Old', status: 'deleted' }]))
+      .toEqual([{ graphId: 'default_x1', title: 'Default' }])
+    expect(agentGraphsLabel([], options)).toBe('All graphs')
+    expect(agentGraphsLabel(['a', 'b'], options)).toBe('Alpha, b')
+    expect(agentGraphsLabel(['b', 'gone'], options)).toBe('b (1 deleted)')
+    expect(agentGraphsLabel(['gone'], options)).toBe('No longer works: its graphs were deleted')
+    expect(agentGraphsLabel(['a'], [], false)).toBe('')
+    // A graph with no identity record can't hold a limited key; a row without the field is kept.
+    expect(agentGraphOptionsFrom([{ graph_id: 'x', title: 'X', graph_incarnation: '' }, { graph_id: 'y', title: 'Y', graph_incarnation: 'inc-1' }, { graph_id: 'z', title: 'Z' }]).map(o => o.graphId))
+      .toEqual(['y', 'z'])
+    expect(agentRecordFrom({ tokenId: 't', graphIds: ['a', '', 3] })?.graphIds).toEqual(['a'])
+    expect(agentRecordFrom({ tokenId: 't' })?.graphIds).toEqual([])
+  })
+
+  it('says small-model tools are simpler, not just fewer, and what each may do', () => {
+    const compact = AGENT_TOOLKIT_CHOICES.find(choice => choice.toolkit === 'compact')!
+    expect(compact.description).toMatch(/simpler toolkit/)
+    expect(AGENT_TOOLKIT_CHOICES.map(choice => choice.label)).toEqual(['Frontier', 'Compact', 'Minimal'])
+    expect(AGENT_TOOLKIT_CHOICES.map(choice => choice.description).join(' ')).not.toMatch(/\d+ tools/)
+    expect(KIT_ACCESS_CHOICES.compact.map(c => c.access)).toEqual(['read', 'write', 'delete'])
+    expect(KIT_ACCESS_CHOICES.minimal.map(c => c.access)).toEqual(['read', 'write'])
+    // Writing replaces a page's text: no level is said to leave documents untouched except Read only.
+    for (const choice of [...KIT_ACCESS_CHOICES.compact, ...KIT_ACCESS_CHOICES.minimal]) {
+      if (choice.access !== 'read') expect(choice.description, choice.label).toMatch(/rewrites|Everything above/)
+    }
+    expect(KIT_ACCESS_CHOICES.compact[0]!.description).toMatch(/leaves out the agent's memory tools/)
+    // A key with several graphs can still switch its own starting graph: say "in your graphs".
+    expect(KIT_ACCESS_CHOICES.compact[0]!.description).toMatch(/Nothing in your graphs changes/)
+    // "No deleting" means pages; a write-level key can still replace a page's text.
+    expect(KIT_ACCESS_CHOICES.compact[1]!.label).toBe("Read and write, can't delete pages")
+    expect(KIT_ACCESS_CHOICES.compact[1]!.description).toMatch(/replace a page's text/)
+    expect(accessLabelOf({ grantProfileId: 'compact', scopes: [], kitAccess: 'read' })).toBe('Compact · Read only')
+    expect(accessLabelOf({ grantProfileId: 'minimal', scopes: [], kitAccess: null })).toBe('Minimal')
+    expect(accessLabelOf({ grantProfileId: 'compact', scopes: [], kitAccess: 'custom' })).toBe('Compact · Custom')
+  })
+
+  it('offers Custom groups narrowed to what a kit can hold, reading always on', () => {
+    const ceilings = kitCeilingsFrom({ grantProfiles: [
+      { id: 'garden', scopes: ['graphs.delete'] },
+      { id: 'compact', scopes: ['documents.read', 'documents.delete.crdt', 'memory.read', 'memory.write'] },
+      { id: 'minimal', scopes: ['documents.read'] },
+    ] })!
+    expect(ceilings.minimal).toEqual(['documents.read'])
+    expect(kitCeilingsFrom({ grantProfiles: [{ id: 'compact', scopes: [] }] })).toBeNull()
+    const groups = kitScopeGroups(ceilings.compact)
+    // The delete group keeps only what a kit can hold, and says so.
+    const del = groups.find(g => g.id === 'delete')!
+    expect(del.scopes).toEqual(['documents.delete.crdt'])
+    expect(del.description).toMatch(/Delete pages/)
+    expect(groups.some(g => g.id === 'wires')).toBe(false)
+    expect(kitCustomScopes(ceilings.compact, ['memory'])).toEqual(['documents.read', 'memory.read', 'memory.write'])
+  })
+
+  it('checks a Custom kit key came back with exactly the scopes sent', () => {
+    const custom = createAgentRequest('G', 'full', [], 90, { toolkit: 'compact', kitAccess: 'custom', kitScopes: ['documents.read', 'memory.write'], graphIds: ['a'] })
+    expect(custom).toMatchObject({ grantProfileId: 'compact', scopes: ['documents.read', 'memory.write'] })
+    expect('kitAccess' in custom).toBe(false)
+    expect(kitAccessHonoured(custom, { kitAccess: 'custom', kitScopes: ['memory.write', 'documents.read'] })).toBe(true)
+    expect(kitAccessHonoured(custom, { kitAccess: 'custom', kitScopes: ['documents.read'] })).toBe(false)
+    expect(kitAccessHonoured(custom, { kitAccess: null, kitScopes: null })).toBe(false)
+  })
+
+  it('makes a Custom Compact key with memory, reading kept on', async () => {
+    const api = new FakeAgentsApi()
+    const el = await mount(api)
+    q<HTMLButtonElement>(el, '[data-action="open-form"]')!.click()
+    await settle(el)
+    type(q<HTMLInputElement>(el, 'input[name="name"]')!, 'Gemma')
+    q<HTMLInputElement>(el, '[data-toolkit="compact"] input')!.click()
+    await settle(el)
+    q<HTMLInputElement>(el, '[data-kit-access="custom"] input')!.click()
+    await settle(el)
+    const read = q<HTMLInputElement>(el, '[data-kit-group="read-documents"] input')!
+    expect(read.checked).toBe(true)
+    expect(read.disabled).toBe(true)
+    expect(q(el, '[data-kit-group="wires"]')).not.toBeNull()
+    q<HTMLInputElement>(el, '[data-kit-group="memory"] input')!.click()
+    await settle(el)
+    q<HTMLButtonElement>(el, '[data-action="create"]')!.click()
+    await settle(el)
+    const request = api.requests[0] as unknown as { grantProfileId: string; scopes: string[] }
+    expect(request.grantProfileId).toBe('compact')
+    expect(request.scopes).toEqual(expect.arrayContaining(['documents.read', 'memory.read', 'memory.write']))
+    expect(request.scopes).not.toContain('graphs.delete')
+    expect(q(el, 'tbody tr .access')?.textContent).toBe('Compact · Custom')
+    el.remove()
+  })
+
+  it('offers no Custom for a kit key when the node does not say what a kit can hold', async () => {
+    const api = new FakeAgentsApi()
+    api.ceilings = null
+    const el = await mount(api)
+    q<HTMLButtonElement>(el, '[data-action="open-form"]')!.click()
+    await settle(el)
+    q<HTMLInputElement>(el, '[data-toolkit="minimal"] input')!.click()
+    await settle(el)
+    expect(q(el, '[data-kit-access="custom"]')).toBeNull()
+    expect(q<HTMLInputElement>(el, '[data-kit-access="write"] input')!.checked).toBe(true)
+    el.remove()
+  })
+
+  it('knows when an older node ignored the level it was asked for', () => {
+    const read = createAgentRequest('G', 'full', [], 90, { toolkit: 'compact', kitAccess: 'read', graphIds: ['a'] })
+    expect(kitAccessHonoured(read, { kitAccess: 'read', kitScopes: null })).toBe(true)
+    expect(kitAccessHonoured(read, { kitAccess: null, kitScopes: null })).toBe(false)
+    const fullest = createAgentRequest('G', 'full', [], 90, { toolkit: 'compact', graphIds: ['a'] })
+    expect(kitAccessHonoured(fullest, { kitAccess: null, kitScopes: null })).toBe(true)
+    expect(kitAccessHonoured(createAgentRequest('C', 'full'), { kitAccess: null, kitScopes: null })).toBe(true)
+  })
+
+  it('takes back a narrower kit key that an older node made at full reach', async () => {
+    const api = new FakeAgentsApi()
+    api.ignoresKitAccess = true
+    const el = await mount(api)
+    q<HTMLButtonElement>(el, '[data-action="open-form"]')!.click()
+    await settle(el)
+    type(q<HTMLInputElement>(el, 'input[name="name"]')!, 'Gemma')
+    q<HTMLInputElement>(el, '[data-toolkit="compact"] input')!.click()
+    await settle(el)
+    q<HTMLInputElement>(el, '[data-kit-access="read"] input')!.click()
+    await settle(el)
+    q<HTMLButtonElement>(el, '[data-action="create"]')!.click()
+    await settle(el)
+    expect(api.revoked).toEqual(['t1'])
+    expect(el.shadowRoot!.querySelector('[role="alert"]')?.textContent).toMatch(/did not make this key with the access you chose/)
+    expect(el.shadowRoot!.textContent).not.toContain('secret-t1')
+    el.remove()
+  })
+
+  it('writes an LM Studio entry in its mcp.json form', () => {
+    const snippet = JSON.parse(agentConfigSnippet('lmstudio', 'Gemma', 'k', DEFAULT_LAUNCH_INFO))
+    expect(snippet.mcpServers['mycl-gemma'].env.GARDEN_MCP_TOKEN).toBe('k')
+    expect(agentConfigHint('lmstudio')).toMatch(/Edit mcp\.json/)
+    expect(AGENT_HARNESSES.map(h => h.id)).toContain('lmstudio')
+  })
+
+  it('makes a Compact key: no access list, the home graph ticked, the last app kept', async () => {
+    const api = new FakeAgentsApi()
+    const el = await mount(api)
+    q<HTMLButtonElement>(el, '[data-action="open-form"]')!.click()
+    await settle(el)
+    expect(q(el, '[data-access-choices]')).not.toBeNull()
+    expect(q(el, '[data-graph-scope="all"] input')).not.toBeNull()
+    type(q<HTMLInputElement>(el, 'input[name="name"]')!, 'Gemma')
+    q<HTMLInputElement>(el, '[data-toolkit="compact"] input')!.click()
+    await settle(el)
+    expect(q(el, '[data-access-choices]')).toBeNull()
+    expect(q<HTMLInputElement>(el, '[data-kit-access="delete"] input')!.checked).toBe(true)
+    expect(q(el, '[data-kit-access="delete"]')?.textContent).toMatch(/Never folders or graphs/)
+    expect(q(el, '[data-graph-scope="all"]')).toBeNull()
+    expect(q<HTMLInputElement>(el, '[data-graph="start"] input')!.checked).toBe(true)
+    expect(q(el, '[data-graph-limits]')?.textContent).toMatch(/can't make, copy or delete a graph/)
+    q<HTMLInputElement>(el, '[data-graph="dragon"] input')!.click()
+    await settle(el)
+    q<HTMLButtonElement>(el, '[data-action="create"]')!.click()
+    await settle(el)
+    expect(api.requests[0]).toMatchObject({ grantProfileId: 'compact', kitAccess: 'delete', graphIds: ['start', 'dragon'] })
+    // Compact is also for hosted fast models (Haiku), so the app is not switched to LM Studio.
+    expect(q(el, '[data-harness="claude-code"]')?.getAttribute('aria-pressed')).toBe('true')
+    expect(q(el, 'tbody tr .access')?.textContent).toBe('Compact · Read, write and delete pages')
+    expect(q(el, 'tbody tr [data-graphs]')?.textContent).toBe('Start, Dragon Lord')
+    el.remove()
+  })
+
+  it('shows the custom checklist once, and none of it for a small model', async () => {
+    const api = new FakeAgentsApi()
+    const el = await mount(api)
+    q<HTMLButtonElement>(el, '[data-action="open-form"]')!.click()
+    await settle(el)
+    q<HTMLInputElement>(el, '[data-access="custom"] input')!.click()
+    await settle(el)
+    expect(el.shadowRoot!.querySelectorAll('[data-group="wires"]').length).toBe(1)
+    q<HTMLInputElement>(el, '[data-toolkit="compact"] input')!.click()
+    await settle(el)
+    expect(el.shadowRoot!.querySelectorAll('[data-group]').length).toBe(0)
+    el.remove()
+  })
+
+  it('gives a large model back its graph choice after trying a small one', async () => {
+    const api = new FakeAgentsApi()
+    const el = await mount(api)
+    q<HTMLButtonElement>(el, '[data-action="open-form"]')!.click()
+    await settle(el)
+    q<HTMLInputElement>(el, '[data-toolkit="compact"] input')!.click()
+    await settle(el)
+    q<HTMLInputElement>(el, '[data-toolkit="frontier"] input')!.click()
+    await settle(el)
+    expect(q<HTMLInputElement>(el, '[data-graph-scope="all"] input')!.checked).toBe(true)
+    expect(q(el, '[data-graph]')).toBeNull()
+    el.remove()
+  })
+
+  it('goes back to Claude Code for a large key made after a small one', async () => {
+    const api = new FakeAgentsApi()
+    const el = await mount(api)
+    for (const [name, size] of [['Tiny', 'minimal'], ['Claude', 'frontier']] as const) {
+      q<HTMLButtonElement>(el, '[data-action="open-form"]')!.click()
+      await settle(el)
+      type(q<HTMLInputElement>(el, 'input[name="name"]')!, name)
+      q<HTMLInputElement>(el, `[data-toolkit="${size}"] input`)!.click()
+      await settle(el)
+      q<HTMLButtonElement>(el, '[data-action="create"]')!.click()
+      await settle(el)
+      expect(q(el, `[data-harness="${size === 'minimal' ? 'lmstudio' : 'claude-code'}"]`)?.getAttribute('aria-pressed')).toBe('true')
+      q<HTMLButtonElement>(el, '[data-action="done"]')!.click()
+      await settle(el)
+    }
+    el.remove()
+  })
+
+  it('says it is reading the graphs, ticks home when they arrive, and offers a retry when they fail', async () => {
+    const api = new FakeAgentsApi()
+    let release: (graphs: AgentGraphOption[]) => void = () => {}
+    api.listGraphs = () => new Promise(resolve => { release = resolve })
+    const el = await mount(api)
+    q<HTMLButtonElement>(el, '[data-action="open-form"]')!.click()
+    await settle(el)
+    q<HTMLInputElement>(el, '[data-toolkit="compact"] input')!.click()
+    await settle(el)
+    expect(q(el, '[data-graphs-loading]')?.textContent).toContain('Reading your graphs')
+    release(api.graphs)
+    await settle(el)
+    expect(q<HTMLInputElement>(el, '[data-graph="start"] input')!.checked).toBe(true)
+    el.remove()
+
+    const failing = new FakeAgentsApi()
+    let calls = 0
+    failing.listGraphs = async () => {
+      calls += 1
+      if (calls === 1) throw new Error('down')
+      return failing.graphs
+    }
+    const el2 = await mount(failing)
+    q<HTMLButtonElement>(el2, '[data-action="open-form"]')!.click()
+    await settle(el2)
+    q<HTMLInputElement>(el2, '[data-toolkit="minimal"] input')!.click()
+    await settle(el2)
+    expect(q(el2, '[data-graphs-missing]')).not.toBeNull()
+    q<HTMLButtonElement>(el2, '[data-action="retry-graphs"]')!.click()
+    await settle(el2)
+    expect(q<HTMLInputElement>(el2, '[data-graph="start"] input')!.checked).toBe(true)
+    el2.remove()
+  })
+
+  it('will not make a small-model key with no graph', async () => {
+    const api = new FakeAgentsApi()
+    const el = await mount(api)
+    q<HTMLButtonElement>(el, '[data-action="open-form"]')!.click()
+    await settle(el)
+    type(q<HTMLInputElement>(el, 'input[name="name"]')!, 'Tiny')
+    q<HTMLInputElement>(el, '[data-toolkit="minimal"] input')!.click()
+    await settle(el)
+    q<HTMLInputElement>(el, '[data-graph="start"] input')!.click()
+    await settle(el)
+    expect(q<HTMLButtonElement>(el, '[data-action="create"]')!.disabled).toBe(true)
+    const needed = q<HTMLElement>(el, '[data-graph-needed]')!
+    expect(needed.hidden).toBe(false)
+    expect(needed.textContent).toBe('Pick at least one graph.')
+    el.remove()
+  })
+
+  it('limits a large model\'s key to chosen graphs only when asked; all graphs by default', async () => {
+    const api = new FakeAgentsApi()
+    const el = await mount(api)
+    q<HTMLButtonElement>(el, '[data-action="open-form"]')!.click()
+    await settle(el)
+    type(q<HTMLInputElement>(el, 'input[name="name"]')!, 'Claude')
+    await settle(el)
+    expect(q<HTMLInputElement>(el, '[data-graph-scope="all"] input')!.checked).toBe(true)
+    q<HTMLButtonElement>(el, '[data-action="create"]')!.click()
+    await settle(el)
+    expect(api.requests[0]).toEqual({ label: 'Claude', expiresInDays: 90, grantProfileId: 'garden' })
+    expect(q(el, 'tbody tr [data-graphs]')?.textContent).toBe('All graphs')
+    q<HTMLButtonElement>(el, '[data-action="done"]')!.click()
+    await settle(el)
+    q<HTMLButtonElement>(el, '[data-action="open-form"]')!.click()
+    await settle(el)
+    type(q<HTMLInputElement>(el, 'input[name="name"]')!, 'Codex')
+    q<HTMLInputElement>(el, '[data-graph-scope="some"] input')!.click()
+    await settle(el)
+    q<HTMLButtonElement>(el, '[data-action="create"]')!.click()
+    await settle(el)
+    expect(api.requests[1]).toMatchObject({ grantProfileId: 'garden', graphIds: ['start'] })
+    el.remove()
+  })
+})
+
 describe('mn-agents-settings', () => {
   it('says plainly what Full access allows', () => {
     const full = AGENT_ACCESS_CHOICES.find(choice => choice.kind === 'full')!
-    expect(full.description).toMatch(/every graph/)
+    // A key can be limited to graphs, so Full access no longer claims every graph.
+    expect(full.description).not.toMatch(/every graph/)
     expect(full.description).toMatch(/deleting documents and whole graphs/)
     expect(full.description).toMatch(/Song/)
+    const memory = AGENT_SCOPE_GROUPS.find(group => group.id === 'memory')!
+    expect(memory.label).toBe('Memory and Continuity (highly recommended)')
   })
 
   it('connects an agent with custom access, shows its key once, and lists it', async () => {

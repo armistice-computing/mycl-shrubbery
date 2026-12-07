@@ -9,6 +9,7 @@ import { LitElement, css, html, nothing, unsafeCSS, type PropertyValues, type Te
 import { customElement, property, query } from 'lit/decorators.js'
 import { SkinAware } from './skin-aware.js'
 import { icon, iconStyles, type IconName } from './icons.js'
+import { midText, midTextStyles } from '@shrubbery/nucleus/mid-text'
 
 export type MnNodeLinkKind = 'document' | 'artifact'
 
@@ -39,7 +40,7 @@ function normalize(value: string): string {
 
 @customElement('mn-node-link-picker')
 export class MnNodeLinkPicker extends SkinAware(LitElement) {
-  static styles = css`
+  static styles = [midTextStyles, css`
     ${unsafeCSS(iconStyles)}
 
     :host {
@@ -78,7 +79,7 @@ export class MnNodeLinkPicker extends SkinAware(LitElement) {
       flex-direction: column;
       overflow: hidden;
       border: 1px solid var(--mn-color-border-default, rgba(0, 0, 0, 0.13));
-      border-radius: var(--mn-radius-xl, 12px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-base, #fff);
       color: var(--mn-color-text-primary, #18181b);
       box-shadow: var(--mn-shadow-modal, 0 12px 40px rgba(0, 0, 0, 0.25));
@@ -148,7 +149,7 @@ export class MnNodeLinkPicker extends SkinAware(LitElement) {
       min-height: 36px;
       padding: var(--mn-space-2, 8px) var(--mn-space-2-5, 10px);
       border: 0;
-      border-radius: var(--mn-radius-lg, 8px);
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: inherit;
       cursor: pointer;
@@ -199,7 +200,7 @@ export class MnNodeLinkPicker extends SkinAware(LitElement) {
       font-size: var(--mn-text-sm, 13px);
       text-align: center;
     }
-  `
+  `]
 
   @property({ type: Boolean, reflect: true }) open = false
   @property({ type: String }) query = ''
@@ -310,7 +311,7 @@ export class MnNodeLinkPicker extends SkinAware(LitElement) {
         @click=${() => this.pick(candidate)}
       >
         <span class="row-icon" aria-hidden="true">${icon(this.iconName(candidate), { size: 16 })}</span>
-        <span class="title">${candidate.title}</span>
+        <span class="title">${midText(candidate.title)}</span>
         <span class="badge">${candidate.kind}</span>
       </button>
     `

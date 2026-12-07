@@ -35,7 +35,7 @@ export class MnIconButton extends SkinAware(LitElement) {
       flex: 0 0 auto;
       padding: 0;
       border: 1px solid transparent;
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: transparent;
       color: var(--mn-color-text-secondary, #4b5563);
       cursor: pointer;
@@ -124,7 +124,7 @@ export class MnIconButton extends SkinAware(LitElement) {
       gap: 6px;
       max-width: 240px;
       padding: 4px 8px;
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-popover, 12px);
       background: var(--mn-color-text-primary, #111827);
       color: var(--mn-color-text-inverse, #fff);
       box-shadow: var(--mn-shadow-raised, 0 4px 12px rgba(15, 23, 42, 0.18));
@@ -142,7 +142,7 @@ export class MnIconButton extends SkinAware(LitElement) {
 
     .tooltip-shortcut {
       padding: 1px 4px;
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-base, #fff);
       color: var(--mn-color-text-secondary, #4b5563);
       font-family: var(--mn-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);

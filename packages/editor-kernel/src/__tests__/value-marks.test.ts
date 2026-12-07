@@ -37,8 +37,8 @@ describe('ValueMarks', () => {
     expect(rated.closest('[data-block-id]')?.getAttribute('data-block-id')).toBe('rated')
     expect(rated.getAttribute('contenteditable')).toBe('false')
     expect(rated.querySelector('.value-marks-signal [data-glyph="signal-high"]')).not.toBeNull()
-    // Very important: the flag twice. Her valence, once.
-    expect(rated.querySelectorAll('.value-marks-flag [data-glyph="flag"]')).toHaveLength(2)
+    // Very important uses one mark; her valence is separate.
+    expect(rated.querySelectorAll('.value-marks-flag [data-glyph="flag"]')).toHaveLength(1)
     expect(rated.querySelector('.value-marks-valence [data-glyph="sunrise"]')).not.toBeNull()
 
     // Unvalued blocks still get a row, so they can be valued.

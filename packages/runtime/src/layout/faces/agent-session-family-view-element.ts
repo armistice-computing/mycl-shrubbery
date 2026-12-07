@@ -1,6 +1,7 @@
 /** Read-only, deliberately non-operational Agent Session family display. */
 import { css, html, LitElement, nothing, type TemplateResult } from 'lit'
 import { customElement, property } from 'lit/decorators.js'
+import { scrollbarStyles } from '../../scrollbar-styles.js'
 
 export interface AgentSessionFamilyBudgetView {
   readonly admissionStatus: 'admitted'
@@ -98,6 +99,7 @@ export function shortAgentSessionId(value: string): string {
 @customElement('sh-agent-session-family-view')
 export class ShAgentSessionFamilyView extends LitElement {
   static styles = css`
+    ${scrollbarStyles}
     :host {
       display: flex;
       width: 100%;
@@ -118,7 +120,7 @@ export class ShAgentSessionFamilyView extends LitElement {
       overflow: hidden;
       background: var(--mn-color-surface-raised);
       border: 1px solid var(--mn-color-border-subtle);
-      border-radius: var(--mn-radius-surface, 8px);
+      border-radius: var(--mn-radius-surface, 12px);
       box-shadow: var(--mn-shadow-card);
     }
     header {
@@ -140,7 +142,7 @@ export class ShAgentSessionFamilyView extends LitElement {
       align-items: center;
       width: fit-content;
       padding: 1px var(--mn-space-2, 8px);
-      border-radius: var(--mn-radius-full, 999px);
+      border-radius: var(--mn-radius-chip, 4px);
       color: var(--mn-color-text-secondary);
       background: var(--mn-color-surface-sunken);
       font-size: var(--mn-text-xs, 12px);

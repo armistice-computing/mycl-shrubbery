@@ -21,6 +21,7 @@ import { LitElement, css, html, nothing, unsafeCSS, type PropertyValues } from '
 import { customElement, property, state } from 'lit/decorators.js'
 import { SkinAware } from './skin-aware.js'
 import { icon, iconStyles } from './icons.js'
+import { midText, midTextStyles } from '@shrubbery/nucleus/mid-text'
 
 export type MnAccessRole = 'viewer' | 'editor' | 'owner'
 export type MnAccessCurrentRole = MnAccessRole | 'unknown'
@@ -77,7 +78,7 @@ function initials(grant: MnAccessGrant): string {
 
 @customElement('mn-access-manager')
 export class MnAccessManager extends SkinAware(LitElement) {
-  static styles = css`
+  static styles = [midTextStyles, css`
     ${unsafeCSS(iconStyles)}
 
     :host {
@@ -124,7 +125,7 @@ export class MnAccessManager extends SkinAware(LitElement) {
       box-sizing: border-box;
       padding: var(--mn-space-4, 12px);
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: var(--mn-radius-surface, 8px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-base, #fff);
       color: var(--mn-color-text-primary, #111827);
       box-shadow: var(--mn-shadow-lg, 0 12px 28px rgb(0 0 0 / 0.16));
@@ -164,7 +165,7 @@ export class MnAccessManager extends SkinAware(LitElement) {
       justify-content: center;
       padding: 0;
       border: 0;
-      border-radius: var(--mn-radius-control, 4px);
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: var(--mn-color-text-muted, #6b7280);
       cursor: pointer;
@@ -216,7 +217,7 @@ export class MnAccessManager extends SkinAware(LitElement) {
     .capability-note,
     .validation {
       padding: var(--mn-space-2, 6px) var(--mn-space-3, 8px);
-      border-radius: var(--mn-radius-control, 5px);
+      border-radius: var(--mn-radius-control, 6px);
       font-size: var(--mn-text-xs, 12px);
       line-height: 1.4;
     }
@@ -250,7 +251,7 @@ export class MnAccessManager extends SkinAware(LitElement) {
       min-height: 28px;
       padding: 0 var(--mn-space-3, 8px);
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: var(--mn-radius-control, 5px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-base, #fff);
       color: var(--mn-color-text-primary, #111827);
       cursor: pointer;
@@ -262,7 +263,7 @@ export class MnAccessManager extends SkinAware(LitElement) {
       margin: 0 0 var(--mn-space-3, 8px);
       padding: 0;
       border: 1px solid var(--mn-color-border-subtle, #e5e7eb);
-      border-radius: var(--mn-radius-surface, 7px);
+      border-radius: var(--mn-radius-surface, 12px);
       list-style: none;
     }
 
@@ -320,7 +321,7 @@ export class MnAccessManager extends SkinAware(LitElement) {
     .role-select {
       min-height: 26px;
       box-sizing: border-box;
-      border-radius: 999px;
+      border-radius: var(--mn-radius-control, 6px);
       font-size: var(--mn-text-2xs, 10px);
       font-weight: 700;
       text-transform: capitalize;
@@ -375,7 +376,7 @@ export class MnAccessManager extends SkinAware(LitElement) {
       box-sizing: border-box;
       padding: 0 var(--mn-space-3, 8px);
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: var(--mn-radius-control, 5px);
+      border-radius: var(--mn-radius-control, 6px);
       outline: none;
       background: var(--mn-color-surface-base, #fff);
       color: var(--mn-color-text-primary, #111827);
@@ -403,7 +404,7 @@ export class MnAccessManager extends SkinAware(LitElement) {
       grid-column: 1 / -1;
       min-height: 32px;
       border: 1px solid var(--mn-color-border-accent, #356b50);
-      border-radius: var(--mn-radius-control, 5px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-action-primary, #356b50);
       color: var(--mn-color-text-on-accent, #fff);
       cursor: pointer;
@@ -450,7 +451,7 @@ export class MnAccessManager extends SkinAware(LitElement) {
         grid-template-columns: 1fr;
       }
     }
-  `
+  `]
 
   @property({ attribute: false }) model: MnAccessManagerModel | null = null
   /** Wave-1 leaf mode (this file's own header) — default false; unset by every existing (chrome) consumer. */
@@ -687,7 +688,7 @@ export class MnAccessManager extends SkinAware(LitElement) {
       <div class="header">
         <div class="heading">
           <div class="title">Graph access</div>
-          <div class="graph-title">${model.graphTitle || model.graphId}</div>
+          <div class="graph-title">${midText(model.graphTitle || model.graphId)}</div>
         </div>
         ${closeButton ? html`<button class="close" type="button" aria-label="Close graph access" @click=${this.closePanel}>
           ${icon('x', { size: 15 })}

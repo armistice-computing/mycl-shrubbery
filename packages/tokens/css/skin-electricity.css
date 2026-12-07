@@ -1,0 +1,286 @@
+/* SKIN: Electricity — charged cyan, teal, green and refracted glass. */
+
+:root {
+  --electric-canvas: #e2f3f0;
+  --electric-paper: #f3fbf8;
+  --electric-editor: #f9fffc;
+  --electric-panel: rgb(225 246 243 / 0.78);
+  --electric-chrome: #e5f5f2;
+  --electric-raised: rgb(255 255 255 / 0.82);
+  --electric-elevated: rgb(255 255 255 / 0.90);
+  --electric-subtle: #e7f5f1;
+  --electric-warm: #eaf7ee;
+  --electric-sunken: #d8eae6;
+  --electric-code: #e1f0ed;
+  --electric-ink: #10343a;
+  --electric-ink-secondary: #3f6267;
+  --electric-ink-tertiary: #45666b;
+  --electric-title: #08262c;
+  --electric-inverse: #f3fffc;
+  --electric-accent: #007f78;
+  --electric-accent-hover: #00635f;
+  --electric-accent-active: #004b49;
+  --electric-accent-text: #006f6a;
+  --electric-accent-strong: #00534f;
+  --electric-on-accent: #f3fffc;
+  --electric-accent-ch: 0 127 120;
+  --electric-link: #0074a8;
+  --electric-link-hover: #00577f;
+  --electric-border-subtle: #b8d9d4;
+  --electric-border: #88bdb5;
+  --electric-border-strong: #4a8c84;
+  --electric-top-bar: linear-gradient(102deg, #006b78 0%, #00746f 58%, #007864 100%);
+  --electric-top-bar-text: #f3fffc;
+  --electric-bottom-bar: #dceeea;
+  --electric-shadow: #103b3e;
+  --electric-backdrop: rgb(4 29 34 / 0.34);
+  --electric-glass-filter: blur(14px) saturate(140%);
+  --electric-font-sans: 'Inter Variable', 'Inter', 'Public Sans Variable', 'Public Sans', -apple-system, sans-serif;
+}
+
+[data-skin="electricity"] {
+  color-scheme: light;
+
+  --mn-font-chrome: var(--electric-font-sans);
+  --mn-font-display: var(--electric-font-sans);
+  --mn-font-utility: var(--electric-font-sans);
+  --mn-font-sans: var(--electric-font-sans);
+  --mn-font-ui: var(--electric-font-chrome);
+  /* Editor headings share the body's Piazzolla (Eschaton, 12/02): the page reads as one voice. */
+  --mn-font-editor-heading: var(--mn-font-prose);
+  --mn-tracking-label: 0.045em;
+
+  --mn-color-paper: var(--electric-paper);
+  --mn-color-surface-canvas: var(--electric-canvas);
+  --mn-color-surface-base: var(--electric-paper);
+  --mn-color-surface-editor: var(--electric-editor);
+  --mn-color-surface-panel: var(--electric-panel);
+  --mn-color-surface-chrome: var(--electric-chrome);
+  --mn-color-surface-raised: var(--electric-raised);
+  --mn-color-surface-elevated: var(--electric-elevated);
+  --mn-color-surface-overlay: var(--electric-elevated);
+  --mn-color-surface-subtle: var(--electric-subtle);
+  --mn-color-surface-warm: var(--electric-warm);
+  --mn-color-surface-wire-card: rgb(249 255 252 / 0.96);
+  --mn-color-surface-wire-pin: rgb(255 255 255 / 0.94);
+  --mn-color-surface-sunken: var(--electric-sunken);
+  --mn-color-surface-code: var(--electric-code);
+  --mn-color-surface-hover: rgb(var(--electric-accent-ch) / 0.075);
+  --mn-color-surface-active: rgb(var(--electric-accent-ch) / 0.14);
+  --mn-color-surface-accent: rgb(var(--electric-accent-ch) / 0.13);
+  --mn-color-surface-accent-subtle: rgb(var(--electric-accent-ch) / 0.07);
+  --mn-color-surface-accent-strong: rgb(var(--electric-accent-ch) / 0.20);
+  --mn-color-backdrop: var(--electric-backdrop);
+  --mn-search-backdrop: var(--mn-color-surface-overlay);
+  --mn-atmosphere:
+    /* Four soft corner glows (Eschaton, 12/02: two top glows sat awkwardly). */
+    radial-gradient(circle at 0% 0%, rgb(62 221 211 / 0.15), rgb(62 221 211 / 0.06) 28%, transparent 58%),
+    radial-gradient(circle at 100% 0%, rgb(139 227 109 / 0.12), rgb(139 227 109 / 0.05) 28%, transparent 58%),
+    radial-gradient(circle at 0% 100%, rgb(139 227 109 / 0.10), rgb(139 227 109 / 0.04) 28%, transparent 58%),
+    radial-gradient(circle at 100% 100%, rgb(62 221 211 / 0.12), rgb(62 221 211 / 0.05) 28%, transparent 58%);
+  --mn-window-backdrop-filter: var(--electric-glass-filter);
+
+  --mn-color-text-primary: var(--electric-ink);
+  --mn-color-text-secondary: var(--electric-ink-secondary);
+  --mn-color-text-tertiary: var(--electric-ink-tertiary);
+  --mn-color-text-muted: var(--electric-ink-tertiary);
+  --mn-color-text-inverse: var(--electric-inverse);
+  --mn-color-text-title: var(--electric-title);
+  --mn-color-text-quiet: var(--electric-ink-tertiary);
+  --mn-color-text-link: var(--electric-link);
+  --mn-color-text-link-hover: var(--electric-link-hover);
+  --mn-color-text-accent: var(--electric-accent-text);
+  --mn-color-text-accent-strong: var(--electric-accent-strong);
+  --mn-color-text-on-accent: var(--electric-on-accent);
+  --mn-color-on-accent: var(--electric-on-accent);
+  --mn-color-text-danger: #a42646;
+  --mn-color-text-warning: #755b07;
+  --mn-color-text-success: #286b4d;
+
+  --mn-color-border-subtle: var(--electric-border-subtle);
+  --mn-color-border-default: var(--electric-border);
+  --mn-color-border-strong: var(--electric-border-strong);
+  --mn-color-border: var(--electric-border);
+  --mn-color-border-accent: var(--electric-accent);
+  --mn-color-border-focus: var(--electric-accent);
+  --mn-color-rule: rgb(var(--electric-accent-ch) / 0.20);
+  --mn-color-rule-strong: rgb(var(--electric-accent-ch) / 0.40);
+
+  --mn-color-accent: var(--electric-accent);
+  --mn-color-accent-hover: var(--electric-accent-hover);
+  --mn-color-accent-active: var(--electric-accent-active);
+  --mn-color-accent-strong: var(--electric-accent-strong);
+  --mn-color-accent-ch: var(--electric-accent-ch);
+  --mn-color-interactive-hover: rgb(var(--electric-accent-ch) / 0.08);
+  --mn-color-interactive-active: rgb(var(--electric-accent-ch) / 0.15);
+  --mn-color-interactive-selected: rgb(var(--electric-accent-ch) / 0.13);
+  --mn-color-selection-bg: rgb(var(--electric-accent-ch) / 0.24);
+  --mn-color-selection-text: var(--electric-ink);
+  --mn-focus-ring-color: var(--electric-accent);
+  --mn-color-focus: var(--electric-accent);
+  --mn-focus-ring: 0 0 0 1px var(--electric-accent), 0 0 0 4px rgb(var(--electric-accent-ch) / 0.18);
+
+  --mn-color-success: #286b4d;
+  --mn-color-success-strong: #1b4c35;
+  --mn-color-success-surface: #dceee3;
+  --mn-color-success-border: #83b398;
+  --mn-color-warning: #755b07;
+  --mn-color-warning-strong: #533e03;
+  --mn-color-warning-surface: #f3e8b9;
+  --mn-color-warning-border: #b99b4a;
+  --mn-color-warning-text: #755b07;
+  --mn-color-danger: #a42646;
+  --mn-color-danger-strong: #781731;
+  --mn-color-danger-surface: #f3dce3;
+  --mn-color-danger-border: #cb8b9d;
+  --mn-color-action-danger: #a42646;
+  --mn-color-on-danger: #fff7fa;
+  --mn-color-info: #00577f;
+  --mn-color-info-strong: #00577f;
+  --mn-color-info-surface: #dcecf4;
+  --mn-color-info-border: #7fb2cb;
+  --mn-color-action-warning: #755b07;
+  --mn-color-on-warning: #fff9e9;
+
+  --mn-color-wire-50: #e6f8f3;
+  --mn-color-wire-100: #c9f0e6;
+  --mn-color-wire-200: #a0e2d4;
+  --mn-color-wire-300: #72cec0;
+  --mn-color-wire-400: #43b3aa;
+  --mn-color-wire-500: #17958f;
+  --mn-color-wire-600: #087975;
+  --mn-color-wire-700: #075e5e;
+  --mn-color-wire-800: #08484a;
+
+  --mn-top-bar-bg: var(--electric-top-bar);
+  --mn-top-bar-border: rgb(62 221 211 / 0.48);
+  --mn-top-bar-text: var(--electric-top-bar-text);
+  --mn-top-bar-text-muted: var(--electric-top-bar-text);
+  --mn-bottom-bar-bg: var(--electric-bottom-bar);
+  --mn-bottom-bar-border: var(--electric-border);
+  --mn-bottom-bar-text: var(--electric-ink-secondary);
+  --mn-bottom-bar-text-muted: var(--electric-ink-secondary);
+
+  --mn-radius-control: 8px;
+  --mn-radius-surface: 14px;
+  --mn-radius-popover: 12px;
+  --mn-radius-chip: 5px;
+  --mn-radius-pill: 10px;
+  --mn-row-height: 30px;
+  --mn-control-height: 30px;
+  --mn-label-display: inline;
+  --mn-texture-display: none;
+  --mn-rule-hair: 1px solid var(--electric-border-subtle);
+  --mn-rule-line: 1px solid var(--electric-border);
+  --mn-rule-frame: 1px solid var(--electric-border-strong);
+  --mn-chrome-rule: var(--mn-rule-line);
+
+  --mn-shadow-xs: 0 1px 2px rgb(16 59 62 / 0.06), inset 0 1px 0 rgb(255 255 255 / 0.50);
+  --mn-shadow-sm: 0 3px 10px rgb(16 59 62 / 0.09), inset 0 1px 0 rgb(255 255 255 / 0.60);
+  --mn-shadow-md: 0 10px 26px rgb(16 59 62 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.62);
+  --mn-shadow-lg: 0 20px 46px rgb(16 59 62 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.66);
+  --mn-shadow-xl: 0 30px 70px rgb(16 59 62 / 0.20), inset 0 1px 0 rgb(255 255 255 / 0.70);
+  --mn-shadow-chrome: inset 0 1px 0 rgb(255 255 255 / 0.46), 0 2px 8px rgb(16 59 62 / 0.08);
+  --mn-shadow-card: var(--mn-shadow-xs);
+  --mn-shadow-raised: var(--mn-shadow-md);
+  --mn-shadow-popover: var(--mn-shadow-lg);
+  --mn-shadow-modal: var(--mn-shadow-xl);
+  --mn-shadow-primary: 0 8px 24px rgb(var(--electric-accent-ch) / 0.18);
+  --mn-shadow-composer: var(--mn-shadow-sm);
+  --mn-shadow-composer-focus: var(--mn-focus-ring), var(--mn-shadow-md);
+  --mn-control-background: linear-gradient(180deg, rgb(255 255 255 / 0.88), rgb(218 243 238 / 0.74));
+  --mn-control-background-hover: linear-gradient(180deg, #ffffff, rgb(199 241 233 / 0.90));
+  --mn-control-background-active: linear-gradient(180deg, rgb(175 229 219 / 0.84), rgb(229 250 245 / 0.88));
+  --mn-control-border: 1px solid var(--electric-border-strong);
+  --mn-control-shadow: var(--mn-shadow-sm);
+  --mn-control-shadow-active: inset 0 1px 3px rgb(16 59 62 / 0.18);
+
+  font-family: var(--electric-font-sans);
+}
+
+[data-theme="dark"][data-skin="electricity"] {
+  color-scheme: dark;
+
+  --electric-canvas: #041118;
+  --electric-paper: #071c24;
+  --electric-editor: #0a2630;
+  --electric-panel: rgb(7 28 36 / 0.82);
+  --electric-chrome: #09212a;
+  --electric-raised: #0e2b36;
+  --electric-elevated: #12333f;
+  --electric-subtle: #0b242e;
+  --electric-warm: #0d2b2c;
+  --electric-sunken: #030c12;
+  --electric-code: #05151d;
+  --electric-ink: #ddf6f2;
+  --electric-ink-secondary: #b1d4d4;
+  --electric-ink-tertiary: #8ab9bd;
+  --electric-title: #f3fffc;
+  --electric-inverse: #071c24;
+  --electric-accent: #35dec1;
+  --electric-accent-hover: #6aedcf;
+  --electric-accent-active: #a0f4df;
+  --electric-accent-text: #55e8cc;
+  --electric-accent-strong: #a0f4df;
+  --electric-on-accent: #03211c;
+  --electric-accent-ch: 53 222 193;
+  --electric-link: #73e6ff;
+  --electric-link-hover: #b5f2ff;
+  --electric-border-subtle: #14404a;
+  --electric-border: #1e5963;
+  --electric-border-strong: #38a99b;
+  --electric-top-bar: #061920;
+  --electric-top-bar-text: #ddf6f2;
+  --electric-bottom-bar: #05151d;
+  --electric-shadow: #000000;
+  --electric-backdrop: rgb(0 8 14 / 0.68);
+  /* Dark Electricity's overlay is opaque: veil it like the other skins. */
+  --mn-search-backdrop: color-mix(in srgb, var(--mn-color-surface-overlay) 82%, transparent);
+
+  --mn-color-surface-wire-card: #102e37;
+  --mn-color-surface-wire-pin: #12333f;
+  --mn-atmosphere:
+    radial-gradient(circle at 0% 0%, rgb(53 222 193 / 0.13), rgb(53 222 193 / 0.05) 28%, transparent 58%),
+    radial-gradient(circle at 100% 0%, rgb(115 230 255 / 0.10), rgb(115 230 255 / 0.04) 28%, transparent 58%),
+    radial-gradient(circle at 0% 100%, rgb(115 230 255 / 0.08), rgb(115 230 255 / 0.03) 28%, transparent 58%),
+    radial-gradient(circle at 100% 100%, rgb(53 222 193 / 0.10), rgb(53 222 193 / 0.04) 28%, transparent 58%);
+  --mn-color-text-danger: #f18ba3;
+  --mn-color-text-warning: #f0c96b;
+  --mn-color-text-success: #8ed3aa;
+  --mn-color-success: #8ed3aa;
+  --mn-color-success-strong: #b6e6c7;
+  --mn-color-success-surface: #123024;
+  --mn-color-success-border: #427458;
+  --mn-color-warning: #f0c96b;
+  --mn-color-warning-strong: #f5dea0;
+  --mn-color-warning-surface: #2b2612;
+  --mn-color-warning-border: #776633;
+  --mn-color-warning-text: #f0c96b;
+  --mn-color-danger: #f18ba3;
+  --mn-color-danger-strong: #f5b3c2;
+  --mn-color-danger-surface: #351824;
+  --mn-color-danger-border: #864558;
+  --mn-color-action-danger: #a42646;
+  --mn-color-on-danger: #fff7fa;
+  --mn-color-info: #8ed3ff;
+  --mn-color-info-strong: #b9e7ff;
+  --mn-color-info-surface: #112b3c;
+  --mn-color-info-border: #38617e;
+  --mn-color-action-warning: #35dec1;
+  --mn-color-on-warning: #03211c;
+
+  --mn-color-wire-50: #08282b;
+  --mn-color-wire-100: #0b3b3d;
+  --mn-color-wire-200: #105659;
+  --mn-color-wire-300: #19777a;
+  --mn-color-wire-400: #279b9b;
+  --mn-color-wire-500: #42bcb2;
+  --mn-color-wire-600: #69d8c6;
+  --mn-color-wire-700: #94e8d7;
+  --mn-color-wire-800: #c2f4e7;
+
+  --mn-shadow-primary: 0 0 24px rgb(var(--electric-accent-ch) / 0.16);
+  --mn-control-background: linear-gradient(180deg, rgb(37 91 96 / 0.58), rgb(10 42 52 / 0.82));
+  --mn-control-background-hover: linear-gradient(180deg, rgb(59 137 138 / 0.62), rgb(15 61 70 / 0.86));
+  --mn-control-background-active: linear-gradient(180deg, rgb(7 36 45 / 0.86), rgb(38 108 112 / 0.68));
+}

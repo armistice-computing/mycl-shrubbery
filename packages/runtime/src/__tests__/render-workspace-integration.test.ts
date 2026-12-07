@@ -98,7 +98,7 @@ describe('INTEGRATION — real seed .nt → config → plan → renderWorkspace 
     const ntBody = readFileSync(SEED_NT_PATH, 'utf8')
     const triples = parseNT(ntBody)
     // The committed seed header records 218 triples; assert we recovered them.
-    expect(triples.length).toBe(226)
+    expect(triples.length).toBe(250)
   })
 
   it('parseTriplesToConfig recovers the GardenDefault workspace shape', () => {

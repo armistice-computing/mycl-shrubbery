@@ -70,7 +70,7 @@ export class MnBadge extends SkinAware(LitElement) {
       height: 20px;
       padding: 0 var(--mn-space-1-5, 6px);
       border: 1px solid transparent;
-      border-radius: var(--mn-radius-default, var(--mn-radius-sm, 4px));
+      border-radius: var(--mn-radius-chip, 4px);
       font-family: var(--mn-type-label-family, var(--mn-font-chrome, system-ui, sans-serif));
       font-size: var(--mn-type-label-size, var(--mn-text-xs, 11px));
       font-weight: var(--mn-type-label-weight, var(--mn-font-weight-medium, 550));
@@ -82,7 +82,7 @@ export class MnBadge extends SkinAware(LitElement) {
       text-transform: var(--mn-badge-text-transform, uppercase);
     }
     :host([pill]) .badge {
-      border-radius: var(--mn-radius-full, 9999px);
+      border-radius: var(--mn-radius-chip, 4px);
     }
     .size-sm {
       height: 16px;

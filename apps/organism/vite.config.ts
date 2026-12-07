@@ -71,6 +71,9 @@ function pdfJsWasmAssets(): Plugin {
 
 export default defineConfig({
   root: '.',
+  define: {
+    'globalThis.__SHRUBBERY_ICON_SET__': JSON.stringify(process.env.VITE_ICON_SET ?? 'solar'),
+  },
   plugins: [
     pdfJsWasmAssets(),
     dynamicCellProxy({

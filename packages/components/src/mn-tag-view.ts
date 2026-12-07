@@ -12,6 +12,7 @@ import { customElement, property } from 'lit/decorators.js'
 import { repeat } from 'lit/directives/repeat.js'
 import { SkinAware } from './skin-aware.js'
 import { icon, iconStyles } from './icons.js'
+import { midText, midTextStyles } from '@shrubbery/nucleus/mid-text'
 import './mn-empty-state.js'
 import './mn-loading.js'
 
@@ -68,7 +69,7 @@ function groupBlocks(blocks: readonly MnTagViewBlock[]): BlockGroup[] {
 
 @customElement('mn-tag-view')
 export class MnTagView extends SkinAware(LitElement) {
-  static styles = css`
+  static styles = [midTextStyles, css`
     ${unsafeCSS(iconStyles)}
 
     :host {
@@ -147,7 +148,7 @@ export class MnTagView extends SkinAware(LitElement) {
       align-items: center;
       min-height: 20px;
       padding: 0 7px;
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-sunken, #f3f4f6);
       color: var(--mn-color-text-secondary, #4b5563);
       font-size: var(--mn-text-2xs, 10px);
@@ -198,7 +199,7 @@ export class MnTagView extends SkinAware(LitElement) {
 
     .group {
       border: 1px solid var(--mn-color-border-subtle, #e5e7eb);
-      border-radius: var(--mn-radius-lg, 8px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-panel-bg, #fff);
       overflow: hidden;
     }
@@ -284,7 +285,7 @@ export class MnTagView extends SkinAware(LitElement) {
       color: var(--mn-color-text-tertiary, #6b7280);
     }
 
-  `
+  `]
 
   @property({ type: String }) tag = ''
   @property({ type: String }) status: MnTagViewStatus = 'idle'
@@ -345,7 +346,7 @@ export class MnTagView extends SkinAware(LitElement) {
             <section class="group" data-document-id=${group.id}>
               <header class="group-header">
                 ${icon('file-text', { size: 14 })}
-                <span class="group-title">${group.title}</span>
+                <span class="group-title">${midText(group.title)}</span>
                 <span class="group-count">${group.blocks.length}</span>
               </header>
               ${repeat(

@@ -77,7 +77,7 @@ const MATH_CSS = `
     max-width: min(480px, 90vw);
     padding: 5px 10px;
     border: 1px solid var(--mn-color-border-default, rgba(15, 23, 42, 0.14));
-    border-radius: var(--mn-radius-md, 6px);
+    border-radius: var(--mn-radius-control, 6px);
     background: var(--mn-color-surface-raised, #fff);
     box-shadow: var(--mn-shadow-popover, 0 12px 32px rgba(15, 23, 42, 0.18));
     white-space: nowrap;
@@ -102,7 +102,7 @@ const MATH_CSS = `
   .math-node.ProseMirror-selectednode {
     outline: 2px solid var(--mn-color-border-accent, #3d7f5f);
     outline-offset: 2px;
-    border-radius: 2px;
+    border-radius: var(--mn-radius-chip, 4px);
   }
 `
 

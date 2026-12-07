@@ -60,6 +60,7 @@ import './mn-access-manager.js'
 import type { MnWorkspaceSelectorStatus, MnWorkspaceSummary } from './mn-workspace-selector.js'
 import type { MnQuickClipStatus } from './mn-quick-clip.js'
 import type { MnAccessManagerModel } from './mn-access-manager.js'
+import { midText, midTextStyles } from '@shrubbery/nucleus/mid-text'
 
 /**
  * An app id (the gen-2 dim-app dimension). OPEN — any string a workspace
@@ -110,7 +111,7 @@ const TITLE_BAR_CONTROL_SELECTOR = [
 
 @customElement('mn-top-bar')
 export class MnTopBar extends SkinAware(LitElement) {
-  static styles = css`
+  static styles = [midTextStyles, css`
     /* Shadow DOM does NOT inherit garden's global icon stylesheet, so the inline
        <svg> icons need this rule locally to follow text color (stroke:
        currentColor) instead of rendering black/invisible. */
@@ -154,7 +155,7 @@ export class MnTopBar extends SkinAware(LitElement) {
       gap: var(--mn-space-2, 6px);
       flex-shrink: 0;
       cursor: pointer;
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       padding: 2px 6px 2px 0;
       transition: background var(--mn-transition-fast, 120ms ease);
     }
@@ -205,7 +206,7 @@ export class MnTopBar extends SkinAware(LitElement) {
       background: var(--mn-color-surface-sunken, #f3f4f6);
       border: 1px solid var(--mn-color-border-subtle, #e5e7eb);
       /* Skin radius role: Garden rounded (8px surface). */
-      border-radius: var(--mn-radius-surface, 6px);
+      border-radius: var(--mn-radius-surface, 12px);
       padding: 2px;
       flex-shrink: 0;
       box-shadow: inset 0 1px 1px rgba(20, 35, 26, 0.035);
@@ -216,7 +217,7 @@ export class MnTopBar extends SkinAware(LitElement) {
       gap: 5px;
       padding: 3px 10px;
       /* Control radius role: Garden rounded. */
-      border-radius: var(--mn-radius-control, 4px);
+      border-radius: var(--mn-radius-control, 6px);
       border: none;
       background: transparent;
       color: var(--mn-color-text-muted, #6b7280);
@@ -251,8 +252,10 @@ export class MnTopBar extends SkinAware(LitElement) {
       cursor: default;
     }
 
-    /* In the desktop bar the graph switcher sits right beside Home: the
-       bar's 16px gap read as a spacer between them (Eschaton, 2026-11-18). */
+    /* In the desktop bar Home, New document and the graph switcher sit
+       together, 4px apart: the bar's 16px gap read as a spacer between them
+       (Eschaton, 2026-11-18 and 12/04). */
+    :host([native-menus]) .new-document-btn,
     :host([native-menus]) .breadcrumbs {
       margin-left: calc(var(--mn-space-1, 4px) - var(--mn-space-5, 16px));
     }
@@ -282,7 +285,7 @@ export class MnTopBar extends SkinAware(LitElement) {
       overflow: hidden;
       padding: 2px 4px;
       border: 0;
-      border-radius: var(--mn-radius-control, 4px);
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: var(--mn-top-bar-text-muted, #6b7280);
       cursor: pointer;
@@ -384,7 +387,7 @@ export class MnTopBar extends SkinAware(LitElement) {
 
     /* Glass chrome keeps the existing information architecture and replaces
        only its material: polished translucent bars and luminous controls. */
-  `
+  `]
 
   /**
    * The active app id — a CONTROLLED property a shell sets (gen-2 dim-app). NOT
@@ -573,7 +576,17 @@ export class MnTopBar extends SkinAware(LitElement) {
               <span class="masthead-name">${this.brand}</span>
               <span class="masthead-badge">${this.badge}</span>
             </div>
-          </div>`}</div>
+          </div>`}
+        <!-- New document, between home and the graph switcher (cloud 1.0 had
+             it; Eschaton, 12/04). The shell runs the same flow as ⌘N. -->
+        <button
+          class="action-btn new-document-btn"
+          part="new-document"
+          data-action="new-document"
+          aria-label="New document"
+          title="New document (⌘N)"
+          @click=${() => this._emit('mn-new-document')}
+        >${icon('file-plus-corner')}</button></div>
 
       <div
         class="app-switcher"
@@ -631,7 +644,7 @@ export class MnTopBar extends SkinAware(LitElement) {
                   title=${isCurrentDocument ? `${breadcrumb.label} — document actions` : nothing}
                   ?disabled=${Boolean(breadcrumb.disabled)}
                   @click=${(event: MouseEvent) => this._openBreadcrumb(breadcrumb, event)}
-                >${isCurrentDocument ? html`<span class="breadcrumb-label">${breadcrumb.label}</span>` : breadcrumb.label}${isCurrentDocument
+                >${isCurrentDocument ? html`<span class="breadcrumb-label">${midText(breadcrumb.label)}</span>` : breadcrumb.label}${isCurrentDocument
                   ? html`<span class="breadcrumb-menu-caret" aria-hidden="true">${icon('chevron-down', { size: 12 })}</span>`
                   : nothing}</button>`
               })}

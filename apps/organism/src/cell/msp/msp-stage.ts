@@ -158,7 +158,7 @@ export class MspLiveStage extends LitElement {
     .stage-head .mode-pill {
       font-size: 0.62rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
       color: var(--mn-color-accent, #9aa8ff); border: 1px solid currentColor;
-      border-radius: 999px; padding: 3px 10px; margin-right: 10px;
+      border-radius: var(--mn-radius-chip, 4px); padding: 3px 10px; margin-right: 10px;
     }
     .stage-head .docname { font-weight: 600; }
     .stage-head .keys { opacity: 0.55; font-size: 0.72rem; }
@@ -174,7 +174,7 @@ export class MspLiveStage extends LitElement {
     .card {
       background: color-mix(in srgb, var(--mn-color-paper, #fff) 82%, transparent);
       border: 1px solid var(--mn-color-border, rgba(0,0,0,0.08));
-      border-radius: 10px;
+      border-radius: var(--mn-radius-surface, 12px);
       box-shadow: 0 10px 28px rgba(0,0,0,0.28);
       padding: 8px 12px;
       font-size: 0.8rem;
@@ -281,7 +281,7 @@ export class MspLiveStage extends LitElement {
       max-width: 380px;
       margin: 0 auto;
       padding: 2px 10px;
-      border-radius: 8px;
+      border-radius: var(--mn-radius-control, 6px);
       background: rgba(255, 255, 255, 0.045);
       font-size: 0.78rem;
       line-height: 1.4;
@@ -327,7 +327,7 @@ export class MspLiveStage extends LitElement {
       z-index: 2;
       padding: 3px 12px;
       border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 999px;
+      border-radius: var(--mn-radius-control, 6px);
       background: rgba(12, 12, 18, 0.72);
       backdrop-filter: blur(6px);
       color: rgba(244, 244, 246, 0.82);
@@ -353,7 +353,7 @@ export class MspLiveStage extends LitElement {
       cursor: pointer;
       background: color-mix(in srgb, var(--mn-color-paper, #fff) 88%, transparent);
       border: 1px solid var(--mn-color-border, rgba(0,0,0,0.08));
-      border-radius: 8px;
+      border-radius: var(--mn-radius-surface, 12px);
       padding: 5px 8px;
       font-size: 0.62rem;
       line-height: 1.35;
@@ -449,7 +449,7 @@ export class MspLiveStage extends LitElement {
     .ccol .card.dim { opacity: 0.35; cursor: default; }
     .find-search {
       width: 100%; font: inherit; font-size: 0.8rem; padding: 9px 12px;
-      border-radius: 8px; border: 1.5px solid var(--mn-color-accent, #6a7fdb);
+      border-radius: var(--mn-radius-control, 6px); border: 1.5px solid var(--mn-color-accent, #6a7fdb);
       background: var(--mn-color-paper, #fff); color: inherit; margin-bottom: 14px; outline: none;
     }
     .find-search:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--mn-color-accent, #6a7fdb) 25%, transparent); }
@@ -479,7 +479,7 @@ export class MspLiveStage extends LitElement {
     .find-block .wirebtn {
       flex: 0 0 auto; font-size: 0.62rem; font-weight: 700;
       color: var(--mn-color-accent, #6a7fdb); border: 1px solid currentColor;
-      border-radius: 999px; padding: 2px 8px; background: transparent; cursor: pointer;
+      border-radius: var(--mn-radius-control, 6px); padding: 2px 8px; background: transparent; cursor: pointer;
     }
     .cand-head {
       font-size: 0.6rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
@@ -497,7 +497,7 @@ export class MspLiveStage extends LitElement {
     .commit-row { margin-top: 8px; text-align: center; }
     button.commit {
       font: inherit; font-size: 0.82rem; font-weight: 700; padding: 9px 22px;
-      border-radius: 999px; border: none; background: var(--mn-color-accent, #6a7fdb);
+      border-radius: var(--mn-radius-control, 6px); border: none; background: var(--mn-color-accent, #6a7fdb);
       color: var(--mn-color-on-accent, #fff); cursor: pointer;
       box-shadow: 0 8px 22px rgba(0,0,0,0.35);
     }
@@ -529,7 +529,7 @@ export class MspLiveStage extends LitElement {
       font-size: 0.74rem;
       font-weight: 600;
       padding: 8px 18px;
-      border-radius: 999px;
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-paper, #fff);
       border: 1.5px solid var(--mn-color-accent, #6a7fdb);
       color: var(--mn-color-accent, #6a7fdb);
@@ -562,7 +562,7 @@ export class MspLiveStage extends LitElement {
     }
     .settle-chip {
       position: absolute; width: 168px; background: var(--mn-color-paper, #fff);
-      border-radius: 8px; padding: 7px 9px; font-size: 0.64rem; line-height: 1.4;
+      border-radius: var(--mn-radius-chip, 4px); padding: 7px 9px; font-size: 0.64rem; line-height: 1.4;
       box-shadow: 0 8px 22px rgba(0,0,0,0.35); z-index: 9; opacity: 0;
       animation: chip-in 260ms cubic-bezier(0.34, 1.36, 0.64, 1) forwards;
     }
@@ -587,7 +587,7 @@ export class MspLiveStage extends LitElement {
     .ring-item {
       position: absolute; width: 86px; margin-left: -43px; margin-top: -13px;
       text-align: center; font-size: 0.64rem; font-weight: 600; padding: 4px 0;
-      border-radius: 999px; background: var(--mn-color-paper, #fff);
+      border-radius: var(--mn-radius-control, 6px); background: var(--mn-color-paper, #fff);
       border: 1px solid var(--mn-color-border, rgba(0,0,0,0.12));
       color: var(--mn-color-text-primary, #1f2937); cursor: pointer;
       transition: transform 120ms ease;

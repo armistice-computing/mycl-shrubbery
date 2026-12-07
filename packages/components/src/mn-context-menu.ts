@@ -101,7 +101,7 @@ export class MnContextMenu extends SkinAware(LitElement) {
       overflow: hidden;
       box-sizing: border-box;
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: var(--mn-radius-surface, var(--mn-radius-lg, 8px));
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-raised, #fff);
       color: var(--mn-color-text-primary, #111827);
       box-shadow: var(--mn-shadow-lg, 0 18px 40px rgba(15, 23, 42, 0.16));
@@ -116,7 +116,7 @@ export class MnContextMenu extends SkinAware(LitElement) {
       gap: var(--mn-space-2, 8px);
       padding: 0 var(--mn-space-2, 8px);
       border: 0;
-      border-radius: var(--mn-radius-control, var(--mn-radius-md, 6px));
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: inherit;
       cursor: pointer;

@@ -255,7 +255,7 @@ export class MnWireAtlas extends SkinAware(LitElement) {
     .predicate-label.secondary { opacity:.55; }
     .predicate-label.remote { opacity:.08; }
     .node { position:absolute; box-sizing:border-box; width:200px; height:96px; padding:10px; border:1px solid #8887;
-      border-radius:5px; background:var(--mn-color-surface-base, #faf8f2); text-align:left; transform-origin:center; }
+      border-radius: var(--mn-radius-control, 6px); background:var(--mn-color-surface-base, #faf8f2); text-align:left; transform-origin:center; }
     .node span { display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; line-height:1.15; }
     .node.onward span { -webkit-line-clamp:3; }
     .onward-count { position:absolute; bottom:4px; right:8px; font-size:11px; opacity:1; }

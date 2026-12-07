@@ -35,6 +35,7 @@ import type {
   MnWorkspaceSelectorStatus,
   MnWorkspaceSummary,
 } from './mn-workspace-selector-model.js'
+import { midText, midTextStyles } from '@shrubbery/nucleus/mid-text'
 
 export {
   projectWorkspaceCatalog,
@@ -88,7 +89,7 @@ function actionIcon(action: MnWorkspaceManagementAction): string {
 
 @customElement('mn-workspace-selector')
 export class MnWorkspaceSelector extends SkinAware(LitElement) {
-  static styles = css`
+  static styles = [midTextStyles, css`
     ${unsafeCSS(iconStyles)}
 
     :host {
@@ -108,7 +109,7 @@ export class MnWorkspaceSelector extends SkinAware(LitElement) {
       align-items: center;
       gap: 6px;
       border: 0;
-      border-radius: var(--mn-radius-control, 7px);
+      border-radius: var(--mn-radius-control, 6px);
       padding: 4px 7px;
       background: transparent;
       color: var(--mn-top-bar-text, #29483a);
@@ -158,7 +159,7 @@ export class MnWorkspaceSelector extends SkinAware(LitElement) {
       overscroll-behavior: contain;
       padding: 7px;
       border: 1px solid var(--mn-color-border-default, #d6dfd8);
-      border-radius: var(--mn-radius-surface, 10px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-raised, #fffef9);
       color: var(--mn-color-text-primary, #18211b);
       box-shadow: var(--mn-shadow-raised, 0 14px 34px rgba(25, 40, 31, 0.16));
@@ -203,7 +204,7 @@ export class MnWorkspaceSelector extends SkinAware(LitElement) {
       gap: 7px;
       margin: 2px 3px 6px;
       padding: 7px 9px;
-      border-radius: var(--mn-radius-control, 7px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-accent, #eef6ef);
       color: var(--mn-color-text-accent, #2d6a4f);
       font-size: 11px;
@@ -222,7 +223,7 @@ export class MnWorkspaceSelector extends SkinAware(LitElement) {
       grid-template-columns: minmax(0, 1fr) auto;
       align-items: stretch;
       min-width: 0;
-      border-radius: var(--mn-radius-control, 7px);
+      border-radius: var(--mn-radius-control, 6px);
     }
 
     .row:hover,
@@ -334,7 +335,7 @@ export class MnWorkspaceSelector extends SkinAware(LitElement) {
       min-width: 150px;
       padding: 4px;
       border: 1px solid var(--mn-color-border-default, #d6dfd8);
-      border-radius: var(--mn-radius-control, 7px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-raised, #fffef9);
       box-shadow: var(--mn-shadow-raised, 0 10px 24px rgba(25, 40, 31, 0.17));
     }
@@ -371,7 +372,7 @@ export class MnWorkspaceSelector extends SkinAware(LitElement) {
       align-items: center;
       gap: 8px;
       border: 0;
-      border-radius: var(--mn-radius-control, 7px);
+      border-radius: var(--mn-radius-control, 6px);
       padding: 8px 9px;
       background: transparent;
       color: var(--mn-color-text-accent, #2d6a4f);
@@ -449,7 +450,7 @@ export class MnWorkspaceSelector extends SkinAware(LitElement) {
         display: grid;
         place-items: center;
         border: 0;
-        border-radius: var(--mn-radius-control, 7px);
+        border-radius: var(--mn-radius-control, 6px);
         background: transparent;
         color: var(--mn-color-text-muted, #66736a);
         cursor: pointer;
@@ -461,7 +462,7 @@ export class MnWorkspaceSelector extends SkinAware(LitElement) {
       .action-menu { position: fixed; z-index: var(--mn-z-dropdown, 1000); right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); top: auto; left: 10px; }
 
     }
-  `
+  `]
 
   /** Controlled catalog projection. The component never fetches it. */
   @property({ attribute: false }) workspaces: readonly MnWorkspaceSummary[] = []
@@ -662,7 +663,7 @@ export class MnWorkspaceSelector extends SkinAware(LitElement) {
     const segments = workspaceDisplayPath(workspace)
     if (segments.length === 0) return nothing
     const path = segments.join(' / ')
-    return html`<span class="path-line" title=${path}>${path}</span>`
+    return html`<span class="path-line" title=${path}>${midText(path)}</span>`
   }
 
   private renderMetadata(workspace: MnWorkspaceSummary) {
@@ -709,7 +710,7 @@ export class MnWorkspaceSelector extends SkinAware(LitElement) {
       >
         <span class="row-icon" aria-hidden="true">${active ? icon('check', { size: 14 }) : pending ? icon('loader-circle', { size: 14, class: 'spin' }) : icon('graph-star', { size: 14 })}</span>
         <span class="copy">
-          <span class="name">${title}</span>
+          <span class="name">${midText(title)}</span>
           ${this.renderPath(workspace)}
           ${this.renderMetadata(workspace)}
           ${workspace.disabledReason ? html`<span class="disabled-reason" id=${reasonId}>${workspace.disabledReason}</span>` : nothing}
@@ -831,7 +832,7 @@ export class MnWorkspaceSelector extends SkinAware(LitElement) {
         @keydown=${this.triggerKeydown}
       >
         ${switching ? html`<span class="trigger-progress">${icon('loader-circle', { size: 14, class: 'spin' })}</span>` : icon('graph-star', { size: 14 })}
-        <span class="trigger-label">${label}</span>
+        <span class="trigger-label">${midText(label)}</span>
         ${icon('chevron-down', { size: 12 })}
       </button>
       <span class="menu-anchor">${this.open ? html`

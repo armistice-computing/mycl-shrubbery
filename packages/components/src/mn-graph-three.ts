@@ -17,11 +17,12 @@
 
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { LitElement, css, html, nothing, unsafeCSS, type PropertyValues, type TemplateResult } from 'lit'
+import { LitElement, css, html, nothing, render, unsafeCSS, type PropertyValues, type TemplateResult } from 'lit'
 import { customElement, property, state } from 'lit/decorators.js'
 import { SkinAware } from './skin-aware.js'
 import { icon, iconStyles } from './icons.js'
 import type { MnGraphEdge, MnGraphNode } from './mn-graph.js'
+import { midText, midTextStyles } from '@shrubbery/nucleus/mid-text'
 
 export const REDUCED_MOTION_CHANGE_EVENT = 'mn-reduced-motion-change'
 
@@ -550,7 +551,7 @@ function cssColorString(value: string, fallback: string): string {
 
 @customElement('mn-graph-three')
 export class MnGraphThree extends SkinAware(LitElement) {
-  static styles = css`
+  static styles = [midTextStyles, css`
     ${unsafeCSS(iconStyles)}
 
     :host {
@@ -568,7 +569,7 @@ export class MnGraphThree extends SkinAware(LitElement) {
       min-height: inherit;
       overflow: hidden;
       border: 1px solid var(--mn-color-border-subtle, #d8e2dc);
-      border-radius: var(--mn-radius-surface, 8px);
+      border-radius: var(--mn-radius-surface, 12px);
       background:
         radial-gradient(circle at 14% 18%, rgba(184, 209, 146, 0.1), transparent 30%),
         #2a3328;
@@ -710,7 +711,7 @@ export class MnGraphThree extends SkinAware(LitElement) {
       max-width: min(280px, calc(100% - 24px));
       padding: 8px 10px;
       border: 1px solid rgba(184, 209, 146, 0.42);
-      border-radius: 7px;
+      border-radius: var(--mn-radius-popover, 12px);
       background: rgba(26, 31, 24, 0.94);
       color: #f8faf5;
       font-size: 12px;
@@ -735,7 +736,7 @@ export class MnGraphThree extends SkinAware(LitElement) {
       width: min(270px, calc(100% - 16px));
       padding: 14px;
       border: 1px solid rgba(184, 209, 146, 0.52);
-      border-radius: 10px;
+      border-radius: var(--mn-radius-surface, 12px);
       background: rgba(31, 38, 29, 0.97);
       color: #f8faf5;
       box-shadow: 0 16px 38px rgba(0, 0, 0, 0.34);
@@ -789,7 +790,7 @@ export class MnGraphThree extends SkinAware(LitElement) {
       width: 100%;
       margin-top: 12px;
       padding: 8px 10px;
-      border-radius: 6px;
+      border-radius: var(--mn-radius-control, 6px);
       font-weight: 700;
     }
 
@@ -802,7 +803,7 @@ export class MnGraphThree extends SkinAware(LitElement) {
       font-size: 17px;
     }
 
-  `
+  `]
 
   /** Same graph node contract as mn-graph. */
   @property({ attribute: false }) nodes: MnGraphThreeNode[] = []
@@ -1280,7 +1281,7 @@ export class MnGraphThree extends SkinAware(LitElement) {
       const label = document.createElement('div')
       label.className = 'node-label-overlay'
       label.dataset.nodeId = node.id
-      label.textContent = node.label ?? node.id
+      render(midText(node.label ?? node.id), label)
       label.title = node.note ?? node.label ?? node.id
       label.style.color = '#f8faf5'
       this._labels?.appendChild(label)

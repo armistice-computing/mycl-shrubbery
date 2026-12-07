@@ -52,7 +52,7 @@ export class MnRibbon extends SkinAware(LitElement) {
     }
     .segment {
       flex: 1;
-      border-radius: 2px;
+      border-radius: var(--mn-radius-chip, 4px);
       border: none;
       padding: 0;
       cursor: pointer;

@@ -20,18 +20,21 @@
 /**
  * dim-skin values.
  *
- * Garden is the only global visual identity (the second one was removed for
- * the first public release). Research, Greenhouse and Observatory remain
- * first-class, app-owned skins on the same token axis, but are not part of
- * that global shared chrome control.
+ * Garden (Default), Vesper, Prophecy, Electricity and Risograph are global visual identities.
+ * Research, Greenhouse and Observatory remain first-class, app-owned skins on
+ * the same token axis, but are not part of the global shared chrome control.
  */
-export type Skin = 'garden' | 'research' | 'greenhouse' | 'observatory'
+export type Skin = 'garden' | 'risograph' | 'vesper' | 'prophecy' | 'electricity' | 'research' | 'greenhouse' | 'observatory'
 
-export const VISUAL_IDENTITY_SKINS = ['garden'] as const
+export const VISUAL_IDENTITY_SKINS = ['garden', 'vesper', 'prophecy', 'electricity', 'risograph'] as const
 export type VisualIdentitySkin = (typeof VISUAL_IDENTITY_SKINS)[number]
 
 export const SKIN_LABELS: Readonly<Record<Skin, string>> = {
-  garden: 'Mycl',
+  garden: 'Garden (Default)',
+  risograph: 'Risograph',
+  vesper: 'Vesper',
+  prophecy: 'Prophecy',
+  electricity: 'Electricity',
   research: 'Research',
   greenhouse: 'Greenhouse',
   observatory: 'Observatory',
@@ -46,7 +49,7 @@ export function isVisualIdentitySkin(value: unknown): value is VisualIdentitySki
     && (VISUAL_IDENTITY_SKINS as readonly string[]).includes(value)
 }
 
-/** Advance the global visual-identity cycle (a single skin today: Garden). */
+/** Advance the global visual-identity cycle. */
 export function nextVisualIdentitySkin(value: Skin | string): VisualIdentitySkin {
   const index = (VISUAL_IDENTITY_SKINS as readonly string[]).indexOf(value)
   return index < 0
@@ -57,8 +60,9 @@ export function nextVisualIdentitySkin(value: Skin | string): VisualIdentitySkin
 /** dim-theme values. 'light' (default) | 'dark'. (orthogonal to skin) */
 export type Theme = 'light' | 'dark'
 
-/** Orthogonal editor material posture. Continuous is the unobtrusive default. */
-export type EditorMaterial = 'continuous' | 'paper'
+/** Orthogonal editor material posture. Default resolves from the active skin. */
+export type EditorMaterial = 'continuous' | 'discrete'
+export type EditorMaterialPreference = 'default' | EditorMaterial
 
 /** dim-stance values. Orthogonal posture/register axis. */
 export type Stance = 'room' | 'bench' | 'constitution' | 'dispatch' | 'contested'
@@ -105,6 +109,30 @@ export const SKIN_APPLICATIONS: Readonly<Record<Skin, ConfigValueApplication>> =
     attr: 'data-skin',
     value: null,
   },
+  risograph: {
+    literalValue: 'risograph',
+    appliesAttribute: '[data-skin=risograph]',
+    attr: 'data-skin',
+    value: 'risograph',
+  },
+  vesper: {
+    literalValue: 'vesper',
+    appliesAttribute: '[data-skin=vesper]',
+    attr: 'data-skin',
+    value: 'vesper',
+  },
+  prophecy: {
+    literalValue: 'prophecy',
+    appliesAttribute: '[data-skin=prophecy]',
+    attr: 'data-skin',
+    value: 'prophecy',
+  },
+  electricity: {
+    literalValue: 'electricity',
+    appliesAttribute: '[data-skin=electricity]',
+    attr: 'data-skin',
+    value: 'electricity',
+  },
   // Research stamps [data-skin=research] - the SRS scholar-desk skin.
   research: {
     literalValue: 'research',
@@ -145,21 +173,47 @@ export const THEME_APPLICATIONS: Readonly<Record<Theme, ConfigValueApplication>>
   },
 }
 
-// ── editor material — continuous canvas / physical-page presentations ─────
+// ── editor material — flat canvas / distinct editor surface ─────────────────
 
 export const EDITOR_MATERIAL_APPLICATIONS: Readonly<Record<EditorMaterial, ConfigValueApplication>> = {
   continuous: {
     literalValue: 'continuous',
-    appliesAttribute: '[data-editor-material] absent (removeAttribute)',
+    appliesAttribute: '[data-editor-material=continuous]',
     attr: 'data-editor-material',
-    value: null,
+    value: 'continuous',
   },
-  paper: {
-    literalValue: 'paper',
-    appliesAttribute: '[data-editor-material=paper]',
+  discrete: {
+    literalValue: 'discrete',
+    appliesAttribute: '[data-editor-material=discrete]',
     attr: 'data-editor-material',
-    value: 'paper',
+    value: 'discrete',
   },
+}
+
+export const DEFAULT_EDITOR_MATERIAL_BY_SKIN: Readonly<Record<Skin, EditorMaterial>> = {
+  garden: 'continuous',
+  risograph: 'discrete',
+  vesper: 'continuous',
+  prophecy: 'continuous',
+  electricity: 'continuous',
+  research: 'continuous',
+  greenhouse: 'continuous',
+  observatory: 'continuous',
+}
+
+export const DISCRETE_EDITOR_MATERIAL_SKINS = ['risograph', 'vesper', 'prophecy', 'electricity'] as const
+
+export function supportsDiscreteEditorMaterial(skin: Skin): boolean {
+  return (DISCRETE_EDITOR_MATERIAL_SKINS as readonly string[]).includes(skin)
+}
+
+export function resolveEditorMaterialPreference(
+  preference: EditorMaterialPreference,
+  skin: Skin,
+): EditorMaterial {
+  if (preference === 'default') return DEFAULT_EDITOR_MATERIAL_BY_SKIN[skin]
+  if (preference === 'discrete' && !supportsDiscreteEditorMaterial(skin)) return 'continuous'
+  return preference
 }
 
 // ── dim-stance — appliesAttribute map (orthogonal posture/register axis) ─────
@@ -462,6 +516,49 @@ export const GARDEN_ACCENT = {
 
 export const GARDEN_FONT_CHROME =
   "'Piazzolla Variable', 'Piazzolla', Georgia, 'Times New Roman', serif"
+
+export const RISOGRAPH_ACCENT = {
+  accent: '#b45536',
+  accentText: '#9c4a2f',
+  accentDark: '#e58b67',
+  accentChannel: '180 85 54',
+  link: '#1d4e89',
+} as const
+
+export const VESPER_ACCENT = {
+  accent: '#86600f',
+  accentText: '#795008',
+  accentDark: '#d4b16c',
+  accentChannel: '134 96 15',
+  link: '#773049',
+} as const
+
+export const VESPER_FONT_SERIF =
+  "'Literata Variable', 'Literata', Georgia, 'Times New Roman', serif"
+
+export const PROPHECY_ACCENT = {
+  accent: '#c32148',
+  accentText: '#ac183f',
+  accentDark: '#e03562',
+  accentChannel: '195 33 72',
+  link: '#c32148',
+  hotpink: '#ff69b4',
+} as const
+
+export const PROPHECY_FONT_SERIF =
+  "'Domitian', 'Palatino Linotype', 'Palatino', 'Book Antiqua', 'Perpetua', Georgia, serif"
+
+export const ELECTRICITY_ACCENT = {
+  accent: '#007f78',
+  accentText: '#006f6a',
+  accentDark: '#35dec1',
+  accentChannel: '0 127 120',
+  link: '#0074a8',
+  linkDark: '#73e6ff',
+} as const
+
+export const ELECTRICITY_FONT_SANS =
+  "'Inter Variable', 'Inter', 'Public Sans Variable', 'Public Sans', -apple-system, sans-serif"
 
 // ── The Observatory dataviz palette (machine-validated, B1 aesthetic pass) ────
 

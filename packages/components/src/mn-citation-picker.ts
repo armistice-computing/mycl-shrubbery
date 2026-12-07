@@ -11,6 +11,7 @@ import { LitElement, css, html, nothing, unsafeCSS, type PropertyValues, type Te
 import { customElement, property, query } from 'lit/decorators.js'
 import { SkinAware } from './skin-aware.js'
 import { icon, iconStyles } from './icons.js'
+import { midText, midTextStyles } from '@shrubbery/nucleus/mid-text'
 
 export interface MnCitationItem {
   readonly key: string
@@ -43,7 +44,7 @@ function itemMeta(item: MnCitationItem): string {
 
 @customElement('mn-citation-picker')
 export class MnCitationPicker extends SkinAware(LitElement) {
-  static styles = css`
+  static styles = [midTextStyles, css`
     ${unsafeCSS(iconStyles)}
 
     :host {
@@ -77,7 +78,7 @@ export class MnCitationPicker extends SkinAware(LitElement) {
       flex-direction: column;
       overflow: hidden;
       border: 1px solid var(--mn-color-border-default, rgba(0, 0, 0, 0.13));
-      border-radius: var(--mn-radius-xl, 12px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-base, #fff);
       color: var(--mn-color-text-primary, #18181b);
       box-shadow: var(--mn-shadow-modal, 0 12px 40px rgba(0, 0, 0, 0.18));
@@ -155,7 +156,7 @@ export class MnCitationPicker extends SkinAware(LitElement) {
       gap: 2px;
       padding: var(--mn-space-2-5, 10px) var(--mn-space-3, 12px);
       border: 0;
-      border-radius: var(--mn-radius-lg, 8px);
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: inherit;
       cursor: pointer;
@@ -200,7 +201,7 @@ export class MnCitationPicker extends SkinAware(LitElement) {
     .state.error {
       color: var(--mn-color-danger-700, #b91c1c);
     }
-  `
+  `]
 
   @property({ type: Boolean, reflect: true }) open = false
   @property({ type: String }) query = ''
@@ -304,7 +305,7 @@ export class MnCitationPicker extends SkinAware(LitElement) {
         }}
         @click=${() => this.pick(item)}
       >
-        <span class="title">${item.title || item.key}</span>
+        <span class="title">${midText(item.title || item.key)}</span>
         <span class="meta">${itemMeta(item) || item.creatorSummary || item.year || item.itemType || 'reference'}</span>
       </button>
     `

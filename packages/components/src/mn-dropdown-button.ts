@@ -77,7 +77,7 @@ export class MnDropdownButton extends SkinAware(LitElement) {
       gap: var(--mn-space-2, 8px);
       box-sizing: border-box;
       border: 1px solid transparent;
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: var(--mn-color-text-primary, #111827);
       cursor: pointer;
@@ -129,7 +129,7 @@ export class MnDropdownButton extends SkinAware(LitElement) {
     .variant-toolbar {
       min-height: 28px;
       padding: var(--mn-space-1, 4px) var(--mn-space-2, 8px);
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       color: var(--mn-color-text-secondary, #4b5563);
     }
 
@@ -198,7 +198,7 @@ export class MnDropdownButton extends SkinAware(LitElement) {
       overflow: hidden;
       padding: var(--mn-space-1, 4px);
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: var(--mn-radius-lg, 8px);
+      border-radius: var(--mn-radius-popover, 12px);
       background: var(--mn-color-surface-raised, #fff);
       color: var(--mn-color-text-primary, #111827);
       box-shadow: var(--mn-shadow-lg, 0 18px 40px rgba(15, 23, 42, 0.16));
@@ -214,7 +214,7 @@ export class MnDropdownButton extends SkinAware(LitElement) {
       gap: var(--mn-space-2, 8px);
       padding: 0 var(--mn-space-2, 8px);
       border: 0;
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: inherit;
       cursor: pointer;

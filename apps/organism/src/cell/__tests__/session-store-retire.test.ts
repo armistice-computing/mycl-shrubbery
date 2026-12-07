@@ -32,7 +32,7 @@ describe('loadConfigFromCell — stored pre-prune configs still load', () => {
     expect(read.defaulted).toBe(false)
     expect(deriveAppTabs(read.config)).toEqual(['garden'])
     expect(read.config.panels['panel-chat']).toBeUndefined()
-    expect(read.config.dimensions['dim-skin'].values.map(v => v.literalValue)).toEqual(['garden'])
+    expect(read.config.dimensions['dim-skin'].values.map(v => v.literalValue)).toEqual(['garden', 'vesper', 'prophecy', 'electricity', 'risograph'])
     expect(planFor(read.config)).toEqual(planFor(GARDEN_DEFAULT))
     // Read-time only: the stored body handed back is the original, untouched.
     expect(read.nt).toBe(OLD_SEED_NT)

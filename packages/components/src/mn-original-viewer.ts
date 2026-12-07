@@ -15,6 +15,7 @@ import { repeat } from 'lit/directives/repeat.js'
 import { SkinAware } from './skin-aware.js'
 import { icon, iconStyles } from './icons.js'
 import type { MnPdfReaderView } from './mn-pdf-reader.js'
+import { midText, midTextStyles } from '@shrubbery/nucleus/mid-text'
 import './mn-empty-state.js'
 import './mn-loading.js'
 import './mn-pdf-annotation-view.js'
@@ -88,7 +89,7 @@ function inferKind(kind: MnOriginalViewerKind, mimeType: string, fileType: strin
 
 @customElement('mn-original-viewer')
 export class MnOriginalViewer extends SkinAware(LitElement) {
-  static styles = css`
+  static styles = [midTextStyles, css`
     ${unsafeCSS(iconStyles)}
 
     :host {
@@ -393,7 +394,7 @@ export class MnOriginalViewer extends SkinAware(LitElement) {
       max-width: 560px;
       padding: 18px;
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: var(--mn-radius-md, 8px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-raised, #fff);
       box-sizing: border-box;
     }
@@ -506,7 +507,7 @@ export class MnOriginalViewer extends SkinAware(LitElement) {
         border-bottom: 1px solid var(--mn-color-border-default, #d1d5db);
       }
     }
-  `
+  `]
 
   @property({ type: String }) graphId = ''
   @property({ type: String }) documentId = ''
@@ -796,7 +797,7 @@ export class MnOriginalViewer extends SkinAware(LitElement) {
             <header class="toolbar">
               ${icon('file-text', { size: 18 })}
               <span class="title-wrap">
-                <span class="title" title=${this._heading()}>${this._heading()}</span>
+                <span class="title" title=${this._heading()}>${midText(this._heading())}</span>
                 <span class="meta" title=${this._meta()}>${this._meta()}</span>
               </span>
               <span class="actions">

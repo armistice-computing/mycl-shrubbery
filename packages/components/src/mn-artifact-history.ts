@@ -15,6 +15,7 @@ import { icon, iconStyles } from './icons.js'
 import './mn-empty-state.js'
 import './mn-loading.js'
 import { historyRelativeTime } from './history-time.js'
+import { midText, midTextStyles } from '@shrubbery/nucleus/mid-text'
 
 export type MnArtifactHistoryStatus = 'idle' | 'loading' | 'ready' | 'error'
 export type MnArtifactRevisionTrigger = 'manual' | 'checkpoint' | string
@@ -84,7 +85,7 @@ function revisionLabel(revision: MnArtifactRevision): string {
 
 @customElement('mn-artifact-history')
 export class MnArtifactHistory extends SkinAware(LitElement) {
-  static styles = css`
+  static styles = [midTextStyles, css`
     ${unsafeCSS(iconStyles)}
 
     :host {
@@ -176,7 +177,7 @@ export class MnArtifactHistory extends SkinAware(LitElement) {
       gap: var(--mn-space-2, 8px);
       padding: var(--mn-space-2, 8px);
       border: 1px solid var(--mn-color-border-subtle, #e5e7eb);
-      border-radius: var(--mn-radius-md, 8px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-raised, #fff);
       box-sizing: border-box;
     }
@@ -188,7 +189,7 @@ export class MnArtifactHistory extends SkinAware(LitElement) {
       width: 48px;
       height: 48px;
       overflow: hidden;
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-sunken, #f8fafc);
       color: var(--mn-color-text-muted, #9ca3af);
       flex: 0 0 auto;
@@ -241,7 +242,7 @@ export class MnArtifactHistory extends SkinAware(LitElement) {
       align-items: center;
       height: 18px;
       padding: 0 5px;
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-accent, #eff6ff);
       color: var(--mn-color-accent-strong, #1d4ed8);
       font-size: 10px;
@@ -257,7 +258,7 @@ export class MnArtifactHistory extends SkinAware(LitElement) {
       padding: var(--mn-space-2, 8px);
     }
 
-  `
+  `]
 
   @property({ type: String }) graphId = ''
   @property({ type: String }) artifactId = ''
@@ -338,7 +339,7 @@ export class MnArtifactHistory extends SkinAware(LitElement) {
             ${isCurrent ? html`<span class="badge">current</span>` : nothing}
           </span>
           <span class="sub" title=${absoluteTime(revision.createdAt)}>${sub}</span>
-          ${filename ? html`<span class="file">${filename}</span>` : nothing}
+          ${filename ? html`<span class="file">${midText(filename)}</span>` : nothing}
         </span>
         ${isCurrent
           ? nothing

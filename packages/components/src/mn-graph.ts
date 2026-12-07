@@ -50,6 +50,7 @@
 import { LitElement, css, html, nothing } from 'lit'
 import { customElement, property } from 'lit/decorators.js'
 import { SkinAware } from './skin-aware.js'
+import { midEllipsize } from '@shrubbery/nucleus/mid-text'
 
 /** One graph node — a box carrying a label, keyed by a stable id. */
 export interface MnGraphNode {
@@ -425,7 +426,7 @@ export class MnGraph extends SkinAware(LitElement) {
     const title = r.edge.note
       ? `${r.edge.from} ${r.edge.predicate} ${r.edge.to} — ${r.edge.note}`
       : `${r.edge.from} ${r.edge.predicate} ${r.edge.to}`
-    const label = this._truncate(r.edge.predicate, 18)
+    const label = r.edge.predicate.length > 18 ? `${r.edge.predicate.slice(0, 17)}…` : r.edge.predicate
     const labelW = label.length * 5.4 + 6
     const g = this._svgEl('g', {
       class: `edge ${kind}`,
@@ -479,7 +480,7 @@ export class MnGraph extends SkinAware(LitElement) {
 
   /** Clamp a label to a sane width for the box / connector. */
   private _truncate(s: string, max = 16): string {
-    return s.length > max ? `${s.slice(0, max - 1)}…` : s
+    return midEllipsize(s, max)
   }
 
   /** (Re)build the SVG subtree imperatively after each Lit render. */

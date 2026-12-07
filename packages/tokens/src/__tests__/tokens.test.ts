@@ -30,6 +30,13 @@ import {
   ROOM_POSTURE_STANCES,
   GARDEN_ACCENT,
   GARDEN_FONT_CHROME,
+  RISOGRAPH_ACCENT,
+  VESPER_ACCENT,
+  VESPER_FONT_SERIF,
+  PROPHECY_ACCENT,
+  PROPHECY_FONT_SERIF,
+  ELECTRICITY_ACCENT,
+  ELECTRICITY_FONT_SANS,
   OBSERVATORY_ACCENT,
   OBSERVATORY_CHART_CATEGORICAL,
   OBSERVATORY_CHART_SEQUENTIAL_AZURE,
@@ -39,6 +46,8 @@ import {
   SKIN_APPLICATIONS,
   THEME_APPLICATIONS,
   EDITOR_MATERIAL_APPLICATIONS,
+  DEFAULT_EDITOR_MATERIAL_BY_SKIN,
+  resolveEditorMaterialPreference,
   STANCE_APPLICATIONS,
   KIND_APPLICATIONS,
   applyKind,
@@ -251,6 +260,14 @@ describe('@shrubbery/tokens — repository-owned typography', () => {
     expect(semanticRoot['--mn-editor-font-weight']).toBe('450')
   })
 
+  it('bundles Domitian and its OFL notice for Prophecy', () => {
+    const css = read('fonts.css')
+    for (const face of ['Roman', 'Italic', 'Bold', 'BoldItalic']) {
+      expect(css).toContain(`Domitian-${face}.woff2`)
+    }
+    expect(readFileSync(resolve(CSS_DIR, '../fonts/OFL-Domitian.txt'), 'utf8')).toContain('SIL OPEN FONT LICENSE')
+  })
+
   it('uses the bundled variable family names as the first choice', () => {
     expect(semanticRoot['--mn-font-chrome']).toMatch(/^'Piazzolla Variable'/)
     expect(semanticRoot['--mn-font-sans']).toMatch(/^'Source Sans 3 Variable'/)
@@ -275,6 +292,117 @@ describe('@shrubbery/tokens — Garden skin (the default fern identity)', () => 
     expect(g['--mn-label-display']).toBe('inline')
     expect(g['--mn-row-height']).toBe('30px')
     expect(g['--mn-control-height']).toBe('30px')
+  })
+})
+
+describe('@shrubbery/tokens — Risograph and Vesper global identities', () => {
+  const risoBlocks = parseBlocks(read('skin-risograph.css'))
+  const risoRoot = risoBlocks.get(':root') ?? {}
+  const riso = risoBlocks.get('[data-skin="risograph"]') ?? {}
+  const risoDark = risoBlocks.get('[data-theme="dark"][data-skin="risograph"]') ?? {}
+  const risoLightBlock = { ...risoRoot, ...riso }
+  const risoDarkBlock = { ...risoLightBlock, ...risoDark }
+
+  const vesperBlocks = parseBlocks(read('skin-vesper.css'))
+  const vesperRoot = vesperBlocks.get(':root') ?? {}
+  const vesper = vesperBlocks.get('[data-skin="vesper"]') ?? {}
+  const vesperDark = vesperBlocks.get('[data-theme="dark"][data-skin="vesper"]') ?? {}
+  const vesperLightBlock = { ...vesperRoot, ...vesper }
+  const vesperDarkBlock = { ...vesperLightBlock, ...vesperDark }
+
+  const prophecyBlocks = parseBlocks(read('skin-prophecy.css'))
+  const prophecyRoot = prophecyBlocks.get(':root') ?? {}
+  const prophecy = prophecyBlocks.get('[data-skin="prophecy"]') ?? {}
+  const prophecyDark = prophecyBlocks.get('[data-theme="dark"][data-skin="prophecy"]') ?? {}
+  const prophecyLightBlock = { ...prophecyRoot, ...prophecy }
+  const prophecyDarkBlock = { ...prophecyLightBlock, ...prophecyDark }
+
+  const electricityBlocks = parseBlocks(read('skin-electricity.css'))
+  const electricityRoot = electricityBlocks.get(':root') ?? {}
+  const electricity = electricityBlocks.get('[data-skin="electricity"]') ?? {}
+  const electricityDark = electricityBlocks.get('[data-theme="dark"][data-skin="electricity"]') ?? {}
+  const electricityLightBlock = { ...electricityRoot, ...electricity }
+  const electricityDarkBlock = { ...electricityLightBlock, ...electricityDark }
+
+  it('gives Risograph its vermilion/cobalt print identity in both themes', () => {
+    expect(SKIN_APPLICATIONS.risograph.appliesAttribute).toBe('[data-skin=risograph]')
+    expect(resolveIn(risoLightBlock, riso['--mn-color-accent'])).toBe(RISOGRAPH_ACCENT.accent)
+    expect(resolveIn(risoLightBlock, riso['--mn-color-text-accent'])).toBe(RISOGRAPH_ACCENT.accentText)
+    expect(resolveIn(risoLightBlock, riso['--mn-color-text-link'])).toBe(RISOGRAPH_ACCENT.link)
+    expect(resolveIn(risoLightBlock, riso['--mn-color-accent-ch'])).toBe(RISOGRAPH_ACCENT.accentChannel)
+    expect(resolveIn(risoDarkBlock, risoDarkBlock['--mn-color-accent'])).toBe(RISOGRAPH_ACCENT.accentDark)
+    expect(resolveIn(risoDarkBlock, risoDarkBlock['--mn-color-surface-base'])).toBe('#1d2530')
+    expect(riso['--mn-radius-control']).toBe('2px')
+    expect(riso['--mn-shadow-sm']).toBe('2px 2px 0 var(--riso-shadow)')
+    expect(resolveIn(risoLightBlock, riso['--mn-font-chrome'])).toContain('Public Sans')
+    expect(riso['--mn-font-prose']).toBeUndefined()
+  })
+
+  it('gives Vesper its candlelit gold/aubergine identity and serif voice', () => {
+    expect(SKIN_APPLICATIONS.vesper.appliesAttribute).toBe('[data-skin=vesper]')
+    expect(resolveIn(vesperLightBlock, vesper['--mn-color-accent'])).toBe(VESPER_ACCENT.accent)
+    expect(resolveIn(vesperLightBlock, vesper['--mn-color-text-accent'])).toBe(VESPER_ACCENT.accentText)
+    expect(resolveIn(vesperLightBlock, vesper['--mn-color-text-link'])).toBe(VESPER_ACCENT.link)
+    expect(resolveIn(vesperLightBlock, vesper['--mn-color-accent-ch'])).toBe(VESPER_ACCENT.accentChannel)
+    expect(resolveIn(vesperDarkBlock, vesperDarkBlock['--mn-color-accent'])).toBe(VESPER_ACCENT.accentDark)
+    expect(resolveIn(vesperDarkBlock, vesperDarkBlock['--mn-color-surface-base'])).toBe('#201821')
+    expect(resolveIn(vesperLightBlock, vesper['--mn-font-chrome'])).toBe(VESPER_FONT_SERIF)
+    expect(resolveIn(vesperLightBlock, vesper['--mn-font-prose'])).toBe(VESPER_FONT_SERIF)
+    expect(vesper['--mn-leading-prose']).toBe('1.78')
+    expect(vesper['--mn-color-wire-400']).toBe('#967014')
+    expect(vesper['--mn-color-wire-600']).toBe(VESPER_ACCENT.accentText)
+    expect(vesperDark['--mn-color-wire-400']).toBe(VESPER_ACCENT.accentDark)
+    expect(vesper['--mn-color-surface-wire-card']).toBe('#f5ecda')
+    expect(vesperDark['--mn-color-surface-wire-pin']).toBe('#3a2e1f')
+  })
+
+  it('gives Prophecy its sanguine/Palatino identity in both themes', () => {
+    expect(SKIN_APPLICATIONS.prophecy.appliesAttribute).toBe('[data-skin=prophecy]')
+    expect(resolveIn(prophecyLightBlock, prophecy['--mn-color-accent'])).toBe(PROPHECY_ACCENT.accent)
+    expect(resolveIn(prophecyLightBlock, prophecy['--mn-color-text-accent'])).toBe(PROPHECY_ACCENT.accentText)
+    expect(resolveIn(prophecyLightBlock, prophecy['--mn-color-text-link'])).toBe(PROPHECY_ACCENT.link)
+    expect(resolveIn(prophecyLightBlock, prophecy['--mn-color-accent-ch'])).toBe(PROPHECY_ACCENT.accentChannel)
+    expect(resolveIn(prophecyDarkBlock, prophecyDarkBlock['--mn-color-accent'])).toBe(PROPHECY_ACCENT.accentDark)
+    expect(resolveIn(prophecyDarkBlock, prophecyDarkBlock['--mn-color-text-link'])).toBe(PROPHECY_ACCENT.hotpink)
+    expect(resolveIn(prophecyDarkBlock, prophecyDarkBlock['--mn-color-surface-base'])).toBe('#0a0507')
+    expect(resolveIn(prophecyLightBlock, prophecy['--mn-font-chrome'])).toBe(PROPHECY_FONT_SERIF)
+    expect(resolveIn(prophecyLightBlock, prophecy['--mn-font-prose'])).toBe(PROPHECY_FONT_SERIF)
+    expect(prophecy['--mn-radius-control']).toBe('0px')
+    const continuousDark = prophecyBlocks.get('[data-theme="dark"][data-skin="prophecy"][data-editor-material="continuous"]') ?? {}
+    expect(continuousDark['--mn-editor-canvas-surface']).toBe('var(--prophecy-editor)')
+    expect(continuousDark['--mn-editor-sheet-surface']).toBe('var(--prophecy-editor)')
+  })
+
+  it('gives Electricity its charged cyan/green glass identity in both themes', () => {
+    expect(SKIN_APPLICATIONS.electricity.appliesAttribute).toBe('[data-skin=electricity]')
+    expect(resolveIn(electricityLightBlock, electricity['--mn-color-accent'])).toBe(ELECTRICITY_ACCENT.accent)
+    expect(resolveIn(electricityLightBlock, electricity['--mn-color-text-accent'])).toBe(ELECTRICITY_ACCENT.accentText)
+    expect(resolveIn(electricityLightBlock, electricity['--mn-color-text-link'])).toBe(ELECTRICITY_ACCENT.link)
+    expect(resolveIn(electricityLightBlock, electricity['--mn-color-accent-ch'])).toBe(ELECTRICITY_ACCENT.accentChannel)
+    expect(resolveIn(electricityDarkBlock, electricityDarkBlock['--mn-color-accent'])).toBe(ELECTRICITY_ACCENT.accentDark)
+    expect(resolveIn(electricityDarkBlock, electricityDarkBlock['--mn-color-text-link'])).toBe(ELECTRICITY_ACCENT.linkDark)
+    expect(resolveIn(electricityDarkBlock, electricityDarkBlock['--mn-color-surface-base'])).toBe('#071c24')
+    expect(resolveIn(electricityLightBlock, electricity['--mn-font-chrome'])).toBe(ELECTRICITY_FONT_SANS)
+    expect(electricity['--mn-font-prose']).toBeUndefined()
+    expect(electricity['--mn-radius-control']).toBe('8px')
+    expect(electricity['--mn-radius-surface']).toBe('14px')
+    expect(electricity['--mn-window-backdrop-filter']).toBe('var(--electric-glass-filter)')
+    expect(electricity['--mn-color-surface-wire-card']).toBe('rgb(249 255 252 / 0.96)')
+    expect(electricity['--mn-color-surface-wire-pin']).toBe('rgb(255 255 255 / 0.94)')
+    expect(electricityDarkBlock['--mn-color-surface-wire-card']).toBe('#102e37')
+  })
+
+  it('resolves Default editor layout from the skin without weakening overrides', () => {
+    expect(DEFAULT_EDITOR_MATERIAL_BY_SKIN.garden).toBe('continuous')
+    expect(resolveEditorMaterialPreference('default', 'garden')).toBe('continuous')
+    expect(resolveEditorMaterialPreference('default', 'risograph')).toBe('discrete')
+    expect(resolveEditorMaterialPreference('default', 'vesper')).toBe('continuous')
+    expect(resolveEditorMaterialPreference('default', 'prophecy')).toBe('continuous')
+    expect(resolveEditorMaterialPreference('default', 'electricity')).toBe('continuous')
+    expect(resolveEditorMaterialPreference('default', 'research')).toBe('continuous')
+    expect(resolveEditorMaterialPreference('continuous', 'risograph')).toBe('continuous')
+    expect(resolveEditorMaterialPreference('continuous', 'vesper')).toBe('continuous')
+    expect(resolveEditorMaterialPreference('discrete', 'garden')).toBe('continuous')
   })
 })
 
@@ -616,6 +744,9 @@ describe('@shrubbery/tokens — semantic motion roles', () => {
     expect(explicit['--mn-transition-slow']).toBe('0ms linear')
     expect(explicit['--mn-wire-pulse-animation']).toBe('none')
     expect(source).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?--mn-wire-pulse-animation:\s*none/)
+    expect(source).toMatch(/\*\s*\{[^}]*scrollbar-color:\s*var\(--mn-color-border-strong/)
+    expect(source).toContain('*::-webkit-scrollbar-thumb')
+    expect(source).toContain('@supports not selector(*::-webkit-scrollbar)')
   })
 })
 
@@ -744,60 +875,69 @@ describe('@shrubbery/tokens — text selection', () => {
 describe('@shrubbery/tokens — editor material axis', () => {
   const materialBlocks = parseBlocks(read('editor-material.css'))
   const defaults = materialBlocks.get(':root') ?? {}
-  const paper = materialBlocks.get('[data-editor-material="paper"]') ?? {}
+  const continuous = materialBlocks.get('[data-editor-material="continuous"]') ?? {}
+  const discrete = materialBlocks.get('[data-editor-material="discrete"]') ?? {}
 
-  it('keeps continuous editing as the attribute-free default', () => {
-    expect(EDITOR_MATERIAL_APPLICATIONS.continuous.value).toBeNull()
-    expect(EDITOR_MATERIAL_APPLICATIONS.continuous.appliesAttribute).toContain('removeAttribute')
+  it('gives Continuous an explicit flat-canvas selector', () => {
+    expect(EDITOR_MATERIAL_APPLICATIONS.continuous.value).toBe('continuous')
+    expect(EDITOR_MATERIAL_APPLICATIONS.continuous.appliesAttribute).toBe('[data-editor-material=continuous]')
     expect(defaults['--mn-editor-sheet-width']).toContain('var(--mn-editor-line-width, 784px)')
+    expect(defaults['--mn-editor-sheet-margin']).toBe('0 var(--mn-editor-sheet-margin-inline, auto)')
   })
 
-  it('aligns either material to the left without changing its vertical rhythm', () => {
+  it('flattens Continuous canvas onto the skin paper without a sheet or atmosphere', () => {
+    expect(continuous['--mn-editor-canvas-surface']).toBe('var(--mn-color-paper)')
+    expect(continuous['--mn-editor-sheet-surface']).toBe('var(--mn-color-paper)')
+    expect(continuous['--mn-editor-canvas-image']).toBe('none')
+    expect(continuous['--mn-editor-sheet-border']).toBeUndefined()
+    expect(continuous['--mn-editor-sheet-shadow']).toBeUndefined()
+  })
+
+  it('gives Discrete a distinct editor surface without making a physical page', () => {
+    expect(EDITOR_MATERIAL_APPLICATIONS.discrete.appliesAttribute).toBe('[data-editor-material=discrete]')
+    expect(discrete['--mn-editor-canvas-surface']).toBe('var(--mn-color-surface-canvas)')
+    expect(discrete['--mn-editor-sheet-surface']).toBe('var(--mn-color-surface-editor)')
+    expect(discrete['--mn-editor-sheet-margin']).toBeUndefined()
+    expect(discrete['--mn-editor-sheet-padding']).toBeUndefined()
+    expect(read('editor-material.css')).not.toContain('#fffdf8')
+    expect(read('editor-material.css')).not.toContain('1056px')
+  })
+
+  it('has only the two materials and preserves left alignment in either', () => {
+    expect(Object.keys(EDITOR_MATERIAL_APPLICATIONS).sort()).toEqual(['continuous', 'discrete'])
+    expect([...materialBlocks.keys()].sort()).toEqual([
+      ':root',
+      '[data-editor-alignment="left"]',
+      '[data-editor-material="continuous"]',
+      '[data-editor-material="discrete"]',
+    ])
     const left = materialBlocks.get('[data-editor-alignment="left"]') ?? {}
     expect(left['--mn-editor-sheet-margin-inline']).toBe('0')
-    expect(defaults['--mn-editor-sheet-margin']).toBe('0 var(--mn-editor-sheet-margin-inline, auto)')
-    expect(paper['--mn-editor-sheet-margin']).toContain('var(--mn-space-8, 2rem)')
-    expect(paper['--mn-editor-sheet-margin']).toContain('var(--mn-space-16, 4rem)')
-  })
-
-  it('registers an honest paper surface without claiming pagination', () => {
-    expect(EDITOR_MATERIAL_APPLICATIONS.paper.appliesAttribute).toBe('[data-editor-material=paper]')
-    // The page's width follows the line width (664px of text by default,
-    // plus its 76px side padding: the old 816px Letter sheet).
-    expect(paper['--mn-editor-sheet-width']).toContain('var(--mn-editor-line-width, 664px) + 152px')
-    expect(paper['--mn-editor-sheet-min-height']).toContain('1056px')
-    expect(paper['--mn-editor-sheet-surface']).toBe('#fffdf8')
-  })
-
-  it('has only the two materials, and neither draws a ruler (Eschaton, 2026-10-14)', () => {
-    expect(Object.keys(EDITOR_MATERIAL_APPLICATIONS).sort()).toEqual(['continuous', 'paper'])
-    expect([...materialBlocks.keys()].sort()).toEqual([':root', '[data-editor-alignment="left"]', '[data-editor-material="paper"]'])
     expect(read('editor-material.css')).not.toContain('ruler')
   })
 
-  it('applies and removes the editor material attribute through the canonical applier', () => {
+  it('applies either editor material attribute through the canonical applier', () => {
     const attrs = new Map<string, string>()
     const target: AttrTarget = {
       setAttribute: (name, value) => { attrs.set(name, value) },
       removeAttribute: name => { attrs.delete(name) },
     }
 
-    applyEditorMaterial({ material: 'paper', target })
-    expect(attrs.get('data-editor-material')).toBe('paper')
+    applyEditorMaterial({ material: 'discrete', target })
+    expect(attrs.get('data-editor-material')).toBe('discrete')
     applyEditorMaterial({ material: 'continuous', target })
-    expect(attrs.has('data-editor-material')).toBe(false)
+    expect(attrs.get('data-editor-material')).toBe('continuous')
   })
 
   it.each([
-    ['research', 'skin-research.css', '[data-skin="research"]', '[data-theme="dark"][data-skin="research"]', '#586f93'],
-    ['greenhouse', 'skin-greenhouse.css', '[data-skin="greenhouse"]', '[data-theme="dark"][data-skin="greenhouse"]', '#2f7d5f'],
-    ['observatory', 'skin-observatory.css', '[data-skin="observatory"]', '[data-theme="dark"][data-skin="observatory"]', '#028fad'],
-  ])('%s maps the complete material hierarchy and its own physical-page accent', (
+    ['research', 'skin-research.css', '[data-skin="research"]', '[data-theme="dark"][data-skin="research"]'],
+    ['greenhouse', 'skin-greenhouse.css', '[data-skin="greenhouse"]', '[data-theme="dark"][data-skin="greenhouse"]'],
+    ['observatory', 'skin-observatory.css', '[data-skin="observatory"]', '[data-theme="dark"][data-skin="observatory"]'],
+  ])('%s maps the complete surface hierarchy without a physical-page branch', (
     _skin,
     file,
     lightSelector,
     darkSelector,
-    paperAccent,
   ) => {
     const blocks = parseBlocks(read(file))
     const light = blocks.get(lightSelector) ?? {}
@@ -817,7 +957,6 @@ describe('@shrubbery/tokens — editor material axis', () => {
       expect(light[role], `${role} light`).toBeDefined()
       expect(dark[role], `${role} dark`).toBeDefined()
     }
-    expect(resolveRef(light['--mn-editor-paper-accent'])).toBe(paperAccent)
   })
 })
 
@@ -1046,6 +1185,10 @@ describe('@shrubbery/tokens — the {skin,theme} → root-attribute applier', ()
       '[data-skin] absent (removeAttribute)',
     )
     expect(SKIN_APPLICATIONS.research.appliesAttribute).toBe('[data-skin=research]')
+    expect(SKIN_APPLICATIONS.risograph.appliesAttribute).toBe('[data-skin=risograph]')
+    expect(SKIN_APPLICATIONS.vesper.appliesAttribute).toBe('[data-skin=vesper]')
+    expect(SKIN_APPLICATIONS.prophecy.appliesAttribute).toBe('[data-skin=prophecy]')
+    expect(SKIN_APPLICATIONS.electricity.appliesAttribute).toBe('[data-skin=electricity]')
     expect(SKIN_APPLICATIONS.greenhouse.appliesAttribute).toBe('[data-skin=greenhouse]')
     expect(SKIN_APPLICATIONS.observatory.appliesAttribute).toBe('[data-skin=observatory]')
     expect(THEME_APPLICATIONS.dark.appliesAttribute).toBe('[data-theme=dark]')
@@ -1071,9 +1214,13 @@ describe('@shrubbery/tokens — the {skin,theme} → root-attribute applier', ()
     expect(attrs.get('data-theme')).toBe('light')
   })
 
-  it('defines a single-skin visual-identity cycle (Garden only)', () => {
-    expect(VISUAL_IDENTITY_SKINS).toEqual(['garden'])
-    expect(nextVisualIdentitySkin('garden')).toBe('garden')
+  it('cycles the five global visual identities, leaving app-owned skins out', () => {
+    expect(VISUAL_IDENTITY_SKINS).toEqual(['garden', 'vesper', 'prophecy', 'electricity', 'risograph'])
+    expect(nextVisualIdentitySkin('garden')).toBe('vesper')
+    expect(nextVisualIdentitySkin('vesper')).toBe('prophecy')
+    expect(nextVisualIdentitySkin('prophecy')).toBe('electricity')
+    expect(nextVisualIdentitySkin('electricity')).toBe('risograph')
+    expect(nextVisualIdentitySkin('risograph')).toBe('garden')
     expect(nextVisualIdentitySkin('research')).toBe('garden')
   })
 
@@ -1174,7 +1321,7 @@ describe('@shrubbery/tokens — the CSS actually parses', () => {
   // suite; only the organism build test caught it.
   it.each([
     'semantic.css', 'reference.css', 'component.css', 'theme-dark.css',
-    'skin-garden.css', 'z-layers.css', 'tokens.css',
+    'skin-garden.css', 'skin-risograph.css', 'skin-vesper.css', 'skin-prophecy.css', 'skin-electricity.css', 'z-layers.css', 'tokens.css',
   ])('%s has balanced comments and braces', (file) => {
     const css = read(file)
     const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, '')

@@ -187,7 +187,7 @@ export function groupFilePaneSections(
       out.push({
         id: GENERATED_FILE_PANE_SECTION_ID,
         label: GENERATED_FILE_PANE_SECTION_LABEL,
-        icon: 'leaf',
+        icon: 'cpu-bolt',
         nodes: generated,
         count: countLeaves(generated),
         emptyLabel: 'Nothing yet',

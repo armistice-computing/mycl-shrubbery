@@ -42,7 +42,7 @@ export class MnDailyNoteRow extends SkinAware(LitElement) {
       min-width: 0;
       padding: var(--mn-space-2, 8px) var(--mn-space-3, 12px);
       border-left: 2px solid transparent;
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       cursor: pointer;
       outline: none;
       transition:
@@ -160,7 +160,7 @@ export class MnDailyNoteRow extends SkinAware(LitElement) {
       flex: 0 0 auto;
       padding: 0 4px;
       border: 0;
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: transparent;
       color: var(--mn-color-text-tertiary, #6b7280);
       cursor: pointer;
@@ -191,11 +191,13 @@ export class MnDailyNoteRow extends SkinAware(LitElement) {
 
     :host([compact]) .row {
       gap: 6px;
-      height: 36px;
+      /* 36px in the sidebar; Home sets the --mn-daily-pill-* sizes a step up
+         (Eschaton, 12/04: the sidebar's must not grow with Home's). */
+      height: var(--mn-daily-pill-height, 36px);
       box-sizing: border-box;
-      padding: 0 4px 0 12px;
+      padding: 0 4px 0 var(--mn-daily-pill-inset, 12px);
       border: 1px solid var(--mn-color-rule, var(--mn-color-border-subtle, #d8ded9));
-      border-radius: 999px;
+      border-radius: var(--mn-radius-pill, 8px);
       background: var(--mn-color-surface-raised, #fbfaf6);
     }
 
@@ -205,11 +207,11 @@ export class MnDailyNoteRow extends SkinAware(LitElement) {
     }
 
     :host([compact]) .title {
-      font-size: var(--mn-text-sm, 0.875rem);
+      font-size: var(--mn-daily-pill-text, var(--mn-text-sm, 0.875rem));
     }
 
     :host([compact]) .placeholder {
-      font-size: var(--mn-text-xs, 12px);
+      font-size: var(--mn-daily-pill-hint, var(--mn-text-xs, 12px));
     }
 
     :host([compact]) .controls-prev-next {
@@ -223,6 +225,8 @@ export class MnDailyNoteRow extends SkinAware(LitElement) {
   @property({ type: String }) locale = 'en-US'
   /** One pill for a horizontal row of controls: a short date, no edit time. */
   @property({ type: Boolean, reflect: true }) compact = false
+  /** The calendar icon's size; Home's top bar asks for 18. */
+  @property({ type: Number, attribute: 'icon-size' }) iconSize = 16
 
   private get isToday(): boolean {
     return this.displayedDate !== '' && this.displayedDate === this.todayKey
@@ -335,7 +339,7 @@ export class MnDailyNoteRow extends SkinAware(LitElement) {
         @click=${this.onRowClick}
         @keydown=${this.onKeydown}
       >
-        <span class="leading-icon">${icon('calendar-days', { size: 16 })}</span>
+        <span class="leading-icon">${icon('calendar-days', { size: this.iconSize })}</span>
         <span class="title" part="title">${this.compact ? this.formatCompactTitle() : this.formatTitle()}</span>
         ${this.compact ? nothing : html`<span class="spacer"></span>`}
         ${this.isEmpty

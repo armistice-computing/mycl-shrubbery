@@ -94,8 +94,10 @@ export const AGENT_SCOPE_GROUPS: readonly AgentScopeGroup[] = [
   },
   {
     id: 'memory',
-    label: 'Memory and the Song',
-    description: 'Read and add memories, the Song and the Diary.',
+    // Eschaton (12/04): the group that lets an agent keep its continuity
+    // between sessions, recommended above the rest.
+    label: 'Memory and Continuity (highly recommended)',
+    description: 'Read and add memories, the Song and the Diary, so the agent keeps its continuity between sessions.',
     scopes: ['memory.read', 'memory.write'],
   },
   {
@@ -152,7 +154,8 @@ export const AGENT_ACCESS_CHOICES: readonly AgentAccessChoice[] = [
   {
     kind: 'full',
     label: 'Full access',
-    description: 'Read and write every graph on this computer, including deleting documents and whole graphs, and writing to the Song and values. Recommended for your own agent.',
+    // Not "every graph on this computer": a key can be limited to graphs.
+    description: 'Read and write, including deleting documents and whole graphs, and writing to the Song and values. Recommended for your own agent.',
   },
   {
     kind: 'read-only',
@@ -175,6 +178,159 @@ export const DEVELOPER_ACCESS: AgentAccessChoice = {
   kind: 'developer',
   label: 'Developer (everything)',
   description: 'Every tool the app has, including the ones that move raw data in and out.',
+}
+
+/**
+ * Which toolkit the key gets (Eschaton's words, 12/04). Frontier is Mycl's
+ * full tool list. Compact and Minimal are gardend's kits (mcp_kits.rs, grant
+ * profiles of the same names): simpler tools with plain answers, not a
+ * cut-down copy of the full list. The access list applies to Frontier only
+ * until gardend takes an access level for a kit.
+ */
+export type AgentToolkit = 'frontier' | 'compact' | 'minimal'
+
+export interface AgentToolkitChoice {
+  readonly toolkit: AgentToolkit
+  readonly label: string
+  readonly description: string
+}
+
+export const AGENT_TOOLKIT_CHOICES: readonly AgentToolkitChoice[] = [
+  {
+    toolkit: 'frontier',
+    label: 'Frontier',
+    description: 'Mycl\'s advanced toolkit. Best for Claude, ChatGPT, Gemini and other frontier models.',
+  },
+  {
+    toolkit: 'compact',
+    label: 'Compact',
+    description: 'A simpler toolkit optimized for clarity and token efficiency. Best for local models like Gemma or Qwen, or fast models like Haiku.',
+  },
+  {
+    toolkit: 'minimal',
+    label: 'Minimal',
+    description: 'The smallest kit, for the smallest models.',
+  },
+]
+
+/**
+ * The app to show first for a new key. Minimal is for the smallest models,
+ * which run locally, so LM Studio. Compact is also for fast hosted models
+ * (Haiku), so it keeps the person's last choice. Frontier keeps it too,
+ * unless that was LM Studio.
+ */
+export function harnessFor(toolkit: AgentToolkit, current: AgentHarness): AgentHarness {
+  if (toolkit === 'minimal') return 'lmstudio'
+  if (toolkit === 'frontier' && current === 'lmstudio') return 'claude-code'
+  return current
+}
+
+/** The toolkit a stored key has, from its grant profile. */
+export function toolkitOf(grantProfileId: string | null | undefined): AgentToolkit {
+  return grantProfileId === 'compact' || grantProfileId === 'minimal' ? grantProfileId : 'frontier'
+}
+
+/**
+ * What a Compact or Minimal key may do (gardend's `kitAccess`, garden main
+ * 8b54aaf): a preset level narrows the kit's scopes, and the kit lists only
+ * the tools the key may call. 'custom' is a key made from chosen scope groups
+ * instead (sent as `scopes`). 'delete' is Compact's alone. A new key starts
+ * at its kit's fullest preset (Eschaton, 12/04).
+ */
+export type AgentKitAccess = 'read' | 'write' | 'delete' | 'custom'
+export type AgentKitPreset = Exclude<AgentKitAccess, 'custom'>
+export type AgentKit = Exclude<AgentToolkit, 'frontier'>
+
+export interface AgentKitAccessChoice {
+  readonly access: AgentKitPreset
+  readonly label: string
+  readonly description: string
+}
+
+const KIT_READ: AgentKitAccessChoice = {
+  access: 'read',
+  label: 'Read only',
+  // Eschaton's ruling 12/04: Read only leaves out the Geist writes too, and
+  // the choice says so. "In your graphs": a key with several graphs can
+  // still switch its own starting graph (Gamma's review, 12/04).
+  description: 'Reads and searches. Nothing in your graphs changes. It leaves out the agent\'s memory tools (notes, the Song, the Diary and values), so it keeps nothing between sessions.',
+}
+
+/** Writing to an existing page replaces its text (mcp_kits.rs doc_write), so no level says pages are safe. */
+const KIT_WRITE_DESCRIPTION = 'Writes and rewrites pages and keeps its notes and Song. It can replace a page\'s text, but it can\'t delete a page.'
+
+export const KIT_ACCESS_CHOICES: Readonly<Record<AgentKit, readonly AgentKitAccessChoice[]>> = {
+  compact: [
+    KIT_READ,
+    { access: 'write', label: 'Read and write, can\'t delete pages', description: KIT_WRITE_DESCRIPTION },
+    { access: 'delete', label: 'Read, write and delete pages', description: 'Everything above, and it can delete pages. Never folders or graphs.' },
+  ],
+  minimal: [
+    KIT_READ,
+    { access: 'write', label: 'Read and write', description: KIT_WRITE_DESCRIPTION },
+  ],
+}
+
+export const KIT_CUSTOM_CHOICE = { label: 'Custom', description: 'Choose what this agent may do.' } as const
+
+/** The scopes each kit can hold: its profile's `scopes` in gardend's manifest (the ceiling). */
+export type KitCeilings = Readonly<Record<AgentKit, readonly string[]>>
+
+/** Kit ceilings from gardend's `GET /manifest`, or null when a kit profile is missing. */
+export function kitCeilingsFrom(manifest: unknown): KitCeilings | null {
+  const profiles = manifest && typeof manifest === 'object' ? (manifest as { grantProfiles?: unknown }).grantProfiles : null
+  if (!Array.isArray(profiles)) return null
+  const scopesOf = (id: AgentKit): string[] | null => {
+    const profile = profiles.find(entry => entry && typeof entry === 'object' && (entry as { id?: unknown }).id === id) as { scopes?: unknown } | undefined
+    return Array.isArray(profile?.scopes) ? profile!.scopes.filter((scope): scope is string => typeof scope === 'string') : null
+  }
+  const compact = scopesOf('compact')
+  const minimal = scopesOf('minimal')
+  return compact && minimal ? { compact, minimal } : null
+}
+
+/** The group every Custom kit key holds: nearly every kit tool reads a page first (Gamma, 12/04). */
+export const KIT_REQUIRED_GROUP = 'read-documents'
+
+/** What a group means for a kit key, where that is narrower than for a Frontier key. */
+const KIT_GROUP_DESCRIPTIONS: Readonly<Record<string, string>> = {
+  delete: 'Delete pages. Never folders or graphs.',
+}
+
+export interface KitScopeGroup {
+  readonly id: string
+  readonly label: string
+  readonly description: string
+  /** The group's scopes that the kit can hold; only these are sent. */
+  readonly scopes: readonly string[]
+}
+
+/**
+ * The Custom groups a kit can offer: each group narrowed to the kit's
+ * ceiling (gardend refuses a scope outside it), and left out when nothing of
+ * it fits.
+ */
+export function kitScopeGroups(ceiling: readonly string[]): KitScopeGroup[] {
+  const allowed = new Set(ceiling)
+  return AGENT_SCOPE_GROUPS.flatMap(group => {
+    const scopes = group.scopes.filter(scope => allowed.has(scope))
+    if (scopes.length === 0) return []
+    return [{ id: group.id, label: group.label, description: KIT_GROUP_DESCRIPTIONS[group.id] ?? group.description, scopes }]
+  })
+}
+
+/** The scopes a Custom kit key asks for: the chosen groups' fitting scopes, reading always included. */
+export function kitCustomScopes(ceiling: readonly string[], groupIds: Iterable<string>): string[] {
+  const chosen = new Set(groupIds)
+  chosen.add(KIT_REQUIRED_GROUP)
+  const scopes = kitScopeGroups(ceiling).filter(group => chosen.has(group.id)).flatMap(group => group.scopes)
+  return [...new Set(scopes)]
+}
+
+/** A kit key's starting level: its fullest preset. */
+export function defaultKitAccess(toolkit: AgentKit): AgentKitPreset {
+  const choices = KIT_ACCESS_CHOICES[toolkit]
+  return choices[choices.length - 1]!.access
 }
 
 function withMcp(scopes: Iterable<string>): string[] {
@@ -203,18 +359,47 @@ export const AGENT_EXPIRY_CHOICES: readonly { readonly days: number; readonly la
 ]
 export const DEFAULT_AGENT_EXPIRY_DAYS = 90
 
-/** The body for `POST /owner/connectors`. */
-export type CreateAgentRequest =
+/**
+ * The body for `POST /owner/connectors`. `graphIds` limits the key to those
+ * graphs (the first is its home); absent means every graph. A small-model
+ * kit needs at least one (gardend refuses it otherwise).
+ */
+export type CreateAgentRequest = (
   | { readonly label: string; readonly expiresInDays: number; readonly grantProfileId: 'garden' | 'developer' }
+  | { readonly label: string; readonly expiresInDays: number; readonly grantProfileId: AgentKit; readonly kitAccess: AgentKitPreset }
+  | { readonly label: string; readonly expiresInDays: number; readonly grantProfileId: AgentKit; readonly scopes: readonly string[] }
   | { readonly label: string; readonly expiresInDays: number; readonly scopes: readonly string[] }
+) & { readonly graphIds?: readonly string[] }
+
+export interface AgentKeyLimits {
+  /** Which toolkit the key gets. */
+  readonly toolkit?: AgentToolkit
+  /** A Compact or Minimal key's level; absent = the kit's fullest. */
+  readonly kitAccess?: AgentKitAccess
+  /** A Custom kit key's scopes (kitCustomScopes); sent instead of a level. */
+  readonly kitScopes?: readonly string[]
+  /** The graphs the key may reach, home first; empty or absent = every graph. */
+  readonly graphIds?: readonly string[]
+}
 
 export function createAgentRequest(
   label: string,
   kind: AgentAccessKind,
   customGroups: Iterable<string> = [],
   expiresInDays: number = DEFAULT_AGENT_EXPIRY_DAYS,
+  limits: AgentKeyLimits = {},
 ): CreateAgentRequest {
-  const base = { label: label.trim(), expiresInDays }
+  const graphIds = (limits.graphIds ?? []).filter(id => id.trim())
+  const base = { label: label.trim(), expiresInDays, ...(graphIds.length ? { graphIds } : {}) }
+  const toolkit = limits.toolkit ?? 'frontier'
+  if (toolkit !== 'frontier') {
+    if (limits.kitAccess === 'custom' && limits.kitScopes?.length) {
+      return { ...base, grantProfileId: toolkit, scopes: [...limits.kitScopes] }
+    }
+    const allowed: readonly AgentKitAccess[] = KIT_ACCESS_CHOICES[toolkit].map(choice => choice.access)
+    const kitAccess = limits.kitAccess && limits.kitAccess !== 'custom' && allowed.includes(limits.kitAccess) ? limits.kitAccess : defaultKitAccess(toolkit)
+    return { ...base, grantProfileId: toolkit, kitAccess }
+  }
   switch (kind) {
     case 'full': return { ...base, grantProfileId: 'garden' }
     case 'developer': return { ...base, grantProfileId: 'developer' }
@@ -234,6 +419,12 @@ export interface AgentRecord {
   readonly expiresAt: string
   readonly revokedAt: string | null
   readonly active: boolean
+  /** The graphs the key is limited to; empty when it reaches every graph. */
+  readonly graphIds: readonly string[]
+  /** A Compact or Minimal key's level, as gardend reports it; null otherwise or on an older node. */
+  readonly kitAccess: AgentKitAccess | null
+  /** A kit key's scopes that decide its tools (without mcp.tools.*); null when not reported. */
+  readonly kitScopes: readonly string[] | null
 }
 
 function text(value: unknown): string | null {
@@ -254,7 +445,79 @@ export function agentRecordFrom(value: unknown): AgentRecord | null {
     expiresAt: text(record.expiresAt) ?? text(record.expires_at) ?? '',
     revokedAt: text(record.revokedAt) ?? text(record.revoked_at),
     active: record.active !== false,
+    graphIds: Array.isArray(record.graphIds) ? record.graphIds.filter((g): g is string => typeof g === 'string' && !!g.trim()) : [],
+    kitAccess: kitAccessFrom(record.kitAccess ?? record.kit_access),
+    kitScopes: Array.isArray(record.kitScopes) ? record.kitScopes.filter((scope): scope is string => typeof scope === 'string') : null,
   }
+}
+
+function kitAccessFrom(value: unknown): AgentKitAccess | null {
+  return value === 'read' || value === 'write' || value === 'delete' || value === 'custom' ? value : null
+}
+
+/**
+ * Whether gardend made the key it was asked for. A node that predates
+ * `kitAccess` ignores the field and makes the kit's fullest key, which would
+ * leave a key the person chose as read-only able to write. A narrower level
+ * that does not come back as asked is not what the person chose.
+ */
+export function kitAccessHonoured(request: CreateAgentRequest, record: Pick<AgentRecord, 'kitAccess' | 'kitScopes'>): boolean {
+  if (!('grantProfileId' in request) || (request.grantProfileId !== 'compact' && request.grantProfileId !== 'minimal')) return true
+  if ('kitAccess' in request) {
+    if (request.kitAccess === defaultKitAccess(request.grantProfileId)) return true
+    return record.kitAccess === request.kitAccess
+  }
+  // Custom: the stored scopes must be exactly the ones sent (gardend reports
+  // them without its own mcp.tools.* pair; compared as sets).
+  if (record.kitAccess !== 'custom' || !record.kitScopes) return false
+  const sent = new Set(request.scopes.filter(scope => !scope.startsWith('mcp.tools.')))
+  const stored = new Set(record.kitScopes)
+  return sent.size === stored.size && [...sent].every(scope => stored.has(scope))
+}
+
+/** One graph the key form can offer. */
+export interface AgentGraphOption {
+  readonly graphId: string
+  readonly title: string
+}
+
+/** Rows of gardend's `GET /graphs` (a bare array or `{ items }`) as picker options. */
+export function agentGraphOptionsFrom(value: unknown): AgentGraphOption[] {
+  const rows = Array.isArray(value)
+    ? value
+    : value && typeof value === 'object' && Array.isArray((value as { items?: unknown }).items)
+      ? (value as { items: unknown[] }).items
+      : []
+  const out: AgentGraphOption[] = []
+  for (const row of rows) {
+    if (!row || typeof row !== 'object') continue
+    const record = row as Record<string, unknown>
+    if (record.status === 'deleted') continue
+    // gardend refuses to limit a key to a graph with no identity record
+    // (key_graph_limit.rs); a node that sends the field and leaves it blank
+    // is saying so. A node that sends no such field keeps every graph.
+    const incarnation = 'graph_incarnation' in record ? record.graph_incarnation : 'graphIncarnation' in record ? record.graphIncarnation : undefined
+    if (incarnation !== undefined && !text(incarnation)) continue
+    const graphId = text(record.graphId) ?? text(record.graph_id) ?? text(record.id)
+    if (!graphId || out.some(option => option.graphId === graphId)) continue
+    out.push({ graphId, title: text(record.title) ?? text(record.name) ?? graphId })
+  }
+  return out
+}
+
+/**
+ * Where a key works, for its row in the list: "All graphs" or the titles.
+ * `loaded` says the graph list is in, so a missing id means a deleted graph
+ * (gardend's summary keeps listing it; the key just stops working there).
+ * Before the list arrives, a limited key's cell is left blank.
+ */
+export function agentGraphsLabel(graphIds: readonly string[], options: readonly AgentGraphOption[], loaded = true): string {
+  if (graphIds.length === 0) return 'All graphs'
+  if (!loaded) return ''
+  const live = graphIds.flatMap(id => options.find(option => option.graphId === id)?.title ?? [])
+  if (live.length === 0) return 'No longer works: its graphs were deleted'
+  const gone = graphIds.length - live.length
+  return gone ? `${live.join(', ')} (${gone} deleted)` : live.join(', ')
 }
 
 function sameScopes(a: readonly string[], b: readonly string[]): boolean {
@@ -273,11 +536,19 @@ const PROFILE_LABELS: Readonly<Record<string, string>> = {
   mu: 'Mu',
   'angel-graph': 'Angel (graph)',
   'angel-code': 'Angel (code)',
+  compact: 'Compact',
+  minimal: 'Minimal',
   'rdf-admin': 'RDF admin',
 }
 
 /** How the list names a credential's reach. */
-export function agentAccessLabel(record: Pick<AgentRecord, 'grantProfileId' | 'scopes'>): string {
+export function agentAccessLabel(record: Pick<AgentRecord, 'grantProfileId' | 'scopes'> & { readonly kitAccess?: AgentKitAccess | null }): string {
+  const toolkit = toolkitOf(record.grantProfileId)
+  if (toolkit !== 'frontier' && record.kitAccess) {
+    if (record.kitAccess === 'custom') return `${PROFILE_LABELS[toolkit]} · ${KIT_CUSTOM_CHOICE.label}`
+    const level = KIT_ACCESS_CHOICES[toolkit].find(choice => choice.access === record.kitAccess)
+    return level ? `${PROFILE_LABELS[toolkit]} · ${level.label}` : PROFILE_LABELS[toolkit]!
+  }
   if (record.grantProfileId) return PROFILE_LABELS[record.grantProfileId] ?? record.grantProfileId
   if (sameScopes(record.scopes, READ_ONLY_SCOPES)) return 'Read only'
   if (sameScopes(record.scopes, READ_WRITE_SCOPES)) return 'Read and write, no deleting'
@@ -307,6 +578,8 @@ export interface AgentRow {
   readonly created: string
   readonly expires: string
   readonly state: AgentRowState
+  /** The graphs the key is limited to; empty when it reaches every graph. */
+  readonly graphIds: readonly string[]
 }
 
 function agentMillis(value: string): number {
@@ -337,6 +610,7 @@ export function agentRows(records: readonly AgentRecord[], locale?: string, now:
       created: formatAgentDate(record.createdAt, locale),
       expires: formatAgentDate(record.expiresAt, locale),
       state: agentRowState(record, now),
+      graphIds: record.graphIds,
     }))
 }
 
@@ -377,7 +651,7 @@ export const DEFAULT_LAUNCH_INFO: AgentLaunchInfo = {
   envNames: ['GARDEN_MCP_TOKEN'],
 }
 
-export type AgentHarness = 'claude-code' | 'claude-desktop' | 'codex' | 'cursor' | 'gemini' | 'kimi' | 'other'
+export type AgentHarness = 'claude-code' | 'claude-desktop' | 'codex' | 'cursor' | 'gemini' | 'kimi' | 'lmstudio' | 'other'
 
 export const AGENT_HARNESSES: readonly { readonly id: AgentHarness; readonly label: string }[] = [
   { id: 'claude-code', label: 'Claude Code' },
@@ -386,6 +660,7 @@ export const AGENT_HARNESSES: readonly { readonly id: AgentHarness; readonly lab
   { id: 'cursor', label: 'Cursor' },
   { id: 'gemini', label: 'Gemini CLI' },
   { id: 'kimi', label: 'Kimi Code' },
+  { id: 'lmstudio', label: 'LM Studio' },
   { id: 'other', label: 'Other app' },
 ]
 
@@ -458,8 +733,10 @@ export function agentConfigSnippet(
         `Arguments: ${launch.args.join(' ')}`,
         `Environment variable: ${envName}=${token}`,
       ].join('\n')
+    // LM Studio reads Cursor's mcp.json notation (lmstudio.ai/docs/app/mcp).
     case 'claude-desktop':
     case 'gemini':
+    case 'lmstudio':
       return mcpServersJson(name, launch, { [envName]: token })
     // Cursor's field table marks `type` required for stdio (cursor.com/docs/context/mcp).
     case 'cursor':
@@ -485,6 +762,7 @@ export function agentConfigHint(harness: AgentHarness): string {
     case 'cursor': return 'Add this to ~/.cursor/mcp.json (or merge the entry into its mcpServers block if the file has one), then turn the server on under Customize in Cursor\'s sidebar.'
     case 'gemini': return 'Add this to ~/.gemini/settings.json (or merge the entry into its mcpServers block if the file has one), then restart Gemini CLI. Type /mcp to check that it is there.'
     case 'kimi': return 'Add this to ~/.kimi-code/mcp.json (or merge the entry into its mcpServers block if the file has one), then restart Kimi Code.'
+    case 'lmstudio': return 'In LM Studio (0.3.17 or later), open the Program tab in the right sidebar, choose Install, then Edit mcp.json. Add this entry inside its mcpServers block and save.'
     case 'other': return 'In your agent app\'s MCP settings, add a local (stdio) server with these three pieces.'
   }
 }

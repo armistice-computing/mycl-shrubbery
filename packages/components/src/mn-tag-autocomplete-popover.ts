@@ -45,7 +45,7 @@ export class MnTagAutocompletePopover extends SkinAware(LitElement) {
       max-height: var(--mn-tag-autocomplete-max-height, 280px);
       overflow-y: auto;
       border: 1px solid var(--mn-color-border-subtle, #e5e7eb);
-      border-radius: var(--mn-radius-lg, 8px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-raised, #fff);
       color: var(--mn-color-text-primary, #111827);
       box-shadow: var(--mn-shadow-md, 0 4px 12px rgba(0, 0, 0, 0.08));
@@ -132,7 +132,7 @@ export class MnTagAutocompletePopover extends SkinAware(LitElement) {
 
     .hint kbd {
       padding: 1px 4px;
-      border-radius: var(--mn-radius-sm, 3px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-hover, #f3f4f6);
       color: var(--mn-color-text-secondary, #4b5563);
       font-family: var(--mn-font-mono, ui-monospace, monospace);

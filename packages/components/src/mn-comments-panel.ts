@@ -124,7 +124,7 @@ export class MnCommentsPanel extends SkinAware(LitElement) {
       min-width: 22px;
       height: 20px;
       padding: 0 7px;
-      border-radius: var(--mn-radius-full, 999px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-warning-surface, #fff7ed);
       color: var(--mn-color-warning-strong, #9a3412);
       font-size: var(--mn-text-xs, 12px);
@@ -153,7 +153,7 @@ export class MnCommentsPanel extends SkinAware(LitElement) {
       width: 100%;
       padding: var(--mn-space-3, 12px);
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: var(--mn-radius-lg, 8px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-warm, var(--mn-color-surface-base, #fff));
       color: inherit;
       text-align: left;
@@ -177,7 +177,7 @@ export class MnCommentsPanel extends SkinAware(LitElement) {
       margin-bottom: var(--mn-space-2, 8px);
       padding: var(--mn-space-2, 8px);
       border-left: 2px solid var(--mn-color-warning-border, #f59e0b);
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-warning-surface, #fff7ed);
       color: var(--mn-color-text-secondary, #4b5563);
       font-family: var(--mn-font-serif, Georgia, serif);
@@ -212,7 +212,7 @@ export class MnCommentsPanel extends SkinAware(LitElement) {
     .comment-text {
       margin: calc(-1 * var(--mn-space-2, 8px));
       padding: var(--mn-space-2, 8px);
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       color: var(--mn-color-text-primary, #111827);
       font-family: var(--mn-font-serif, Georgia, serif);
       font-size: var(--mn-text-sm, 13px);
@@ -234,7 +234,7 @@ export class MnCommentsPanel extends SkinAware(LitElement) {
       min-height: 64px;
       padding: var(--mn-space-2, 8px);
       border: 2px solid var(--mn-color-warning-border, #f59e0b);
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-base, #fff);
       color: var(--mn-color-text-primary, #111827);
       font: inherit;
@@ -271,7 +271,7 @@ export class MnCommentsPanel extends SkinAware(LitElement) {
       min-height: 26px;
       padding: 0 var(--mn-space-2, 8px);
       border: 0;
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: var(--mn-color-text-muted, #6b7280);
       cursor: pointer;

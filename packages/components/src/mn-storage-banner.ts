@@ -57,7 +57,7 @@ export class MnStorageBanner extends SkinAware(LitElement) {
       gap: var(--mn-space-3, 12px);
       margin: var(--mn-space-2, 8px) var(--mn-space-4, 16px) 0;
       padding: var(--mn-space-3, 12px) var(--mn-space-4, 16px);
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       font-size: var(--mn-type-ui-size, var(--mn-text-sm, 13px));
       line-height: 1.5;
       animation: mn-storage-banner-in 300ms ease-out;
@@ -112,7 +112,7 @@ export class MnStorageBanner extends SkinAware(LitElement) {
       gap: var(--mn-space-1, 4px);
       padding: var(--mn-space-1-5, 6px) var(--mn-space-3, 12px);
       border: 0;
-      border-radius: var(--mn-radius-full, 999px);
+      border-radius: var(--mn-radius-control, 6px);
       cursor: pointer;
       font-size: var(--mn-type-ui-size, var(--mn-text-sm, 13px));
       font-weight: 600;
@@ -147,7 +147,7 @@ export class MnStorageBanner extends SkinAware(LitElement) {
       justify-content: center;
       padding: 0;
       border: 0;
-      border-radius: var(--mn-radius-default, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: transparent;
       cursor: pointer;
       opacity: 0.65;

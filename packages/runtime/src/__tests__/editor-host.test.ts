@@ -56,13 +56,28 @@ describe('computeHostVars — pure rect math (R-FIXED-CB)', () => {
     expect(cssText).toMatch(/\.code-block-wrapper\s*\{[^}]*margin:\s*0 0 var\(--mn-editor-block-gap, var\(--mn-space-2, 0\.5rem\)\)/)
   })
 
-  it('reflects the paper page and zen mode without relying on :host-context', async () => {
-    document.documentElement.dataset.editorMaterial = 'paper'
+  it('rests blank paragraphs as dashes and restores the focused editing line', () => {
+    const cssText = ShEditorHost.styles.cssText
+    expect(cssText).toMatch(/>\s*p\[data-block-empty\]:not\(:only-child\)\s*\{[^}]*line-height:\s*var\(--mn-editor-empty-rest-height, 10px\)/)
+    expect(cssText).toMatch(/>\s*p\[data-block-empty\]:not\(:only-child\)::before\s*\{[^}]*width:\s*5px;[^}]*height:\s*2px;/)
+    expect(cssText).toContain('p[data-block-empty]:not(:only-child):has(+ p[data-block-empty])')
+    expect(cssText).toMatch(/\.ProseMirror:focus\s*>\s*p\[data-block-empty\]\[data-block-focused\]\s*\{[^}]*line-height:\s*var\(--mn-editor-line-height/)
+    expect(cssText).toMatch(/\.ProseMirror:focus\s*>\s*p\[data-block-empty\]\[data-block-focused\]::before\s*\{[^}]*width:\s*5px;[^}]*height:\s*5px;/)
+  })
+
+  it('left-aligns heading dots with paragraph dots and resting dashes', () => {
+    const cssText = ShEditorHost.styles.cssText
+    expect(cssText).toMatch(/>\s*p::before,[\s\S]*?left:\s*var\(--mn-space-2, 0\.5rem\)/)
+    expect(cssText).not.toContain('var(--mn-space-2, 0.5rem) - 1.5px')
+  })
+
+  it('reflects Discrete and zen mode without relying on :host-context', async () => {
+    document.documentElement.dataset.editorMaterial = 'discrete'
     const host = document.createElement('sh-editor-host') as ShEditorHost
     document.body.appendChild(host)
-    expect(host.getAttribute('editor-material')).toBe('paper')
+    expect(host.getAttribute('editor-material')).toBe('discrete')
     expect(host.hasAttribute('data-editor-material')).toBe(false)
-    expect(ShEditorHost.styles.cssText).toContain(":host([editor-material='paper'])")
+    expect(ShEditorHost.styles.cssText).not.toContain("[editor-material='paper']")
     expect(ShEditorHost.styles.cssText).not.toContain('classic-word')
     expect(ShEditorHost.styles.cssText).not.toContain('ruler')
     expect(ShEditorHost.styles.cssText).not.toContain(':host-context([data-editor-material')

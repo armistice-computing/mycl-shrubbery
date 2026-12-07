@@ -82,7 +82,7 @@ export class MnCommentPopover extends SkinAware(LitElement) {
       max-width: 320px;
       padding: var(--mn-space-3, 12px);
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: var(--mn-radius-lg, 8px);
+      border-radius: var(--mn-radius-popover, 12px);
       background: var(--mn-color-surface-base, #fff);
       box-shadow: var(--mn-shadow-popover, 0 12px 32px rgba(15, 23, 42, 0.18));
       box-sizing: border-box;
@@ -108,7 +108,7 @@ export class MnCommentPopover extends SkinAware(LitElement) {
       border-right: 0;
       border-bottom: 0;
       border-left: 0;
-      border-radius: var(--mn-radius-lg, 8px) var(--mn-radius-lg, 8px) 0 0;
+      border-radius: var(--mn-radius-popover, 12px) var(--mn-radius-popover, 12px) 0 0;
     }
 
     .header {
@@ -197,7 +197,7 @@ export class MnCommentPopover extends SkinAware(LitElement) {
     .comment-text.editable {
       margin: calc(-1 * var(--mn-space-2, 8px));
       padding: var(--mn-space-2, 8px);
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       cursor: text;
     }
 

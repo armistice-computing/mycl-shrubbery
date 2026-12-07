@@ -13,6 +13,7 @@ import { customElement, property } from 'lit/decorators.js'
 import { SkinAware } from './skin-aware.js'
 import { icon, iconStyles, type IconName } from './icons.js'
 import type { MnPdfReaderView, MnPdfSurfaceMode } from './mn-pdf-reader.js'
+import { midText, midTextStyles } from '@shrubbery/nucleus/mid-text'
 import './mn-empty-state.js'
 import './mn-loading.js'
 import './mn-excalidraw-canvas.js'
@@ -100,7 +101,7 @@ function kindLabel(kind: MnArtifactViewKind): string {
 
 @customElement('mn-artifact-view')
 export class MnArtifactView extends SkinAware(LitElement) {
-  static styles = css`
+  static styles = [midTextStyles, css`
     ${unsafeCSS(iconStyles)}
 
     :host {
@@ -283,7 +284,7 @@ export class MnArtifactView extends SkinAware(LitElement) {
       width: min(460px, 100%);
     }
 
-  `
+  `]
 
   @property({ type: String }) graphId = ''
   @property({ type: String }) artifactId = ''
@@ -453,7 +454,7 @@ export class MnArtifactView extends SkinAware(LitElement) {
         <header class="header">
           <span class="glyph" aria-hidden="true">${icon(kindIcon(kind), { size: 19 })}</span>
           <span class="title-wrap">
-            <h2 class="title">${title}</h2>
+            <h2 class="title">${midText(title)}</h2>
             <span class="meta">
               <span>${label}</span>
               ${mime ? html`<span class="dot" aria-hidden="true"></span><span>${mime}</span>` : nothing}

@@ -135,7 +135,7 @@ export class MnShortcutsDialog extends SkinAware(LitElement) {
       max-height: min(720px, calc(100dvh - var(--mn-space-8, 32px)));
       overflow: hidden;
       border: 1px solid var(--mn-color-border-default, rgba(15, 23, 42, 0.16));
-      border-radius: var(--mn-radius-lg, 8px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-base, #fff);
       color: var(--mn-color-text-primary, #111827);
       box-shadow: var(--mn-shadow-modal, 0 24px 60px rgba(15, 23, 42, 0.22));
@@ -215,7 +215,7 @@ export class MnShortcutsDialog extends SkinAware(LitElement) {
       box-sizing: border-box;
       padding: var(--mn-space-2, 8px) var(--mn-space-4, 16px);
       border: 0;
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: inherit;
       font: inherit;
@@ -264,7 +264,7 @@ export class MnShortcutsDialog extends SkinAware(LitElement) {
       box-sizing: border-box;
       padding: 0 var(--mn-space-2, 8px);
       border: 1px solid var(--mn-color-border-subtle, rgba(15, 23, 42, 0.12));
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-raised, #fff);
       box-shadow: 0 1px 0 var(--mn-color-border-subtle, rgba(15, 23, 42, 0.12));
       color: var(--mn-color-text-secondary, #374151);
@@ -293,7 +293,7 @@ export class MnShortcutsDialog extends SkinAware(LitElement) {
         border-right: 0;
         border-bottom: 0;
         border-left: 0;
-        border-radius: var(--mn-radius-lg, 8px) var(--mn-radius-lg, 8px) 0 0;
+        border-radius: var(--mn-radius-surface, 12px) var(--mn-radius-surface, 12px) 0 0;
       }
 
       .header,

@@ -80,7 +80,7 @@ export class MnToast extends SkinAware(LitElement) {
       overflow: hidden;
       border: 1px solid var(--mn-color-border-default, #d1d5db);
       border-left-width: 3px;
-      border-radius: var(--mn-radius-surface, var(--mn-radius-lg, 8px));
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-raised, #fff);
       color: var(--mn-color-text-primary, #111827);
       box-shadow: var(--mn-shadow-modal, 0 18px 40px rgba(15, 23, 42, 0.16));
@@ -173,7 +173,7 @@ export class MnToast extends SkinAware(LitElement) {
     .action-button,
     .close-button {
       border: 0;
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: transparent;
       cursor: pointer;
       font: inherit;

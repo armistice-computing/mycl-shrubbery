@@ -157,7 +157,8 @@ describe('sh-center-panes controlled component', () => {
 
     // The rule that makes the flag load-bearing: an opaque overlay racing the
     // host's own teardown is not what keeps the two apart.
-    const css = (element.constructor as unknown as { styles: { cssText: string } }).styles.cssText
+    const styles = (element.constructor as unknown as { styles: { cssText: string } | { cssText: string }[] }).styles
+    const css = [styles].flat().map((sheet) => sheet.cssText).join('\n')
     expect(css).toContain("data-pane-empty='true'")
     expect(css).toContain('visibility: hidden')
     expect(css).toContain('pointer-events: none')

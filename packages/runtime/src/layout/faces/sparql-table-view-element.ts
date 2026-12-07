@@ -27,6 +27,7 @@
  */
 import { LitElement, css, html, type TemplateResult, type nothing } from 'lit'
 import { customElement, property } from 'lit/decorators.js'
+import { scrollbarStyles } from '../../scrollbar-styles.js'
 import {
   buildBindingsTableElement,
   formatQueryBlockTerm,
@@ -62,6 +63,7 @@ export interface SubjectRowActivateDetail {
 @customElement('sh-sparql-table-view')
 export class ShSparqlTableView extends LitElement {
   static styles = css`
+    ${scrollbarStyles}
     :host {
       display: flex;
       width: 100%;

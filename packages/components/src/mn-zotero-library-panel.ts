@@ -12,6 +12,7 @@ import { LitElement, css, html, nothing, unsafeCSS, type TemplateResult } from '
 import { customElement, property } from 'lit/decorators.js'
 import { SkinAware } from './skin-aware.js'
 import { icon, iconStyles } from './icons.js'
+import { midText, midTextStyles } from '@shrubbery/nucleus/mid-text'
 
 export interface MnZoteroLibraryItem {
   readonly key: string
@@ -59,7 +60,7 @@ function asKeySet(value: ReadonlySet<string> | readonly string[]): ReadonlySet<s
 
 @customElement('mn-zotero-library-panel')
 export class MnZoteroLibraryPanel extends SkinAware(LitElement) {
-  static styles = css`
+  static styles = [midTextStyles, css`
     ${unsafeCSS(iconStyles)}
 
     :host {
@@ -98,7 +99,7 @@ export class MnZoteroLibraryPanel extends SkinAware(LitElement) {
       height: var(--mn-control-height, 30px);
       padding: 0 var(--mn-space-2, 8px) 0 30px;
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: var(--mn-radius-lg, 8px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-base, #fff);
       color: inherit;
       font: inherit;
@@ -229,7 +230,7 @@ export class MnZoteroLibraryPanel extends SkinAware(LitElement) {
     .state.error {
       color: var(--mn-color-danger-700, #b91c1c);
     }
-  `
+  `]
 
   @property({ type: String }) query = ''
   @property({ type: Boolean }) loading = false
@@ -299,7 +300,7 @@ export class MnZoteroLibraryPanel extends SkinAware(LitElement) {
         title=${item.citation || item.title || item.key}
         @click=${() => this.emitOpenSource(item, origin, collectionKey)}
       >
-        <span class="title">${item.title || item.key}</span>
+        <span class="title">${midText(item.title || item.key)}</span>
         <span class="meta">${itemMeta(item) || 'reference'}</span>
       </button>
     `
@@ -321,7 +322,7 @@ export class MnZoteroLibraryPanel extends SkinAware(LitElement) {
         >
           <span class="caret" aria-hidden="true">${icon(expanded ? 'chevron-down' : 'chevron-right', { size: 14 })}</span>
           <span class="collection-icon" aria-hidden="true">${icon('folder', { size: 14 })}</span>
-          <span class="collection-name">${collection.name}</span>
+          <span class="collection-name">${midText(collection.name)}</span>
           ${typeof collection.itemCount === 'number' ? html`<span class="count">${collection.itemCount}</span>` : nothing}
         </button>
         ${expanded

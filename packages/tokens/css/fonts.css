@@ -5,7 +5,7 @@
  *
  * Only the product's structural families live here: Piazzolla (the Garden
  * serif since 2026-10-14), Literata (the serif before it, still selectable),
- * Source Sans 3, JetBrains Mono, Inter and Public Sans. Optional document
+ * Source Sans 3, JetBrains Mono, Inter, Public Sans and Domitian. Optional document
  * fonts remain caller-extensible through <mn-editor-toolbar>. */
 
 /* Literata is NOT imported from fontsource directly: its faces there declare
@@ -26,3 +26,34 @@
 /* Piazzolla is the Garden face for chrome and prose (2026-10-14), clamped at
  * 600 like Literata for the same reason; see piazzolla-clamped.css. */
 @import './piazzolla-clamped.css';
+
+/* Domitian is the open Palatino implementation used by Prophecy. The four
+   repository-owned faces and their OFL notice live in ../fonts. */
+@font-face {
+  font-family: 'Domitian';
+  src: url('../fonts/Domitian-Roman.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Domitian';
+  src: url('../fonts/Domitian-Italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Domitian';
+  src: url('../fonts/Domitian-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Domitian';
+  src: url('../fonts/Domitian-BoldItalic.woff2') format('woff2');
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}

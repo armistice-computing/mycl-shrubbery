@@ -98,7 +98,7 @@ export class MnQuickClip extends SkinAware(LitElement) {
       box-sizing: border-box;
       padding: var(--mn-space-4, 12px);
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: var(--mn-radius-surface, 8px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-base, #fff);
       color: var(--mn-color-text-primary, #111827);
       box-shadow: var(--mn-shadow-lg, 0 12px 28px rgb(0 0 0 / 0.16));
@@ -121,7 +121,7 @@ export class MnQuickClip extends SkinAware(LitElement) {
       justify-content: center;
       padding: 0;
       border: 0;
-      border-radius: var(--mn-radius-control, 4px);
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: var(--mn-color-text-muted, #6b7280);
       cursor: pointer;
@@ -162,7 +162,7 @@ export class MnQuickClip extends SkinAware(LitElement) {
       box-sizing: border-box;
       padding: 0 var(--mn-space-3, 8px);
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: var(--mn-radius-control, 5px);
+      border-radius: var(--mn-radius-control, 6px);
       outline: none;
       background: var(--mn-color-surface-base, #fff);
       color: var(--mn-color-text-primary, #111827);
@@ -179,7 +179,7 @@ export class MnQuickClip extends SkinAware(LitElement) {
       min-height: 32px;
       padding: 0 var(--mn-space-4, 12px);
       border: 1px solid var(--mn-color-border-accent, #356b50);
-      border-radius: var(--mn-radius-control, 5px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-action-primary, #356b50);
       color: var(--mn-color-text-on-accent, #fff);
       cursor: pointer;

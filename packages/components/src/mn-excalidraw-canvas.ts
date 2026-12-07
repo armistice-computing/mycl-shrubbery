@@ -338,7 +338,7 @@ export class MnExcalidrawCanvas extends SkinAware(LitElement) {
       max-height: 100%;
       object-fit: contain;
       border: 1px solid var(--mn-color-border-subtle, #e5e7eb);
-      border-radius: var(--mn-radius-lg, 8px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-base, #fff);
       box-shadow: var(--mn-shadow-md, 0 10px 28px rgba(15, 23, 42, 0.14));
     }
@@ -347,7 +347,7 @@ export class MnExcalidrawCanvas extends SkinAware(LitElement) {
       width: min(380px, 92%);
       padding: var(--mn-space-5, 20px);
       border: 1px dashed var(--mn-color-border-default, #cbd5e1);
-      border-radius: var(--mn-radius-lg, 8px);
+      border-radius: var(--mn-radius-control, 6px);
       background: color-mix(in srgb, var(--mn-color-surface-base, #fff) 88%, transparent);
       color: var(--mn-color-text-secondary, #475569);
       text-align: center;

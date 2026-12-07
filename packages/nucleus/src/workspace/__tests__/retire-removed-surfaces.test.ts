@@ -43,7 +43,7 @@ describe('retireRemovedSurfaces — stored pre-prune configs', () => {
     expect(retired.panels['panel-chat']).toBeUndefined()
     expect(retired.regions['region-right-rail'].docksPanel).not.toContain('panel-chat')
     expect(retired.dimensions['dim-app'].values.map(v => v.literalValue)).toEqual(['garden'])
-    expect(retired.dimensions['dim-skin'].values.map(v => v.literalValue)).toEqual(['garden'])
+    expect(retired.dimensions['dim-skin'].values.map(v => v.literalValue)).toEqual(['garden', 'vesper', 'prophecy', 'electricity', 'risograph'])
     for (const region of Object.values(retired.regions)) {
       expect(RETIRED_COMPONENT_TAGS.has(region.renderedByComponent ?? '')).toBe(false)
     }
@@ -67,6 +67,36 @@ describe('retireRemovedSurfaces — stored pre-prune configs', () => {
     const { 'panel-terminal': _added, ...others } = variant.panels
     expect(others).toEqual(GARDEN_VARIANT.panels)
     expect(retireRemovedSurfaces(variant)).toBe(variant)
+  })
+
+  it('canonicalizes a previous-release skin list while preserving app-owned values', () => {
+    const skin = GARDEN_DEFAULT.dimensions['dim-skin']
+    const byLiteral = new Map(skin.values.map(value => [value.literalValue, value]))
+    const previousRelease = {
+      ...GARDEN_DEFAULT,
+      dimensions: {
+        ...GARDEN_DEFAULT.dimensions,
+        'dim-skin': {
+          ...skin,
+          values: [
+            byLiteral.get('garden')!,
+            byLiteral.get('risograph')!,
+            byLiteral.get('vesper')!,
+            byLiteral.get('prophecy')!,
+            {
+              appliesAttribute: '[data-skin=research]',
+              id: 'val-skin-research',
+              literalValue: 'research',
+            },
+          ],
+        },
+      },
+    }
+    const migrated = retireRemovedSurfaces(previousRelease)
+    expect(migrated.dimensions['dim-skin'].values.map(value => value.literalValue)).toEqual([
+      'garden', 'vesper', 'prophecy', 'electricity', 'risograph', 'research',
+    ])
+    expect(retireRemovedSurfaces(migrated)).toBe(migrated)
   })
 
   it('does not mutate its input', () => {

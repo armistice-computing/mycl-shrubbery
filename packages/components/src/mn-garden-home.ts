@@ -17,6 +17,7 @@ import type {
   MnWorkspaceRole,
   MnWorkspaceSummary,
 } from './mn-workspace-selector-model.js'
+import { midText, midTextStyles } from '@shrubbery/nucleus/mid-text'
 import './mn-avatar.js'
 import './mn-badge.js'
 import './mn-button.js'
@@ -94,7 +95,7 @@ function firstName(account: MnGardenHomeAccount | null): string | null {
 
 @customElement('mn-garden-home')
 export class MnGardenHome extends SkinAware(LitElement) {
-  static styles = css`
+  static styles = [midTextStyles, css`
     ${unsafeCSS(iconStyles)}
 
     :host {
@@ -145,7 +146,7 @@ export class MnGardenHome extends SkinAware(LitElement) {
       gap: var(--mn-space-2, 0.5rem);
       padding: 4px 6px;
       border: 0;
-      border-radius: var(--mn-radius-control, 8px);
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: var(--mn-color-text-secondary, #526159);
       cursor: pointer;
@@ -257,7 +258,7 @@ export class MnGardenHome extends SkinAware(LitElement) {
       min-height: 76px;
       padding: var(--mn-space-4, 1rem);
       border: 1px solid var(--mn-color-border-subtle, #d8ded9);
-      border-radius: var(--mn-radius-surface, 10px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-raised, #fffef9);
       color: inherit;
       cursor: pointer;
@@ -296,7 +297,7 @@ export class MnGardenHome extends SkinAware(LitElement) {
       gap: var(--mn-space-3, 0.75rem) var(--mn-space-4, 1rem);
       padding: var(--mn-space-4, 1rem);
       border: 1px solid var(--mn-color-border-subtle, #d8ded9);
-      border-radius: var(--mn-radius-surface, 10px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-raised, #fffef9);
     }
 
@@ -380,7 +381,7 @@ export class MnGardenHome extends SkinAware(LitElement) {
     .side-card {
       padding: var(--mn-space-4, 1rem);
       border: 1px solid var(--mn-color-border-subtle, #d8ded9);
-      border-radius: var(--mn-radius-surface, 10px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-raised, #fffef9);
     }
 
@@ -393,7 +394,7 @@ export class MnGardenHome extends SkinAware(LitElement) {
       margin-top: var(--mn-space-4, 1rem);
       padding: 0 var(--mn-space-3, 0.75rem);
       border: 1px solid var(--mn-color-border-default, #ccd6cf);
-      border-radius: var(--mn-radius-control, 7px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-hover, #eef2ed);
       color: var(--mn-color-text-primary, #18211b);
       cursor: pointer;
@@ -415,7 +416,7 @@ export class MnGardenHome extends SkinAware(LitElement) {
       place-items: center;
       padding: var(--mn-space-8, 2rem);
       border: 1px solid var(--mn-color-border-subtle, #d8ded9);
-      border-radius: var(--mn-radius-surface, 10px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-raised, #fffef9);
       color: var(--mn-color-text-muted, #66736a);
       text-align: center;
@@ -447,7 +448,7 @@ export class MnGardenHome extends SkinAware(LitElement) {
       .recent-card { transition: none; }
       .recent-card:hover:not(:disabled) { transform: none; }
     }
-  `
+  `]
 
   @property({ attribute: false }) account: MnGardenHomeAccount | null = null
   @property({ attribute: false }) workspaces: readonly MnWorkspaceSummary[] = []
@@ -531,7 +532,7 @@ export class MnGardenHome extends SkinAware(LitElement) {
                 >
                   <span class="recent-glyph" aria-hidden="true">${icon('book-open', { size: 17 })}</span>
                   <span class="recent-copy">
-                    <span class="recent-title">${workspaceTitle(workspace)}</span>
+                    <span class="recent-title">${midText(workspaceTitle(workspace))}</span>
                     <span class="recent-meta">${busy ? 'Opening…' : time ? `Opened ${time}` : roleLabel(workspace.role)}</span>
                   </span>
                   <span class="arrow" aria-hidden="true">${icon('arrow-right', { size: 16 })}</span>
@@ -564,7 +565,7 @@ export class MnGardenHome extends SkinAware(LitElement) {
                   ?disabled=${disabled}
                   aria-busy=${busy ? 'true' : 'false'}
                   @click=${() => this.openGraph(workspace)}
-                >${busy ? `Opening ${title}…` : title}</button>
+                >${busy ? `Opening ${title}…` : midText(title)}</button>
               </h3>
               <mn-badge pill size="sm" .label=${roleLabel(workspace.role)}></mn-badge>
             </div>

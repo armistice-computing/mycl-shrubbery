@@ -53,7 +53,7 @@ export class MnChip extends SkinAware(LitElement) {
       padding: 1px 8px;
       /* Skin radius role: Garden full pill (a square skin sets the
          radius-control to 0; full collapses to the surface rounding). */
-      border-radius: var(--mn-radius-full, 9999px);
+      border-radius: var(--mn-radius-chip, 4px);
       border: 1px solid var(--mn-color-border-subtle, #e5e7eb);
       background: var(--mn-color-surface-raised, #fff);
       color: var(--mn-color-text-secondary, #374151);

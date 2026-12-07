@@ -7,6 +7,8 @@
 
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from 'lit'
 import { customElement, property, state } from 'lit/decorators.js'
+import { icon } from './icons.js'
+import { midText, midTextStyles } from '@shrubbery/nucleus/mid-text'
 
 /**
  * The card's RENDERED height, which is not `NODE_H`.
@@ -163,7 +165,7 @@ function closestSeparation(nodes: readonly OverlayNode[]): number {
 export class MnWireRadialOverlay extends LitElement {
   private static readonly NS = 'http://www.w3.org/2000/svg'
 
-  static styles = css`
+  static styles = [midTextStyles, css`
     :host {
       display: contents;
     }
@@ -208,7 +210,7 @@ export class MnWireRadialOverlay extends LitElement {
       padding: 8px 10px 28px;
       box-sizing: border-box;
       border: 1px solid var(--mn-color-wire-200, #ddd6fe);
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-raised, #fff);
       color: var(--mn-color-text-primary, #1f2937);
       box-shadow: 0 2px 16px rgba(0, 0, 0, 0.13);
@@ -306,14 +308,14 @@ export class MnWireRadialOverlay extends LitElement {
     .pin {
       top: 0;
       border-bottom: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-top-right-radius: var(--mn-radius-md, 6px);
+      border-top-right-radius: var(--mn-radius-control, 6px);
       opacity: 0;
     }
 
     .expand {
       bottom: 0;
       border-top: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-bottom-right-radius: var(--mn-radius-md, 6px);
+      border-bottom-right-radius: var(--mn-radius-control, 6px);
       opacity: 0.65;
     }
 
@@ -364,7 +366,7 @@ export class MnWireRadialOverlay extends LitElement {
       font-size: 0.7rem;
       font-style: italic;
     }
-  `
+  `]
 
   @property({ type: Number }) anchorX = 0
   @property({ type: Number }) anchorY = 0
@@ -798,7 +800,7 @@ export class MnWireRadialOverlay extends LitElement {
           }
         }}
       >
-        <div class="title">${node.title}</div>
+        <div class="title">${midText(node.title)}</div>
         ${node.snippet || node.isSuggestion
           ? html`<div class="snippet">${node.snippet || 'Suggested connection'}</div>`
           : nothing}
@@ -807,7 +809,7 @@ export class MnWireRadialOverlay extends LitElement {
           ? nothing
           : html`
               <button class="corner pin" data-wire-radial-pin @click=${(event: Event) => this.pin(node, event)} aria-label=${`Pin ${node.title}`}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="17" x2="12" y2="22"></line><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"></path></svg>
+                ${icon('pin', { size: 13 })}
               </button>
             `}
         ${this.renderContext(node)}
@@ -818,9 +820,7 @@ export class MnWireRadialOverlay extends LitElement {
           aria-label=${this.expandedId === node.id ? `Collapse context for ${node.title}` : `Expand context for ${node.title}`}
           aria-expanded=${this.expandedId === node.id ? 'true' : 'false'}
         >
-          ${this.expandedId === node.id
-            ? html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"></polyline></svg>`
-            : html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>`}
+          ${icon(this.expandedId === node.id ? 'chevron-up' : 'chevron-down', { size: 13 })}
         </button>
       </div>
     `

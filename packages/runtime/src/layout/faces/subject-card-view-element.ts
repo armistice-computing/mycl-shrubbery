@@ -20,6 +20,7 @@
  */
 import { LitElement, css, html, type TemplateResult } from 'lit'
 import { customElement, property } from 'lit/decorators.js'
+import { scrollbarStyles } from '../../scrollbar-styles.js'
 
 /** A value is decoratively "numeric" when its plain text parses as a finite number — never a guess from formatting. */
 function isNumericFieldValue(value: string): boolean {
@@ -36,6 +37,7 @@ export interface SubjectCardField {
 @customElement('sh-subject-card-view')
 export class ShSubjectCardView extends LitElement {
   static styles = css`
+    ${scrollbarStyles}
     :host {
       display: flex;
       width: 100%;
@@ -61,7 +63,7 @@ export class ShSubjectCardView extends LitElement {
       gap: var(--mn-space-2, 8px);
       background: var(--mn-color-surface-raised);
       border: 1px solid var(--mn-color-border-subtle);
-      border-radius: var(--mn-radius-surface, 8px);
+      border-radius: var(--mn-radius-surface, 12px);
       box-shadow: var(--mn-shadow-card);
     }
     .title {

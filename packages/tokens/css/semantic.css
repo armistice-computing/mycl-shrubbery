@@ -318,9 +318,20 @@
   --mn-radius-2xl:     18px;
   --mn-radius-full:    9999px;
 
-  /* Radius roles — the skin knob. Garden = rounded; Emporium = square. */
-  --mn-radius-control: var(--mn-radius-md);
-  --mn-radius-surface: var(--mn-radius-xl);
+  /* Radius roles — the skin knob. Components name a ROLE, never a size or a
+     pixel value, so every skin can set the whole app's corners in one place
+     (Eschaton, 12/02-12/04: one design language, matched to the icons).
+     The rounded values follow the Solar icons: their corners curve with a
+     radius of about 20% of the shape's short side (the 45-degree point of a
+     file or calendar corner sits 1.17 units in on a 20-unit body: r = 4).
+     So a 20px chip is 4px, a 30px control 6px, a 40px button 8px, and big
+     surfaces stop at 12px. Circles (dots, spinners, avatars, switches) stay
+     round in every skin and are not roles. */
+  --mn-radius-chip:    var(--mn-radius-default); /* badges, counts, tags, kbd */
+  --mn-radius-control: var(--mn-radius-md);      /* buttons, inputs, rows */
+  --mn-radius-pill:    var(--mn-radius-lg);      /* 40px buttons (Home's top bar) */
+  --mn-radius-surface: var(--mn-radius-xl);      /* cards, panels, dialogs */
+  --mn-radius-popover: var(--mn-radius-xl);      /* menus, popovers, tooltips */
 
   /* ── Density / layout (the posture-ish knob a skin tightens) ──────────── */
   --mn-row-height:     30px;
@@ -361,6 +372,27 @@
 ::selection {
   background: var(--mn-color-selection-bg);
   color: var(--mn-color-selection-text);
+}
+
+@supports not selector(*::-webkit-scrollbar) {
+  * {
+    scrollbar-color: var(--mn-color-border-strong, #b8c0b9) transparent;
+    scrollbar-width: thin;
+  }
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  border-radius: var(--mn-radius-full, 999px);
+  background: var(--mn-color-border-strong, #b8c0b9);
 }
 
 @media (prefers-reduced-motion: reduce) {

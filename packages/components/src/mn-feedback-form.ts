@@ -89,7 +89,7 @@ export class MnFeedbackForm extends SkinAware(LitElement) {
       gap: var(--mn-space-1, 4px);
       padding: var(--mn-space-2, 8px) var(--mn-space-3, 12px);
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: var(--mn-radius-full, 999px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-raised, #fff);
       color: var(--mn-color-text-secondary, #374151);
       cursor: pointer;
@@ -119,7 +119,7 @@ export class MnFeedbackForm extends SkinAware(LitElement) {
       min-height: 120px;
       padding: var(--mn-space-3, 12px);
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-base, #fff);
       color: var(--mn-color-text-primary, #111827);
       font: inherit;
@@ -170,7 +170,7 @@ export class MnFeedbackForm extends SkinAware(LitElement) {
       justify-content: center;
       padding: var(--mn-space-1, 4px);
       border: 0;
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: transparent;
       color: var(--mn-color-text-muted, #6b7280);
       cursor: pointer;

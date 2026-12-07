@@ -17,13 +17,24 @@ import {
   AGENT_ACCESS_CHOICES,
   AGENT_EXPIRY_CHOICES,
   AGENT_HARNESSES,
+  AGENT_TOOLKIT_CHOICES,
   AGENT_SCOPE_GROUPS,
   DEFAULT_AGENT_EXPIRY_DAYS,
   DEFAULT_LAUNCH_INFO,
   DEVELOPER_ACCESS,
   agentConfigHint,
   agentConfigSnippet,
+  agentGraphsLabel,
+  defaultKitAccess,
+  kitAccessHonoured,
+  kitCustomScopes,
+  kitScopeGroups,
+  KIT_ACCESS_CHOICES,
+  KIT_CUSTOM_CHOICE,
+  KIT_REQUIRED_GROUP,
   agentRows,
+  harnessFor,
+  toolkitOf,
   connectionTestText,
   createAgentRequest,
   orderAgentRows,
@@ -33,6 +44,11 @@ import {
   type AgentHarness,
   type AgentLaunchInfo,
   type AgentRow,
+  type AgentGraphOption,
+  type AgentKit,
+  type AgentKitAccess,
+  type KitCeilings,
+  type AgentToolkit,
 } from './agents-settings-model.js'
 
 interface CreatedView {
@@ -103,7 +119,7 @@ export class MnAgentsSettings extends LitElement {
     button.danger { color: var(--mn-color-text-danger, #b91c1c); }
     button:disabled { opacity: 0.5; cursor: default; }
     .row-actions { display: inline-flex; gap: 6px; align-items: center; }
-    tr[hidden] { display: none; }
+    tr[hidden], .groups[hidden] { display: none; }
     tr.confirm-row td { padding-top: 0; text-align: right; color: var(--mn-color-text-secondary, #555); border-top: none; }
     td.state[data-state='expired'] { color: var(--mn-color-text-danger, #b91c1c); }
     td.state[data-state='expiring'] { color: var(--mn-color-text-warning, #b45309); }
@@ -120,7 +136,7 @@ export class MnAgentsSettings extends LitElement {
       font-size: 12px;
       overflow-wrap: anywhere;
       padding: 4px 8px;
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-sunken, rgba(0, 0, 0, 0.04));
     }
     .by-address { margin-top: var(--mn-space-2, 8px); }
@@ -133,7 +149,7 @@ export class MnAgentsSettings extends LitElement {
       box-sizing: border-box;
       padding: 0 10px;
       border: 1px solid var(--mn-color-border-subtle, #d1d5db);
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-raised, #fff);
       color: var(--mn-color-text-primary, #111827);
       font: inherit;
@@ -148,7 +164,7 @@ export class MnAgentsSettings extends LitElement {
       align-content: start;
       padding: 6px 8px;
       border: 1px solid var(--mn-color-border-subtle, #e5e7eb);
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       cursor: pointer;
     }
     .choice input { margin: 3px 0 0; grid-row: span 2; }
@@ -169,7 +185,7 @@ export class MnAgentsSettings extends LitElement {
       gap: var(--mn-space-3, 12px);
       padding: var(--mn-space-3, 12px);
       border: 1px solid var(--mn-color-accent, #4d8768);
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-accent-surface, rgba(77, 135, 104, 0.06));
     }
     .tabs { display: flex; gap: 4px; flex-wrap: wrap; }
@@ -182,7 +198,7 @@ export class MnAgentsSettings extends LitElement {
       margin: 0;
       padding: var(--mn-space-2, 8px) var(--mn-space-3, 12px);
       overflow-x: auto;
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-sunken, #f3f4f6);
       font-family: var(--mn-font-mono, ui-monospace, monospace);
       font-size: 12px;
@@ -193,7 +209,7 @@ export class MnAgentsSettings extends LitElement {
     .error {
       margin: var(--mn-space-2, 8px) 0;
       padding: var(--mn-space-2, 8px) var(--mn-space-3, 12px);
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       line-height: 1.5;
       color: var(--mn-color-text-danger, #b91c1c);
       background: var(--mn-color-danger-surface, rgba(244, 63, 94, 0.08));
@@ -207,7 +223,19 @@ export class MnAgentsSettings extends LitElement {
   @state() private listError = ''
   @state() private formOpen = false
   @state() private name = ''
+  @state() private toolkit: AgentToolkit = 'frontier'
+  /** A Compact or Minimal key's level (unused for Frontier). */
+  @state() private kitAccess: AgentKitAccess = 'delete'
+  /** What each kit can hold, for Custom; null until read (Custom is not offered without it). */
+  @state() private kitCeilings: KitCeilings | null = null
   @state() private kind: AgentAccessKind = 'full'
+  /** 'all': the key reaches every graph; 'some': only `chosenGraphs`. */
+  @state() private graphScope: 'all' | 'some' = 'all'
+  @state() private chosenGraphs: ReadonlySet<string> = new Set()
+  @state() private graphs: readonly AgentGraphOption[] = []
+  @state() private graphsState: 'loading' | 'ready' | 'failed' = 'loading'
+  /** The graph choice Frontier had before the person tried another toolkit. */
+  private frontierGraphScope: 'all' | 'some' = 'all'
   @state() private groups: ReadonlySet<string> = new Set(['read-documents'])
   @state() private expiryDays = DEFAULT_AGENT_EXPIRY_DAYS
   @state() private creating = false
@@ -243,6 +271,8 @@ export class MnAgentsSettings extends LitElement {
       this.launch = launch
       this.listState = 'ready'
       this.listError = ''
+      void this.loadGraphs(api, generation)
+      void this.loadKitCeilings(api, generation)
     } catch (error) {
       if (generation !== this.generation) return
       this.listState = isAgentsNotOwnerError(error) ? 'not-owner' : 'error'
@@ -250,12 +280,99 @@ export class MnAgentsSettings extends LitElement {
     }
   }
 
+  private async loadGraphs(api: AgentsSettingsApi, generation: number): Promise<void> {
+    if (!api.listGraphs) {
+      this.graphsState = 'failed'
+      return
+    }
+    if (this.graphs.length === 0) this.graphsState = 'loading'
+    try {
+      const graphs = await api.listGraphs()
+      if (generation !== this.generation) return
+      this.graphs = graphs
+      this.graphsState = 'ready'
+      // A key that needs graphs, chosen before the list arrived: tick home now.
+      if (this.formOpen && this.wantsLimit && this.chosenGraphs.size === 0 && this.homeGraphId) {
+        this.chosenGraphs = new Set([this.homeGraphId])
+      }
+    } catch {
+      // Keep any earlier list; without one, only "All graphs" is offered.
+      if (generation === this.generation && this.graphs.length === 0) this.graphsState = 'failed'
+    }
+  }
+
+  private async loadKitCeilings(api: AgentsSettingsApi, generation: number): Promise<void> {
+    if (!api.kitCeilings) return
+    try {
+      const ceilings = await api.kitCeilings()
+      if (generation === this.generation) this.kitCeilings = ceilings
+    } catch {
+      // Without them a kit key offers its preset levels only.
+    }
+  }
+
+  private retryGraphs(): void {
+    const api = this.api
+    if (api) void this.loadGraphs(api, this.generation)
+  }
+
+  /** The key will be limited to chosen graphs (always, for Compact and Minimal). */
+  private get wantsLimit(): boolean {
+    return this.toolkit !== 'frontier' || this.graphScope === 'some'
+  }
+
+  /** The graph to tick first: the one the page was opened in, if listed. */
+  private get homeGraphId(): string | null {
+    const home = this.api?.homeGraphId
+    if (home && this.graphs.some(graph => graph.graphId === home)) return home
+    return this.graphs[0]?.graphId ?? null
+  }
+
+  private chooseToolkit(toolkit: AgentToolkit): void {
+    const wasFrontier = this.toolkit === 'frontier'
+    this.toolkit = toolkit
+    if (toolkit !== 'frontier') this.kitAccess = defaultKitAccess(toolkit)
+    if (toolkit === 'frontier') {
+      // Back to Frontier: its graph choice as the person left it.
+      if (!wasFrontier) this.graphScope = this.frontierGraphScope
+      return
+    }
+    if (wasFrontier) this.frontierGraphScope = this.graphScope
+    // A Compact or Minimal key needs at least one graph.
+    this.graphScope = 'some'
+    if (this.chosenGraphs.size === 0 && this.homeGraphId) this.chosenGraphs = new Set([this.homeGraphId])
+  }
+
+  private chooseGraphScope(scope: 'all' | 'some'): void {
+    this.graphScope = scope
+    if (scope === 'some' && this.chosenGraphs.size === 0 && this.homeGraphId) this.chosenGraphs = new Set([this.homeGraphId])
+  }
+
+  private toggleGraph(graphId: string, checked: boolean): void {
+    const next = new Set(this.chosenGraphs)
+    if (checked) next.add(graphId)
+    else next.delete(graphId)
+    this.chosenGraphs = next
+  }
+
+  /** The chosen graphs, home first (gardend takes the first as the key's home). */
+  private get limitedGraphIds(): string[] {
+    if (this.graphScope === 'all' && this.toolkit === 'frontier') return []
+    const ids = this.graphs.map(graph => graph.graphId).filter(id => this.chosenGraphs.has(id))
+    const home = this.api?.homeGraphId
+    return home && ids.includes(home) ? [home, ...ids.filter(id => id !== home)] : ids
+  }
+
   private openForm(): void {
     this.formOpen = true
     this.created = null
     this.formError = ''
     this.name = ''
+    this.toolkit = 'frontier'
     this.kind = 'full'
+    this.graphScope = 'all'
+    this.frontierGraphScope = 'all'
+    this.chosenGraphs = new Set()
     this.groups = new Set(['read-documents'])
     this.expiryDays = DEFAULT_AGENT_EXPIRY_DAYS
   }
@@ -269,7 +386,8 @@ export class MnAgentsSettings extends LitElement {
 
   private get canCreate(): boolean {
     if (!this.name.trim() || this.creating) return false
-    return this.kind !== 'custom' || this.groups.size > 0
+    if (this.wantsLimit && this.limitedGraphIds.length === 0) return false
+    return this.toolkit !== 'frontier' || this.kind !== 'custom' || this.groups.size > 0
   }
 
   private async create(event: Event): Promise<void> {
@@ -279,8 +397,24 @@ export class MnAgentsSettings extends LitElement {
     this.creating = true
     this.formError = ''
     try {
-      const request = createAgentRequest(this.name, this.kind, this.groups, this.expiryDays)
+      const request = createAgentRequest(this.name, this.kind, this.groups, this.expiryDays, {
+        toolkit: this.toolkit,
+        kitAccess: this.kitAccess,
+        ...(this.toolkit !== 'frontier' && this.kitAccess === 'custom' && this.kitCeilings
+          ? { kitScopes: kitCustomScopes(this.kitCeilings[this.toolkit], this.groups) }
+          : {}),
+        graphIds: this.limitedGraphIds,
+      })
       const created = await api.create(request)
+      if (!kitAccessHonoured(request, created.record)) {
+        // An older node ignored the level and made a fuller key than the
+        // person chose. Take it back at once rather than hand it out.
+        await api.revoke(created.record.tokenId).catch(() => undefined)
+        this.formError = 'Mycl did not make this key with the access you chose, so it was disconnected at once. Choose the fullest level, or update Mycl.'
+        await this.reload()
+        return
+      }
+      this.harness = harnessFor(this.toolkit, this.harness)
       this.created = { name: created.record.label, token: created.token, mcpUrl: created.mcpUrl ?? null, reissued: false }
       this.formOpen = false
       this.copied = ''
@@ -319,6 +453,7 @@ export class MnAgentsSettings extends LitElement {
       this.confirmingReissue = null
       this.formOpen = false
       this.created = { name: reissued.record.label, token: reissued.token, mcpUrl: reissued.mcpUrl ?? null, reissued: true }
+      this.harness = harnessFor(toolkitOf(reissued.record.grantProfileId), this.harness)
       this.copied = ''
       this.testResult = null
       await this.reload()
@@ -373,6 +508,7 @@ export class MnAgentsSettings extends LitElement {
           <tr>
             <th scope="col">Name</th>
             <th scope="col">Access</th>
+            <th scope="col">Graphs</th>
             <th scope="col">Connected</th>
             <th scope="col">Expires</th>
             <th scope="col">State</th>
@@ -384,6 +520,7 @@ export class MnAgentsSettings extends LitElement {
             <tr data-agent-id=${row.tokenId}>
               <td class="name">${row.name}</td>
               <td class="access">${row.access}</td>
+              <td class="graphs" data-graphs>${agentGraphsLabel(row.graphIds, this.graphs, this.graphsState === 'ready')}</td>
               <td>${row.created}</td>
               <td>${row.expires}</td>
               <td class="state" data-state=${row.state}>${row.state === 'expired' ? 'Expired' : row.state === 'expiring' ? 'Expires soon' : ''}</td>
@@ -433,7 +570,7 @@ export class MnAgentsSettings extends LitElement {
               </td>
             </tr>
             <tr class="confirm-row" data-reissue-confirm-text ?hidden=${this.confirmingReissue !== row.tokenId}>
-              <td colspan="6">${this.confirmingReissue === row.tokenId ? reissueConfirmText(row.name, row.state) : ''}</td>
+              <td colspan="7">${this.confirmingReissue === row.tokenId ? reissueConfirmText(row.name, row.state) : ''}</td>
             </tr>
           `)}
         </tbody>
@@ -458,6 +595,129 @@ export class MnAgentsSettings extends LitElement {
     `
   }
 
+  private renderAccess(): TemplateResult {
+    return html`
+      <fieldset data-access-choices>
+        <legend>What it may do</legend>
+        ${AGENT_ACCESS_CHOICES.map(choice => this.renderChoice(choice))}
+        ${this.kind === 'custom' ? html`
+          <div class="groups" role="group" aria-label="Custom access">
+            ${AGENT_SCOPE_GROUPS.map(group => html`
+              <label class="choice" data-group=${group.id}>
+                <input
+                  type="checkbox"
+                  .checked=${this.groups.has(group.id)}
+                  @change=${(event: Event) => this.toggleGroup(group.id, (event.target as HTMLInputElement).checked)}
+                />
+                <span class="label">${group.label}</span>
+                <span class="description">${group.description}</span>
+              </label>
+            `)}
+          </div>
+        ` : nothing}
+        <details ?open=${this.kind === 'developer'}>
+          <summary>Advanced</summary>
+          ${this.renderChoice(DEVELOPER_ACCESS)}
+          <p class="warning">Only for building and testing Mycl itself. An agent with this can change anything in every graph.</p>
+        </details>
+      </fieldset>
+    `
+  }
+
+  private renderKitAccess(toolkit: AgentKit): TemplateResult {
+    const ceiling = this.kitCeilings?.[toolkit] ?? null
+    const choices = [
+      ...KIT_ACCESS_CHOICES[toolkit],
+      ...(ceiling ? [{ access: 'custom' as const, ...KIT_CUSTOM_CHOICE }] : []),
+    ]
+    return html`
+      <fieldset data-kit-access-choices>
+        <legend>What it may do</legend>
+        ${choices.map(choice => html`
+          <label class="choice" data-kit-access=${choice.access}>
+            <input
+              type="radio"
+              name="kit-access"
+              .value=${choice.access}
+              .checked=${this.kitAccess === choice.access}
+              @change=${() => { this.kitAccess = choice.access }}
+            />
+            <span class="label">${choice.label}</span>
+            <span class="description">${choice.description}</span>
+          </label>
+        `)}
+        <div class="groups" role="group" aria-label="Custom access" ?hidden=${!(ceiling && this.kitAccess === 'custom')}>
+          ${ceiling ? kitScopeGroups(ceiling).map(group => {
+            // Reading stays on: nearly every kit tool reads a page first.
+            const required = group.id === KIT_REQUIRED_GROUP
+            return html`
+              <label class="choice" data-kit-group=${group.id}>
+                <input
+                  type="checkbox"
+                  .checked=${required || this.groups.has(group.id)}
+                  ?disabled=${required}
+                  @change=${(event: Event) => this.toggleGroup(group.id, (event.target as HTMLInputElement).checked)}
+                />
+                <span class="label">${group.label}</span>
+                <span class="description">${required ? `${group.description} Most tools need this, so it stays on.` : group.description}</span>
+              </label>
+            `
+          }) : nothing}
+        </div>
+      </fieldset>
+    `
+  }
+
+  private renderGraphs(): TemplateResult | typeof nothing {
+    const frontier = this.toolkit === 'frontier'
+    // Without the graph list a Frontier key simply reaches every graph.
+    if (this.graphs.length === 0) {
+      if (frontier) return nothing
+      if (this.graphsState === 'loading') return html`<p class="muted" role="status" data-graphs-loading>Reading your graphs…</p>`
+      return html`
+        <div class="error" role="alert" data-graphs-missing>
+          Mycl could not list your graphs, and a Compact or Minimal key needs at least one.
+          <button type="button" data-action="retry-graphs" @click=${() => this.retryGraphs()}>Try again</button>
+        </div>
+      `
+    }
+    const limited = this.wantsLimit
+    return html`
+      <fieldset data-graph-choices>
+        <legend>Which graphs it can reach</legend>
+        ${frontier ? html`
+          <label class="choice" data-graph-scope="all">
+            <input type="radio" name="graph-scope" .checked=${this.graphScope === 'all'} @change=${() => this.chooseGraphScope('all')} />
+            <span class="label">All graphs</span>
+          </label>
+          <label class="choice" data-graph-scope="some">
+            <input type="radio" name="graph-scope" .checked=${this.graphScope === 'some'} @change=${() => this.chooseGraphScope('some')} />
+            <span class="label">Only the graphs I choose</span>
+          </label>
+        ` : nothing}
+        ${limited ? html`
+          <div class="groups" role="group" aria-label="Graphs">
+            ${this.graphs.map(graph => html`
+              <label class="choice" data-graph=${graph.graphId}>
+                <input
+                  type="checkbox"
+                  .checked=${this.chosenGraphs.has(graph.graphId)}
+                  @change=${(event: Event) => this.toggleGraph(graph.graphId, (event.target as HTMLInputElement).checked)}
+                />
+                <span class="label">${graph.title}</span>
+              </label>
+            `)}
+          </div>
+          <p class="warning" data-graph-needed ?hidden=${this.chosenGraphs.size > 0}>Pick at least one graph.</p>
+          <p class="muted" data-graph-limits>
+            It works only in these graphs, only through its tools, and can't make, copy or delete a graph.
+            If one of them is deleted, the key stops working there. To change its graphs later, connect it again.
+          </p>
+        ` : nothing}
+      </fieldset>
+    `
+  }
+
   private renderForm(): TemplateResult {
     return html`
       <div class="form" role="form" aria-label="Connect an agent">
@@ -472,30 +732,24 @@ export class MnAgentsSettings extends LitElement {
             @keydown=${(event: KeyboardEvent) => { if (event.key === 'Enter') void this.create(event) }}
           />
         </label>
-        <fieldset>
-          <legend>What it may do</legend>
-          ${AGENT_ACCESS_CHOICES.map(choice => this.renderChoice(choice))}
-          ${this.kind === 'custom' ? html`
-            <div class="groups" role="group" aria-label="Custom access">
-              ${AGENT_SCOPE_GROUPS.map(group => html`
-                <label class="choice" data-group=${group.id}>
-                  <input
-                    type="checkbox"
-                    .checked=${this.groups.has(group.id)}
-                    @change=${(event: Event) => this.toggleGroup(group.id, (event.target as HTMLInputElement).checked)}
-                  />
-                  <span class="label">${group.label}</span>
-                  <span class="description">${group.description}</span>
-                </label>
-              `)}
-            </div>
-          ` : nothing}
-          <details ?open=${this.kind === 'developer'}>
-            <summary>Advanced</summary>
-            ${this.renderChoice(DEVELOPER_ACCESS)}
-            <p class="warning">Only for building and testing Mycl itself. An agent with this can change anything in every graph.</p>
-          </details>
+        <fieldset data-toolkit-choices>
+          <legend>Which toolkit?</legend>
+          ${AGENT_TOOLKIT_CHOICES.map(choice => html`
+            <label class="choice" data-toolkit=${choice.toolkit}>
+              <input
+                type="radio"
+                name="toolkit"
+                .value=${choice.toolkit}
+                .checked=${this.toolkit === choice.toolkit}
+                @change=${() => this.chooseToolkit(choice.toolkit)}
+              />
+              <span class="label">${choice.label}</span>
+              <span class="description">${choice.description}</span>
+            </label>
+          `)}
         </fieldset>
+        ${this.toolkit === 'frontier' ? this.renderAccess() : this.renderKitAccess(this.toolkit)}
+        ${this.renderGraphs()}
         <div class="field">
           <span id="expiry-label">Expires after</span>
           <div class="tabs" role="group" aria-labelledby="expiry-label">

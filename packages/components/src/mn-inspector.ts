@@ -187,7 +187,7 @@ export class MnInspector extends SkinAware(LitElement) {
       height: 28px;
       padding: 0;
       border: 0;
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: var(--mn-color-text-muted, #6b7280);
       cursor: pointer;
@@ -240,7 +240,7 @@ export class MnInspector extends SkinAware(LitElement) {
       gap: var(--mn-space-3, 12px);
       padding: var(--mn-space-3, 12px);
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: var(--mn-radius-lg, 8px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-warm, var(--mn-color-surface-base, #fff));
       box-sizing: border-box;
     }
@@ -259,7 +259,7 @@ export class MnInspector extends SkinAware(LitElement) {
       flex: 0 0 auto;
       width: 32px;
       height: 32px;
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-accent, #eff6ff);
       color: var(--mn-color-text-accent, #2563eb);
     }
@@ -340,7 +340,7 @@ export class MnInspector extends SkinAware(LitElement) {
       gap: var(--mn-space-2, 8px);
       padding: var(--mn-space-2, 8px);
       border: 1px solid var(--mn-color-border-subtle, #e5e7eb);
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-warm, var(--mn-color-surface-base, #fff));
       color: inherit;
       cursor: pointer;
@@ -437,7 +437,7 @@ export class MnInspector extends SkinAware(LitElement) {
       min-height: 30px;
       padding: 0 var(--mn-space-2, 8px);
       border: 0;
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: var(--mn-color-text-primary, #111827);
       cursor: pointer;

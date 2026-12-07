@@ -10,6 +10,7 @@ import { LitElement, css, html, nothing, type TemplateResult } from 'lit'
 import { customElement, property } from 'lit/decorators.js'
 import { repeat } from 'lit/directives/repeat.js'
 import { SkinAware } from './skin-aware.js'
+import { midText, midTextStyles } from '@shrubbery/nucleus/mid-text'
 
 export type MnSnapshotDiffStyle = 'split' | 'unified'
 export type MnSnapshotLineDiffType = 'word-alt' | 'word' | 'char' | 'none'
@@ -62,7 +63,7 @@ function formatAnnotationTime(value: string | number | Date | null | undefined):
 
 @customElement('mn-snapshot-diff')
 export class MnSnapshotDiff extends SkinAware(LitElement) {
-  static styles = css`
+  static styles = [midTextStyles, css`
     :host {
       display: block;
       width: 100%;
@@ -83,7 +84,7 @@ export class MnSnapshotDiff extends SkinAware(LitElement) {
       height: 100%;
       flex-direction: column;
       overflow: hidden;
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       background: inherit;
     }
 
@@ -196,7 +197,7 @@ export class MnSnapshotDiff extends SkinAware(LitElement) {
       margin: 4px 8px 6px 3.75rem;
       padding: 7px 9px;
       border-left: 3px solid var(--mn-color-border-accent, #2563eb);
-      border-radius: 0 var(--mn-radius-sm, 4px) var(--mn-radius-sm, 4px) 0;
+      border-radius: 0 var(--mn-radius-chip, 4px) var(--mn-radius-chip, 4px) 0;
       background: var(--mn-color-surface-accent, #eff6ff);
       color: var(--mn-color-text-primary, #111827);
       font-family: var(--mn-font-chrome, system-ui, sans-serif);
@@ -229,7 +230,7 @@ export class MnSnapshotDiff extends SkinAware(LitElement) {
         border-top: 1px solid var(--mn-color-border-subtle, #e5e7eb);
       }
     }
-  `
+  `]
 
   @property({ type: String }) olderText = ''
   @property({ type: String }) newerText = ''
@@ -340,8 +341,8 @@ export class MnSnapshotDiff extends SkinAware(LitElement) {
           ${this.diffStyle === 'unified'
             ? html`<span class="file-name">${this.oldName} -> ${this.newName}</span>`
             : html`
-              <span class="file-name">${this.oldName}</span>
-              <span class="file-name">${this.newName}</span>
+              <span class="file-name">${midText(this.oldName)}</span>
+              <span class="file-name">${midText(this.newName)}</span>
             `}
         </div>
         <div class="diff">

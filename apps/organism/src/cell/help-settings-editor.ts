@@ -88,7 +88,7 @@ export class MnHelpSettings extends LitElement {
       align-items: center;
       padding: var(--mn-space-3, 12px);
       border: 1px solid var(--mn-color-border-subtle, #d8ded9);
-      border-radius: var(--mn-radius-control, 8px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-raised, #fff);
       color: inherit;
       font: inherit;
@@ -125,7 +125,7 @@ export class MnHelpSettings extends LitElement {
       margin-top: var(--mn-space-3, 12px);
       padding: var(--mn-space-4, 16px);
       border: 1px solid var(--mn-color-border-danger, #e8b4b4);
-      border-radius: var(--mn-radius-surface, 10px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-danger-subtle, #fdf4f4);
       max-width: 640px;
     }

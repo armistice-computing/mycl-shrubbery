@@ -27,6 +27,7 @@
 //    [data-skin]/[data-theme] skin/theme blocks. Backend-free.
 import '@shrubbery/tokens/tokens.css'
 import {
+  applyEditorMaterial,
   applySkinTheme,
   isVisualIdentitySkin,
   type Skin,
@@ -639,6 +640,7 @@ import {
 import {
   persistAppearancePreferences,
   readAppearancePreferences,
+  readEditorMaterialPreference,
   resolveThemePreference,
   readAskDocumentNamePreference,
   readHomeListsPreference,
@@ -688,7 +690,9 @@ type OrganismSessionStore = SessionStore<OrganismCellContract>
 // not a second one.
 setWorkspaceNamedQueryRegistry(createShellNamedQueryRegistry())
 
-const shellFeatureHost = createOrganismShellFeatureHost<OrganismCellContract>()
+const shellFeatureHost = createOrganismShellFeatureHost<OrganismCellContract>({
+  resolveAppliedSkin: () => appliedSkin(),
+})
 
 const deploymentConfig = resolveOrganismDeploymentConfig({
   VITE_GATEWAY_BASE_URL: import.meta.env.VITE_GATEWAY_BASE_URL,
@@ -718,6 +722,7 @@ let workspaceBusyId = ''
 
 // 6) lit's `render` mounts TemplateResults into the same #host frame.
 import { render as litRender } from 'lit'
+import { midText } from '@shrubbery/nucleus/mid-text'
 
 // ── DOM handles ───────────────────────────────────────────────────────────────
 const editor = document.getElementById('seed-editor') as HTMLTextAreaElement
@@ -1787,7 +1792,7 @@ function handleLeftExpandedChange(expanded: boolean): void {
   if (expanded) exitZenMode()
   if (expanded === currentPanelLayout.leftExpanded) return
   if (expanded) {
-    preExpandRightPanel = currentRightPanel === 'none' ? DEFAULT_RIGHT_PANEL : currentRightPanel
+    preExpandRightPanel = currentRightPanel
     currentRightPanel = 'none'
   } else {
     currentRightPanel = preExpandRightPanel
@@ -4593,7 +4598,7 @@ function pickVaultSource(): Promise<VaultSourcePick | null> {
   recent.type = 'button'
   recent.textContent = 'Recent imports…'
   recent.setAttribute('data-import-vault-kind', 'recent')
-  recent.style.cssText = 'margin-top:10px;padding:5px 10px;border:1px solid var(--mn-color-border-default, #d1d5db);border-radius:6px;background:var(--mn-color-surface-base, #fff);color:inherit;font:inherit;font-size:13px;cursor:pointer;'
+  recent.style.cssText = 'margin-top:10px;padding:5px 10px;border:1px solid var(--mn-color-border-default, #d1d5db);border-radius:var(--mn-radius-control, 6px);background:var(--mn-color-surface-base, #fff);color:inherit;font:inherit;font-size:13px;cursor:pointer;'
   confirmationDialogEl.append(recent)
 
   return new Promise((resolve) => {
@@ -9215,7 +9220,7 @@ function ensureEdgeOverlayHost(): MnRelations {
   host.setAttribute('data-edge-overlay', '')
   host.style.cssText =
     'position:fixed;right:12px;bottom:12px;z-index:var(--mn-z-toast, 1600);max-width:320px;'
-    + 'padding:10px 12px;border-radius:8px;background:var(--mn-color-surface-raised,#fff);'
+    + 'padding:10px 12px;border-radius:var(--mn-radius-popover, 12px);background:var(--mn-color-surface-raised,#fff);'
     + 'border:1px solid var(--mn-color-border-default,#e5e7eb);box-shadow:0 4px 16px rgba(0,0,0,0.18);'
     + 'font:11px/1.4 system-ui,sans-serif'
   const title = document.createElement('div')
@@ -9621,6 +9626,7 @@ function renderConfig(config: WorkspaceConfig, app: string | undefined): string 
       documentDates: currentDocumentChronicle
         ? { createdAt: currentDocumentChronicle.createdAt, updatedAt: currentDocumentChronicle.updatedAt }
         : null,
+      onNewDocument: () => handleSidebarAction({ action: 'new-document' }),
       onGraphSearch: () => {
         openDocumentSwitcher('all', '', {
           paneId: centerPanesController.state.activePaneId,
@@ -11141,7 +11147,7 @@ function syncNoteWindowTitle(): void {
   if (document.title !== next) document.title = next
   ensureZenDragStrip()
   const label = document.querySelector<HTMLElement>('.zen-drag-strip .zen-drag-title')
-  if (label && label.textContent !== title) label.textContent = title
+  if (label && label.textContent !== title) litRender(midText(title), label)
 }
 
 function ensureZenDragStrip(): void {
@@ -11797,11 +11803,11 @@ const initialAppearance = readAppearancePreferences(appearanceStorage())
  * panel; dressing it as the writing surface misrepresents what it is.
  *
  * `observatory` is a first-class `Skin` but deliberately NOT a
- * `VisualIdentitySkin` — the global chrome cycle is garden alone,
- * and research/greenhouse sit outside it the same way. So this overrides the
- * APPLIED skin without touching `currentSkin`, which remains the picker's own
- * value: widening the cycle to force this would put Observatory in everyone's
- * skin toggle as a side effect of a routing decision.
+ * `VisualIdentitySkin` — the global identity list offers Garden (Default), Vesper,
+ * Prophecy, Electricity and Risograph; research/greenhouse sit outside it. So this overrides the APPLIED
+ * skin without touching `currentSkin`, which remains the picker's own value:
+ * adding Observatory to that list would put it in everyone's Settings picker
+ * as a side effect of a routing decision.
  *
  * Starting state only. Nothing is written to storage, and picking a skin here
  * still wins for the session.
@@ -11832,6 +11838,7 @@ function applyCurrent(): void {
   const skin = appliedSkin()
   applySkinTheme({ skin, theme: currentTheme })
   applySkinTheme({ skin, theme: currentTheme, target: document.body })
+  applyEditorMaterial({ material: readEditorMaterialPreference(appearanceStorage(), skin) })
   skinSelect.value = currentSkin
   themeSelect.value = currentTheme
   reflectChromeState()

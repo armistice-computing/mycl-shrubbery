@@ -121,7 +121,7 @@ export class HojaEditor extends LitElement {
       min-width: 0;
       overflow: clip;
       border: 1px solid var(--mn-color-border-default, #c9d2cc);
-      border-radius: var(--mn-radius-control, 0.75rem);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-raised, var(--mn-color-surface-base, #fff));
       box-shadow: var(--mn-shadow-xs, 0 1px 2px rgba(26, 45, 35, 0.08));
       transition:
@@ -192,7 +192,7 @@ export class HojaEditor extends LitElement {
 
     hoja-editor .hoja-editor__mount .ProseMirror code {
       border: 1px solid var(--mn-color-border-subtle, rgba(50, 70, 58, 0.14));
-      border-radius: var(--mn-radius-xs, 0.25rem);
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-sunken, rgba(50, 70, 58, 0.08));
       padding: 0.08em 0.28em;
       font-family: var(--mn-font-mono, ui-monospace, monospace);
@@ -200,7 +200,7 @@ export class HojaEditor extends LitElement {
     }
 
     hoja-editor .hoja-editor__mount .wikilink {
-      border-radius: var(--mn-radius-xs, 0.25rem);
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-accent-subtle, rgba(57, 118, 90, 0.1));
       color: var(--mn-color-text-accent, #2e6a4f);
       padding-inline: 0.14em;
@@ -282,7 +282,7 @@ export class HojaEditor extends LitElement {
     hoja-editor .hoja-editor__wikilink-status {
       min-height: 3rem;
       box-sizing: border-box;
-      border-radius: var(--mn-radius-control, 0.6rem);
+      border-radius: var(--mn-radius-control, 6px);
       padding: var(--mn-space-2, 0.5rem) var(--mn-space-3, 0.75rem);
     }
 
@@ -365,7 +365,7 @@ export class HojaEditor extends LitElement {
       flex: 0 0 auto;
       place-items: center;
       border: 0;
-      border-radius: var(--mn-radius-control, 0.6rem);
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: var(--mn-color-text-secondary, #4d5952);
       padding: 0;

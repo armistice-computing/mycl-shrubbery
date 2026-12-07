@@ -122,6 +122,48 @@ export function retireRemovedSurfaces(config: WorkspaceConfig): WorkspaceConfig 
     }
   }
 
+  // Global skins are shell choices, like the terminal panel: graphs whose
+  // stored config predates them gain the values in memory, never by a write.
+  const skinDimension = dimensions['dim-skin']
+  if (skinDimension) {
+    const globalSkins = [
+      {
+        appliesAttribute: '[data-skin=vesper]',
+        id: 'val-skin-vesper',
+        literalValue: 'vesper',
+      },
+      {
+        appliesAttribute: '[data-skin=prophecy]',
+        id: 'val-skin-prophecy',
+        literalValue: 'prophecy',
+      },
+      {
+        appliesAttribute: '[data-skin=electricity]',
+        id: 'val-skin-electricity',
+        literalValue: 'electricity',
+      },
+      {
+        appliesAttribute: '[data-skin=risograph]',
+        id: 'val-skin-risograph',
+        literalValue: 'risograph',
+      },
+    ]
+    const valuesByLiteral = new Map(skinDimension.values.map(value => [value.literalValue, value]))
+    for (const value of globalSkins) {
+      if (!valuesByLiteral.has(value.literalValue)) valuesByLiteral.set(value.literalValue, value)
+    }
+    const canonicalOrder = ['garden', 'vesper', 'prophecy', 'electricity', 'risograph']
+    const canonical = new Set(canonicalOrder)
+    const values = [
+      ...canonicalOrder.map(literal => valuesByLiteral.get(literal)).filter(value => value != null),
+      ...skinDimension.values.filter(value => !canonical.has(value.literalValue)),
+    ]
+    if (values.length !== skinDimension.values.length || values.some((value, index) => value !== skinDimension.values[index])) {
+      changed = true
+      dimensions['dim-skin'] = { ...skinDimension, values }
+    }
+  }
+
   // The terminal panel is part of the shell, not of any one graph: a config
   // stored before it existed (every graph made before this release, and the
   // seeded ones) gains it here, in memory, whatever else changed.

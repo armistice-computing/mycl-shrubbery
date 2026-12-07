@@ -2,7 +2,7 @@
 # UX-config seed body for GARDEN_DEFAULT (WP0.1 sux: schema).
 # This is the N-Triples body the gateway seed / WP5.1 / Rust ux_seed.rs
 # (build_ux_config_seed) insert into a cell's :ux:config named graph.
-# Triples: 226   sha256(body): 24d6791ea8f7b691c33d5f1c6f36211228c86623f9961063ca60054c82528e25
+# Triples: 250   sha256(body): 6b77682d9be6b07ad9d411497ec43035c4a584a80d91fbd0eeabb2a953bad14a
 # Regenerate: pnpm generate:ux-seed
 <http://sophia.ai/ux#dim-app> <http://sophia.ai/ux#defaultValue> "garden" .
 <http://sophia.ai/ux#dim-app> <http://sophia.ai/ux#hasValue> <http://sophia.ai/ux#val-app-garden> .
@@ -17,7 +17,11 @@
 <http://sophia.ai/ux#dim-posture> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://sophia.ai/ux#ConfigDimension> .
 <http://sophia.ai/ux#dim-posture> <http://www.w3.org/2000/01/rdf-schema#label> "Posture" .
 <http://sophia.ai/ux#dim-skin> <http://sophia.ai/ux#defaultValue> "garden" .
+<http://sophia.ai/ux#dim-skin> <http://sophia.ai/ux#hasValue> <http://sophia.ai/ux#val-skin-electricity> .
 <http://sophia.ai/ux#dim-skin> <http://sophia.ai/ux#hasValue> <http://sophia.ai/ux#val-skin-garden> .
+<http://sophia.ai/ux#dim-skin> <http://sophia.ai/ux#hasValue> <http://sophia.ai/ux#val-skin-prophecy> .
+<http://sophia.ai/ux#dim-skin> <http://sophia.ai/ux#hasValue> <http://sophia.ai/ux#val-skin-risograph> .
+<http://sophia.ai/ux#dim-skin> <http://sophia.ai/ux#hasValue> <http://sophia.ai/ux#val-skin-vesper> .
 <http://sophia.ai/ux#dim-skin> <http://sophia.ai/ux#localId> "dim-skin" .
 <http://sophia.ai/ux#dim-skin> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://sophia.ai/ux#ConfigDimension> .
 <http://sophia.ai/ux#dim-skin> <http://www.w3.org/2000/01/rdf-schema#label> "Skin" .
@@ -210,11 +214,31 @@
 <http://sophia.ai/ux#val-posture-manuscript> <http://sophia.ai/ux#localId> "val-posture-manuscript" .
 <http://sophia.ai/ux#val-posture-manuscript> <http://sophia.ai/ux#ordinalIndex> "0"^^<http://www.w3.org/2001/XMLSchema#integer> .
 <http://sophia.ai/ux#val-posture-manuscript> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://sophia.ai/ux#ConfigValue> .
+<http://sophia.ai/ux#val-skin-electricity> <http://sophia.ai/ux#appliesAttribute> "[data-skin=electricity]" .
+<http://sophia.ai/ux#val-skin-electricity> <http://sophia.ai/ux#literalValue> "electricity" .
+<http://sophia.ai/ux#val-skin-electricity> <http://sophia.ai/ux#localId> "val-skin-electricity" .
+<http://sophia.ai/ux#val-skin-electricity> <http://sophia.ai/ux#ordinalIndex> "3"^^<http://www.w3.org/2001/XMLSchema#integer> .
+<http://sophia.ai/ux#val-skin-electricity> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://sophia.ai/ux#ConfigValue> .
 <http://sophia.ai/ux#val-skin-garden> <http://sophia.ai/ux#appliesAttribute> "[data-skin] absent (removeAttribute)" .
 <http://sophia.ai/ux#val-skin-garden> <http://sophia.ai/ux#literalValue> "garden" .
 <http://sophia.ai/ux#val-skin-garden> <http://sophia.ai/ux#localId> "val-skin-garden" .
 <http://sophia.ai/ux#val-skin-garden> <http://sophia.ai/ux#ordinalIndex> "0"^^<http://www.w3.org/2001/XMLSchema#integer> .
 <http://sophia.ai/ux#val-skin-garden> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://sophia.ai/ux#ConfigValue> .
+<http://sophia.ai/ux#val-skin-prophecy> <http://sophia.ai/ux#appliesAttribute> "[data-skin=prophecy]" .
+<http://sophia.ai/ux#val-skin-prophecy> <http://sophia.ai/ux#literalValue> "prophecy" .
+<http://sophia.ai/ux#val-skin-prophecy> <http://sophia.ai/ux#localId> "val-skin-prophecy" .
+<http://sophia.ai/ux#val-skin-prophecy> <http://sophia.ai/ux#ordinalIndex> "2"^^<http://www.w3.org/2001/XMLSchema#integer> .
+<http://sophia.ai/ux#val-skin-prophecy> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://sophia.ai/ux#ConfigValue> .
+<http://sophia.ai/ux#val-skin-risograph> <http://sophia.ai/ux#appliesAttribute> "[data-skin=risograph]" .
+<http://sophia.ai/ux#val-skin-risograph> <http://sophia.ai/ux#literalValue> "risograph" .
+<http://sophia.ai/ux#val-skin-risograph> <http://sophia.ai/ux#localId> "val-skin-risograph" .
+<http://sophia.ai/ux#val-skin-risograph> <http://sophia.ai/ux#ordinalIndex> "4"^^<http://www.w3.org/2001/XMLSchema#integer> .
+<http://sophia.ai/ux#val-skin-risograph> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://sophia.ai/ux#ConfigValue> .
+<http://sophia.ai/ux#val-skin-vesper> <http://sophia.ai/ux#appliesAttribute> "[data-skin=vesper]" .
+<http://sophia.ai/ux#val-skin-vesper> <http://sophia.ai/ux#literalValue> "vesper" .
+<http://sophia.ai/ux#val-skin-vesper> <http://sophia.ai/ux#localId> "val-skin-vesper" .
+<http://sophia.ai/ux#val-skin-vesper> <http://sophia.ai/ux#ordinalIndex> "1"^^<http://www.w3.org/2001/XMLSchema#integer> .
+<http://sophia.ai/ux#val-skin-vesper> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://sophia.ai/ux#ConfigValue> .
 <http://sophia.ai/ux#val-theme-dark> <http://sophia.ai/ux#appliesAttribute> "[data-theme=dark]" .
 <http://sophia.ai/ux#val-theme-dark> <http://sophia.ai/ux#literalValue> "dark" .
 <http://sophia.ai/ux#val-theme-dark> <http://sophia.ai/ux#localId> "val-theme-dark" .

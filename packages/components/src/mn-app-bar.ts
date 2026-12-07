@@ -44,6 +44,7 @@ import { customElement, property } from 'lit/decorators.js'
 import { SkinAware } from './skin-aware.js'
 import { icon, iconStyles, hasIcon } from './icons.js'
 import { chromeSkinMeta, type ChromeSkinId } from './chrome-skin.js'
+import { midText, midTextStyles } from '@shrubbery/nucleus/mid-text'
 
 /**
  * One breadcrumb in the trail. `id` is the SHELL's opaque handle (a route key, a
@@ -59,7 +60,7 @@ export interface MnCrumb {
 
 @customElement('mn-app-bar')
 export class MnAppBar extends SkinAware(LitElement) {
-  static styles = css`
+  static styles = [midTextStyles, css`
     /* Shadow DOM does NOT inherit garden's global icon stylesheet, so the inline
        <svg> icons need this rule locally to follow text color (stroke:
        currentColor) instead of rendering black/invisible. */
@@ -201,7 +202,7 @@ export class MnAppBar extends SkinAware(LitElement) {
       background: transparent;
       font: inherit;
       padding: 2px 4px;
-      border-radius: var(--mn-radius-control, 4px);
+      border-radius: var(--mn-radius-control, 6px);
       color: var(--mn-color-text-secondary, #4b5563);
     }
     button.crumb {
@@ -260,7 +261,7 @@ export class MnAppBar extends SkinAware(LitElement) {
       color: var(--mn-color-text-accent-strong, #4338ca);
     }
 
-  `
+  `]
 
   /** The masthead brand label. Default 'App'; a shell sets 'Emporium'. */
   @property({ type: String }) brand = 'App'
@@ -325,10 +326,10 @@ export class MnAppBar extends SkinAware(LitElement) {
       return html`<span
         class="crumb crumb--current"
         aria-current=${isCurrent ? 'page' : nothing}
-        >${c.label}</span
+        >${midText(c.label)}</span
       >`
     }
-    return html`<button class="crumb" @click=${() => this._onCrumb(c)}>${c.label}</button>`
+    return html`<button class="crumb" @click=${() => this._onCrumb(c)}>${midText(c.label)}</button>`
   }
 
   render() {

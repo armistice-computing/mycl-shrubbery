@@ -110,7 +110,7 @@ export class ShStatScalarView extends LitElement {
       min-width: 0;
       background: var(--mn-color-surface-raised);
       border: 1px solid var(--mn-color-border-subtle);
-      border-radius: var(--mn-radius-surface, 8px);
+      border-radius: var(--mn-radius-surface, 12px);
       box-shadow: var(--mn-shadow-card);
     }
     /* Small-caps muted label — the eyebrow above the hero numeral. */
@@ -173,7 +173,7 @@ export class ShStatScalarView extends LitElement {
       width: fit-content;
       gap: var(--mn-space-1, 4px);
       padding: var(--mn-space-0-5, 2px) var(--mn-space-2, 8px);
-      border-radius: var(--mn-radius-full, 9999px);
+      border-radius: var(--mn-radius-chip, 4px);
       font-size: var(--mn-text-xs, 12px);
       font-weight: 600;
       font-variant-numeric: tabular-nums;

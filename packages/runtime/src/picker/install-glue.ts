@@ -1902,7 +1902,7 @@ class SlashCommandDropdown {
           overflow-y: auto;
           padding: 4px;
           border: 1px solid var(--mn-color-border-default, rgba(15, 23, 42, 0.14));
-          border-radius: var(--mn-radius-md, 6px);
+          border-radius: var(--mn-radius-control, 6px);
           background: var(--mn-color-surface-raised, #fff);
           box-shadow: var(--mn-shadow-popover, 0 12px 32px rgba(15, 23, 42, 0.18));
           color: var(--mn-color-text-primary, #1f2933);
@@ -1917,7 +1917,7 @@ class SlashCommandDropdown {
           min-height: 42px;
           padding: 6px 8px;
           border: 0;
-          border-radius: var(--mn-radius-sm, 4px);
+          border-radius: var(--mn-radius-chip, 4px);
           background: transparent;
           color: inherit;
           font: inherit;
@@ -1941,7 +1941,7 @@ class SlashCommandDropdown {
           justify-content: center;
           width: 28px;
           height: 28px;
-          border-radius: var(--mn-radius-sm, 4px);
+          border-radius: var(--mn-radius-chip, 4px);
           background: var(--mn-color-surface-sunken, rgba(15, 23, 42, 0.05));
           color: var(--mn-color-text-secondary, #475467);
           font: 700 0.68rem/1 var(--mn-font-sans, system-ui, sans-serif);

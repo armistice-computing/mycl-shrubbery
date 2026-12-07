@@ -85,7 +85,7 @@ export class MnLifetimeBanner extends SkinAware(LitElement) {
       gap: var(--mn-space-3, 12px);
       margin: var(--mn-space-2, 8px) var(--mn-space-4, 16px) 0;
       padding: var(--mn-space-3, 12px) var(--mn-space-4, 16px);
-      border-radius: var(--mn-radius-md, 8px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-warning-surface, #fffbeb);
       color: var(--mn-color-warning-strong, #92400e);
       font-size: var(--mn-type-ui-size, var(--mn-text-sm, 13px));
@@ -176,7 +176,7 @@ export class MnLifetimeBanner extends SkinAware(LitElement) {
       gap: var(--mn-space-1, 4px);
       padding: var(--mn-space-1-5, 6px) var(--mn-space-3, 12px);
       border: 0;
-      border-radius: var(--mn-radius-full, 999px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-warning, #d97706);
       color: var(--mn-color-text-on-accent, #fff);
       cursor: pointer;
@@ -198,7 +198,7 @@ export class MnLifetimeBanner extends SkinAware(LitElement) {
       justify-content: center;
       padding: var(--mn-space-1-5, 6px) var(--mn-space-3, 12px);
       border: 1px solid var(--mn-color-warning, #d97706);
-      border-radius: var(--mn-radius-full, 999px);
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: var(--mn-color-warning-strong, #92400e);
       cursor: pointer;

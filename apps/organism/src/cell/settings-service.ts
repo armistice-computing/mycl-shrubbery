@@ -9,8 +9,12 @@ import type {
 } from '@shrubbery/components'
 import {
   isVisualIdentitySkin,
+  resolveEditorMaterialPreference,
   SKIN_LABELS,
+  supportsDiscreteEditorMaterial,
   type EditorMaterial,
+  type EditorMaterialPreference,
+  type Skin,
   type Theme,
   type VisualIdentitySkin,
 } from '@shrubbery/tokens'
@@ -156,6 +160,7 @@ export interface DefaultSettingsServiceOptions {
   readonly onPreferenceChange?: (
     detail: MnSettingsToggleChangeDetail | MnSettingsSelectChangeDetail,
   ) => void | Promise<void>
+  readonly resolveAppliedSkin?: (stored: VisualIdentitySkin) => Skin
   /** The graph Settings was opened over; Graph Ops names it. */
   readonly graph?: { readonly id: string; readonly title?: string | null } | null
   /** Authenticated gardend effects; omitted for static/component-only stories. */
@@ -201,7 +206,7 @@ const DEFAULTS: PreferenceState = {
   skin: GARDEN_SITE_BUNDLE.appearance.defaultSkin,
   density: 'comfortable',
   reducedMotion: false,
-  editorMaterial: GARDEN_SITE_BUNDLE.appearance.defaultEditorMaterial,
+  editorMaterial: 'default',
   editorFont: 'default',
   lineWidth: 'default',
   editorAlignment: 'centered',
@@ -250,7 +255,7 @@ function readPreferences(storage: DefaultSettingsServiceOptions['storage']): Pre
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return { ...DEFAULTS }
     const stored = parsed as PreferenceState
     const migratedMaterial = stored.editorMaterial == null && stored.paperPage === true
-      ? { editorMaterial: 'paper' }
+      ? { editorMaterial: 'discrete' }
       : {}
     const merged: PreferenceState = { ...DEFAULTS, ...stored, ...migratedMaterial }
     const normalized: PreferenceState = {
@@ -315,10 +320,22 @@ export function resolveThemePreference(
   return preference === 'system' ? (prefersDark ? 'dark' : 'light') : preference
 }
 
-function editorMaterialFrom(preferences: PreferenceState): EditorMaterial {
+function editorMaterialFrom(preferences: PreferenceState): EditorMaterialPreference {
   const value = preferences.editorMaterial
   // The Classic Word page was retired 2026-10-14; anyone on it keeps a page.
-  return value === 'paper' || value === 'classic-word' ? 'paper' : 'continuous'
+  if (value === 'paper' || value === 'classic-word' || value === 'discrete') return 'discrete'
+  if (value === 'continuous') return 'continuous'
+  return 'default'
+}
+
+function editorMaterialOptionFrom(
+  preferences: PreferenceState,
+  resolveSkin?: (stored: VisualIdentitySkin) => Skin,
+): EditorMaterialPreference {
+  const storedSkin = visualIdentitySkinFrom(preferences)
+  const skin = resolveSkin?.(storedSkin) ?? storedSkin
+  const preference = editorMaterialFrom(preferences)
+  return preference === 'discrete' && !supportsDiscreteEditorMaterial(skin) ? 'default' : preference
 }
 
 /**
@@ -464,12 +481,17 @@ export function applyEditorTypePreferences(
   else root.setAttribute?.('data-value-markers', preferences.valueMarkers)
 }
 
-/** Read the one preference the live editor needs before the settings route is
- * mounted. The rest of the settings state remains private to this service. */
+/** Resolve the editor's material before the settings route is mounted. Default
+ * follows the stored skin; an explicit canvas/page choice always wins. */
 export function readEditorMaterialPreference(
   storage: DefaultSettingsServiceOptions['storage'],
+  skin?: Skin,
 ): EditorMaterial {
-  return editorMaterialFrom(readPreferences(storage))
+  const preferences = readPreferences(storage)
+  return resolveEditorMaterialPreference(
+    editorMaterialFrom(preferences),
+    skin ?? visualIdentitySkinFrom(preferences),
+  )
 }
 
 /**
@@ -650,8 +672,8 @@ export class DefaultOrganismSettingsService implements OrganismSettingsService {
       section('appearance', 'Appearance', 'Skin, theme, how documents read, and motion.', {
         selects: [
           { id: 'theme', label: 'Theme', value: themePreferenceFrom(p), options: [{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }] },
-          // One skin today: a one-option picker would be dead UI, so it shows only
-          // when there is a real choice.
+          // Skin selection lives in Settings; the slim Organism top bar does
+          // not cycle identities. Hide a one-option picker, but offer real choices.
           ...(GARDEN_SITE_BUNDLE.appearance.skins.length > 1 ? [{
             id: 'skin',
             label: 'Skin',
@@ -660,13 +682,22 @@ export class DefaultOrganismSettingsService implements OrganismSettingsService {
           }] : []),
           {
             id: 'editorMaterial',
-            label: 'Editor canvas',
-            description: 'A continuous canvas, or a quiet physical page.',
-            value: editorMaterialFrom(p),
-            options: GARDEN_SITE_BUNDLE.appearance.editorMaterials.map((value) => ({
-              value,
-              label: value === 'continuous' ? 'Continuous canvas' : 'Quiet paper page',
-            })),
+            label: 'Editor layout',
+            description: 'How the document sits in its pane. Default follows the skin.',
+            value: editorMaterialOptionFrom(p, this.options.resolveAppliedSkin),
+            options: [
+              { value: 'default', label: 'Default' },
+              ...GARDEN_SITE_BUNDLE.appearance.editorMaterials
+                .filter((value) => {
+                  const storedSkin = visualIdentitySkinFrom(p)
+                  const skin = this.options.resolveAppliedSkin?.(storedSkin) ?? storedSkin
+                  return value === 'continuous' || supportsDiscreteEditorMaterial(skin)
+                })
+                .map((value) => ({
+                  value,
+                  label: value === 'continuous' ? 'Continuous canvas' : 'Discrete',
+                })),
+            ],
           },
           {
             id: 'editorFont',

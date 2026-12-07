@@ -11,11 +11,18 @@ import {
   type WorkspaceCenterPanesOptions,
 } from '../index.js'
 import type { WorkspaceSurfaceElement } from '../layout/workspace-surface-element.js'
+import { solarBrokenRuntimeIcons } from '../icon-pack-data.js'
 
 /** Closure recorder — the no-mocks stand-in for an intent-callback sink. */
 function recorder<T>(): { readonly calls: T[]; readonly fn: (detail: T) => void } {
   const calls: T[] = []
   return { calls, fn: detail => { calls.push(detail) } }
+}
+
+function normalizedSvgBody(body: string): string {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.innerHTML = body
+  return svg.innerHTML
 }
 
 function centerOptions(
@@ -92,6 +99,54 @@ describe('renderWorkspace Surface production path', () => {
     expect(pane.querySelector('[data-panel-mode="expanded"]')).toBeNull()
     button!.click()
     expect(collapsed.calls).toEqual([true])
+  })
+
+  it('uses the selected icon pack for Surface history and panel controls', async () => {
+    const globals = globalThis as { __SHRUBBERY_ICON_SET__?: string }
+    const previous = globals.__SHRUBBERY_ICON_SET__
+    globals.__SHRUBBERY_ICON_SET__ = 'solar'
+    const container = document.createElement('div')
+    try {
+      renderWorkspace(GARDEN_DEFAULT, {
+        container,
+        surface: true,
+        centerPanes: centerOptions(50),
+        panelLayout: {
+          onLeftCollapsedChange: () => {},
+          onRightCollapsedChange: () => {},
+        },
+        chrome: { rightPanel: 'comments' },
+      })
+      await workspaceSurfaceReady(container)
+
+      expect(container.querySelector('[data-pane-back] svg')?.innerHTML).toBe(normalizedSvgBody(solarBrokenRuntimeIcons['arrow-left']))
+      expect(container.querySelector('[data-pane-forward] svg')?.innerHTML).toBe(normalizedSvgBody(solarBrokenRuntimeIcons['arrow-right']))
+      expect(container.querySelector('[data-panel-controls="left"] [data-panel-mode="collapsed"] svg')?.innerHTML)
+        .toBe(normalizedSvgBody(solarBrokenRuntimeIcons['double-alt-arrow-left']))
+      expect(container.querySelector('[data-panel-controls="right"] svg')?.innerHTML)
+        .toBe(normalizedSvgBody(solarBrokenRuntimeIcons['double-alt-arrow-right']))
+
+      renderWorkspace(GARDEN_DEFAULT, {
+        container,
+        surface: true,
+        leftCollapsed: true,
+        rightCollapsed: true,
+        centerPanes: centerOptions(50),
+        panelLayout: {
+          onLeftCollapsedChange: () => {},
+          onRightCollapsedChange: () => {},
+        },
+      })
+      await workspaceSurfaceReady(container)
+      expect(container.querySelector('[data-panel-restore="left"] svg')?.innerHTML)
+        .toBe(normalizedSvgBody(solarBrokenRuntimeIcons['double-alt-arrow-right']))
+      expect(container.querySelector('[data-panel-restore="right"] svg')?.innerHTML)
+        .toBe(normalizedSvgBody(solarBrokenRuntimeIcons['double-alt-arrow-left']))
+    } finally {
+      if (previous === undefined) delete globals.__SHRUBBERY_ICON_SET__
+      else globals.__SHRUBBERY_ICON_SET__ = previous
+      container.remove()
+    }
   })
 
   it('shows the folder path before the title, and a click on the title opens the document menu', async () => {

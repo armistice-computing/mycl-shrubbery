@@ -514,7 +514,7 @@ export class MnSettingsPage extends SkinAware(LitElement) {
       margin-left: auto;
       padding: 1px 6px;
       border: 1px solid var(--mn-color-border-subtle, #d1d5db);
-      border-radius: 999px;
+      border-radius: var(--mn-radius-chip, 4px);
       color: var(--mn-color-text-tertiary, #6b7280);
       font-size: var(--mn-text-2xs, 11px);
       font-weight: 700;
@@ -627,7 +627,7 @@ export class MnSettingsPage extends SkinAware(LitElement) {
       min-width: 0;
       padding: var(--mn-space-5, 20px);
       border: 1px solid var(--mn-color-border-subtle, #e5e7eb);
-      border-radius: var(--mn-radius-surface, 10px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-raised, #fffefa);
       box-shadow: var(--mn-shadow-card, none);
       box-sizing: border-box;
@@ -668,7 +668,7 @@ export class MnSettingsPage extends SkinAware(LitElement) {
     .panel {
       margin-bottom: var(--mn-space-6, 24px);
       border: 1px solid var(--mn-color-border-subtle, #e5e7eb);
-      border-radius: var(--mn-radius-surface, 10px);
+      border-radius: var(--mn-radius-surface, 12px);
       overflow: hidden;
       background: var(--mn-color-surface-raised, #fffefa);
       box-shadow: var(--mn-shadow-card, none);
@@ -779,7 +779,7 @@ export class MnSettingsPage extends SkinAware(LitElement) {
       min-height: 34px;
       padding: 0 28px 0 10px;
       border: 1px solid var(--mn-color-border-subtle, #d1d5db);
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-raised, #fff);
       color: var(--mn-color-text-primary, #111827);
       font-family: var(--mn-font-utility, system-ui, sans-serif);
@@ -851,7 +851,7 @@ export class MnSettingsPage extends SkinAware(LitElement) {
       min-height: 22px;
       padding: 0 8px;
       border: 1px solid var(--mn-color-border-subtle, #d1d5db);
-      border-radius: 999px;
+      border-radius: var(--mn-radius-chip, 4px);
       color: var(--mn-color-text-secondary, #374151);
       font-size: var(--mn-text-xs, 12px);
       white-space: nowrap;
@@ -953,7 +953,7 @@ export class MnSettingsPage extends SkinAware(LitElement) {
       flex-direction: column;
       padding: var(--mn-space-5, 20px);
       border: 1px solid var(--mn-color-border-default, #d7d7d2);
-      border-radius: var(--mn-radius-surface, 10px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-raised, #fffefa);
       box-shadow: var(--mn-shadow-card, none);
       box-sizing: border-box;
@@ -1013,7 +1013,7 @@ export class MnSettingsPage extends SkinAware(LitElement) {
       margin-bottom: var(--mn-space-6, 24px);
       padding: var(--mn-space-6, 24px);
       border: 1px solid var(--mn-color-border-default, #d7d7d2);
-      border-radius: var(--mn-radius-surface, 10px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-raised, #fffefa);
       box-shadow: var(--mn-shadow-card, none);
     }
@@ -1077,7 +1077,7 @@ export class MnSettingsPage extends SkinAware(LitElement) {
       margin-bottom: var(--mn-space-4, 16px);
       padding: var(--mn-space-4, 16px);
       border: 1px solid var(--mn-color-border-accent, #cbd8c3);
-      border-radius: var(--mn-radius-surface, 10px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-accent-subtle, #f8faf6);
     }
 
@@ -1095,7 +1095,7 @@ export class MnSettingsPage extends SkinAware(LitElement) {
     .endpoint-card {
       padding: var(--mn-space-5, 20px);
       border: 1px solid var(--mn-color-border-default, #d7d7d2);
-      border-radius: var(--mn-radius-surface, 10px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-raised, #fffefa);
       box-shadow: var(--mn-shadow-card, none);
     }
@@ -1373,7 +1373,7 @@ export class MnSettingsPage extends SkinAware(LitElement) {
       margin-bottom: var(--mn-space-5, 20px);
       padding: var(--mn-space-5, 20px);
       border: 1px solid var(--mn-color-border-accent, #cbd8c3);
-      border-radius: var(--mn-radius-surface, 10px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-accent-subtle, #f8faf6);
     }
 
@@ -1400,7 +1400,7 @@ export class MnSettingsPage extends SkinAware(LitElement) {
       margin-bottom: var(--mn-space-6, 24px);
       padding: var(--mn-space-6, 24px);
       border: 1px dashed var(--mn-color-border-default, #d7d7d2);
-      border-radius: var(--mn-radius-surface, 10px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: color-mix(in srgb, var(--mn-color-surface-raised, #fffefa) 68%, transparent);
       color: var(--mn-color-text-secondary, #4b5563);
       text-align: center;
@@ -1504,7 +1504,6 @@ export class MnSettingsPage extends SkinAware(LitElement) {
         overflow-x: auto;
         overflow-y: hidden;
         padding: var(--mn-space-2, 8px);
-        scrollbar-width: thin;
       }
 
       .nav-group {

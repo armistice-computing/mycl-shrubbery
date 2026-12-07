@@ -53,6 +53,7 @@ import {
   type FilePaneSortCriterion,
   type FilePaneStatus,
 } from './file-pane-model.js'
+import { midText, midTextStyles } from '@shrubbery/nucleus/mid-text'
 
 export type MnSidebarNodeKind = FilePaneNodeKind
 export type MnSidebarNode = FilePaneNode
@@ -104,7 +105,7 @@ function defaultIcon(kind: MnSidebarNodeKind | undefined): IconName {
 
 @customElement('mn-sidebar-panel')
 export class MnSidebarPanel extends SkinAware(LitElement) {
-  static styles = css`
+  static styles = [midTextStyles, css`
     ${unsafeCSS(iconStyles)}
 
     :host {
@@ -235,6 +236,20 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
       flex: 0 0 auto;
     }
 
+    .sort-control {
+      position: relative;
+      display: flex;
+      flex: 1 1 130px;
+      min-width: 0;
+    }
+    .sort-chevron {
+      position: absolute;
+      top: 50%;
+      right: 7px;
+      transform: translateY(-50%);
+      color: var(--mn-color-text-tertiary, #6b7280);
+      pointer-events: none;
+    }
     .sort-select {
       min-width: 0;
       height: var(--mn-control-height, 28px);
@@ -249,10 +264,6 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
       font-size: var(--mn-text-xs, 12px);
       appearance: none;
       -webkit-appearance: none;
-      background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 7px center;
-      background-size: 11px;
       transition:
         background-color var(--mn-transition-fast, 120ms ease),
         color var(--mn-transition-fast, 120ms ease);
@@ -368,7 +379,7 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
       gap: var(--mn-space-2, 6px);
       background: var(--mn-color-surface-accent, rgba(61, 127, 95, 0.08));
       border: 2px dashed var(--mn-color-border-accent, #3d7f5f);
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       color: var(--mn-color-text-accent, #3d7f5f);
       pointer-events: none;
     }
@@ -497,7 +508,7 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
       gap: 7px;
       padding: 0 7px;
       border: 0;
-      border-radius: var(--mn-radius-control, 5px);
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: var(--mn-color-text-primary, #111827);
       cursor: pointer;
@@ -597,7 +608,7 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
       min-width: 18px;
       height: 18px;
       padding: 0 5px;
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-sunken, #f3f4f6);
       color: var(--mn-color-text-secondary, #4b5563);
       font-size: var(--mn-text-2xs, 10px);
@@ -698,22 +709,34 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
       position: relative;
     }
 
+    /* One faint vertical guide per ancestor, under the center of that
+       ancestor's chevron (9px into each indent step), so a folder's
+       contents read as one column. Rows sit flush, so the guides join. */
     .indent {
       flex: 0 0 auto;
+      align-self: stretch;
       width: calc(var(--mn-tree-indent, 14px) * var(--level));
       min-width: 0;
+      background-image: repeating-linear-gradient(
+        to right,
+        transparent 0 8px,
+        var(--mn-tree-guide-color, color-mix(in srgb, var(--mn-color-text-tertiary, #9ca3af) 38%, transparent)) 8px 9px,
+        transparent 9px var(--mn-tree-indent, 14px)
+      );
     }
 
     .expand {
       display: inline-flex;
+      flex: 0 0 auto;
       align-items: center;
       justify-content: center;
       width: 18px;
       height: 18px;
       margin-right: 2px;
+      padding: 0;
       color: var(--mn-color-text-tertiary, #9ca3af);
       border: 0;
-      border-radius: var(--mn-radius-control, 4px);
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       cursor: pointer;
       transition: transform var(--mn-transition-fast, 120ms ease);
@@ -723,7 +746,11 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
       transform: rotate(90deg);
     }
 
+    /* Same box as a folder's chevron, so a document's icon lines up with a
+       folder's. The generic .empty rule (the "Empty folder" note) gave this
+       button 12px of padding and pushed documents 6px right. */
     .expand.empty {
+      padding: 0;
       visibility: hidden;
       pointer-events: none;
     }
@@ -811,7 +838,7 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
         animation: none;
       }
     }
-  `
+  `]
 
   @property({ attribute: false }) sections: readonly MnSidebarSection[] = DEFAULT_SECTIONS
   @property({ type: String }) searchQuery = ''
@@ -950,7 +977,7 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
     const visible: VisibleSidebarNode[] = []
     const sections = this._displaySections()
     if (this._resolvedPresentation() === 'columns') {
-      for (const section of sections.filter(candidate => candidate.id === 'documents' || candidate.id === FAVORITES_FILE_PANE_SECTION_ID)) {
+      for (const section of sections.filter(candidate => candidate.id === 'documents')) {
         for (const [level, column] of deriveFilePaneColumns(section, this._columnPath(section.id), this.sort).entries()) {
           column.nodes.forEach((node, siblingIndex) => {
             visible.push({ node, sectionId: section.id, level, siblingIndex, siblingCount: column.nodes.length })
@@ -1551,7 +1578,7 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
         @drop=${(event: DragEvent) => this._onDrop(event, node)}
       >
         <span class="node-icon" aria-hidden="true">${icon(nodeIcon as IconName, { size: 15 })}</span>
-        <span class="column-label">${node.label}</span>
+        <span class="column-label">${midText(node.label)}</span>
         ${this._renderWireCount(node)}
         ${node.badge || node.status
           ? html`<mn-badge
@@ -1614,6 +1641,7 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
       <div class="sidebar-controls" aria-label="File organization controls">
         ${this._hasCapability('sort')
           ? html`
+              <span class="sort-control">
               <select
                 class="sort-select"
                 aria-label="Sort files"
@@ -1629,6 +1657,8 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
                 <option value="last-accessed">Last accessed</option>
                 <option value="connectivity">Most connected</option>
               </select>
+              <span class="sort-chevron" aria-hidden="true">${icon('chevron-down', { size: 12 })}</span>
+              </span>
               <button
                 type="button"
                 class="icon-button"
@@ -1851,7 +1881,7 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
         <span class="node-icon" aria-hidden="true">
           ${icon(nodeIcon as IconName, { size: 16 })}
         </span>
-        <span class="label">${node.label}</span>
+        <span class="label">${midText(node.label)}</span>
         ${this._renderWireCount(node)}
         ${node.badge || node.status
           ? html`<mn-badge
@@ -1922,7 +1952,7 @@ export class MnSidebarPanel extends SkinAware(LitElement) {
     const sections = this._displaySections()
     const resolvedPresentation = this._resolvedPresentation()
     const unavailable = this._renderUnavailableState()
-    const columnSections = sections.filter(section => section.id === 'documents' || section.id === FAVORITES_FILE_PANE_SECTION_ID)
+    const columnSections = sections.filter(section => section.id === 'documents')
     const controls = this._renderControls()
     const operationalBanner = this._renderOperationalBanner()
     const storage = this._renderStorage()

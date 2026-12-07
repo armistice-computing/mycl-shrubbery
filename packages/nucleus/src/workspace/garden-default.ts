@@ -255,6 +255,26 @@ export const GARDEN_DEFAULT: WorkspaceConfig = deepFreeze({
           id: 'val-skin-garden',
           literalValue: 'garden',
         },
+        {
+          appliesAttribute: '[data-skin=vesper]',
+          id: 'val-skin-vesper',
+          literalValue: 'vesper',
+        },
+        {
+          appliesAttribute: '[data-skin=prophecy]',
+          id: 'val-skin-prophecy',
+          literalValue: 'prophecy',
+        },
+        {
+          appliesAttribute: '[data-skin=electricity]',
+          id: 'val-skin-electricity',
+          literalValue: 'electricity',
+        },
+        {
+          appliesAttribute: '[data-skin=risograph]',
+          id: 'val-skin-risograph',
+          literalValue: 'risograph',
+        },
       ],
     },
     'dim-theme': {

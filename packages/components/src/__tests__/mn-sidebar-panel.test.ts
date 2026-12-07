@@ -134,9 +134,9 @@ describe('mn-sidebar-panel — real custom element', () => {
 
     el.presentation = 'columns'
     await el.updateComplete
-    expect(sr(el).querySelector('[data-columns-section="favorites"]')).not.toBeNull()
-    expect(Array.from(sr(el).querySelectorAll('[data-columns-section="favorites"] [data-node-id]')).map(row => row.getAttribute('data-node-id')))
-      .toEqual(['doc-b', 'doc-a'])
+    expect(sr(el).querySelector('[data-columns-section="favorites"]')).toBeNull()
+    expect(Array.from(sr(el).querySelectorAll('[data-columns-section]')).map(section => section.getAttribute('data-columns-section')))
+      .toEqual(['documents'])
   })
 
   it('keeps keyboard focus section-qualified when a favorite and its document share an id', async () => {

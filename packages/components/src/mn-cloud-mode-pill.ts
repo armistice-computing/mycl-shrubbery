@@ -35,7 +35,7 @@ export class MnCloudModePill extends SkinAware(LitElement) {
       height: 20px;
       padding: 0 var(--mn-space-2, 8px);
       border: 1px solid transparent;
-      border-radius: var(--mn-radius-full, 999px);
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: var(--mn-color-text-tertiary, #6b7280);
       cursor: pointer;

@@ -7,7 +7,7 @@
  *   - the codec round-trips term-for-term for the subset this codebase emits
  *     (IRIs, plain + typed literals, escaped lexical forms);
  *   - parseNT is a faithful inverse of triplesToNT over a REAL payload
- *     (serializeConfigToTriples(GARDEN_DEFAULT), 263 triples);
+ *     (serializeConfigToTriples(GARDEN_DEFAULT), 250 triples);
  *   - the committed .nt seed artifact parses back to the same triple multiset;
  *   - the generic layer carries no vocabulary constants.
  *
@@ -117,7 +117,7 @@ describe('rdf-model — parseNT (the new seam)', () => {
 describe('rdf-model — codec round-trip over the REAL GARDEN_DEFAULT payload', () => {
   it('parseNT(triplesToNT(serialize(GARDEN_DEFAULT))) recovers the triple set', () => {
     const triples = serializeConfigToTriples(GARDEN_DEFAULT)
-    expect(triples.length).toBe(226)
+    expect(triples.length).toBe(250)
     const back = parseNT(triplesToNT(triples))
     expect(back.length).toBe(triples.length)
     // Multiset equality (order-independent): the codec is a faithful inverse.

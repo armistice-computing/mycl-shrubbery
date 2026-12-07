@@ -146,7 +146,7 @@ export const commentStyles = `
     border-bottom: 2px solid var(--mn-color-comment-border);
     cursor: pointer;
     transition: background-color 0.15s ease;
-    border-radius: 2px;
+    border-radius: var(--mn-radius-chip, 4px);
     padding: 0 1px;
   }
 

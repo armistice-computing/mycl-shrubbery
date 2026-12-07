@@ -45,6 +45,26 @@ const textSelectionStyles = css`
   }
 `
 
+const scrollbarStyles = css`
+  @supports not selector(*::-webkit-scrollbar) {
+    :host, * {
+      scrollbar-color: var(--mn-color-border-strong, #b8c0b9) transparent;
+      scrollbar-width: thin;
+    }
+  }
+  :host::-webkit-scrollbar, *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  :host::-webkit-scrollbar-track, *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  :host::-webkit-scrollbar-thumb, *::-webkit-scrollbar-thumb {
+    border-radius: var(--mn-radius-full, 999px);
+    background: var(--mn-color-border-strong, #b8c0b9);
+  }
+`
+
 type Constructor<T> = new (...args: any[]) => T
 
 /** The ambient design dimensions a chrome component mirrors onto its host. */
@@ -90,7 +110,9 @@ export function SkinAware<TBase extends Constructor<LitElement>>(Base: TBase) {
   class SkinAwareElement extends Base implements SkinAwareHost {
     static finalizeStyles(styles?: CSSResultGroup): CSSResultGroup {
       const inherited = (Base as unknown as typeof LitElement).finalizeStyles(styles)
-      return Array.isArray(inherited) ? [...inherited, textSelectionStyles] : [inherited, textSelectionStyles]
+      return Array.isArray(inherited)
+        ? [scrollbarStyles, ...inherited, textSelectionStyles]
+        : [scrollbarStyles, inherited, textSelectionStyles]
     }
 
     private _skin = ''

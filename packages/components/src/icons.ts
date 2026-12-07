@@ -1,11 +1,11 @@
 /**
  * @shrubbery/components icon system — ported from garden's icon system
- * (garden/frontend/src/lib/icons.ts, READ-ONLY ref). Kept PURE: lit + lucide
- * ONLY — no stores, no Tauri, no host coupling (same island discipline as the
- * rest of this package).
+ * (garden/frontend/src/lib/icons.ts, READ-ONLY ref). Kept PURE: lit plus the
+ * local Lucide registry and optional generated Solar Broken data — no stores,
+ * Tauri, or host coupling (same island discipline as the rest of this package).
  *
- * Uses Lucide icons for a warm, consistent visual language. Icons render as
- * inline SVG built from each lucide IconNode as a STATIC SVG STRING that we
+ * VITE_ICON_SET selects the pack (Solar Broken in Garden); Lucide is the fallback for hosts without
+ * that define. Icons render as inline SVG built from each lucide IconNode as a STATIC SVG STRING that we
  * inject as ONE `unsafeHTML(<svg>…</svg>)` at the `html` (HTML) level.
  *
  * ⚠ WHY NOT Lit's `svg` template tag (the previous approach): under happy-dom —
@@ -42,6 +42,7 @@
 
 import { html, type TemplateResult } from 'lit'
 import { unsafeHTML } from 'lit/directives/unsafe-html.js'
+import { solarBrokenIcons } from './icon-pack-data.js'
 import {
   // Theme / skin / chrome actions
   Sun,
@@ -81,6 +82,7 @@ import {
   FolderPlus,
   Check,
   Folder,
+  FolderOpen,
   FolderSearch,
   TextSearch,
   House,
@@ -94,6 +96,7 @@ import {
   ChevronRight,
   ChevronDown,
   ChevronLeft,
+  ChevronUp,
   ArrowLeft,
   ArrowRight,
   ArrowUp,
@@ -251,6 +254,7 @@ const iconMap: Record<string, IconNode> = {
   'sprout': Sprout,
   'garden': Sprout,
   'leaf': Leaf,
+  'cpu-bolt': Leaf,
   'hexagon': Hexagon,
   'diamond': Diamond,
   'telescope': Telescope,
@@ -282,6 +286,7 @@ const iconMap: Record<string, IconNode> = {
   'folder-plus': FolderPlus,
   'check': Check,
   'folder': Folder,
+  'folder-open': FolderOpen,
   // The search family, kept distinguishable on purpose (cloud-1's vocabulary):
   //   folder-search   — search FILES, in the sidebar
   //   text-search     — find WITHIN the open document
@@ -307,6 +312,7 @@ const iconMap: Record<string, IconNode> = {
   'chevron-right': ChevronRight,
   'chevron-down': ChevronDown,
   'chevron-left': ChevronLeft,
+  'chevron-up': ChevronUp,
   'arrow-left': ArrowLeft,
   'arrow-right': ArrowRight,
   'arrow-up': ArrowUp,
@@ -402,6 +408,7 @@ const iconMap: Record<string, IconNode> = {
   'user': User,
   'bot': Bot,
   'circle-check': CircleCheck,
+  'loader': LoaderCircle,
   'loader-circle': LoaderCircle,
 
   // Reader surfaces (mn-pdf-reader zoom controls)
@@ -425,6 +432,8 @@ const iconMap: Record<string, IconNode> = {
   'target': Target,
   'coins': Coins,
 }
+
+const ACTIVE_ICON_SET = (globalThis as { __SHRUBBERY_ICON_SET__?: string }).__SHRUBBERY_ICON_SET__ ?? 'lucide'
 
 export type IconName = keyof typeof iconMap
 
@@ -499,13 +508,14 @@ function childString(tag: string, a: Record<string, string>): string {
 export function icon(name: IconName | string, options: IconOptions = {}): IconResult {
   const { size = 16, strokeWidth = 2, class: className = '', color } = options
 
-  const cacheKey = `${name}|${size}|${strokeWidth}|${className}|${color ?? ''}`
+  const cacheKey = `${ACTIVE_ICON_SET}|${name}|${size}|${strokeWidth}|${className}|${color ?? ''}`
   const cached = iconTemplateCache.get(cacheKey)
   if (cached) return cached
 
   const iconNode = iconMap[name]
+  const packIcon = ACTIVE_ICON_SET === 'solar' ? solarBrokenIcons[name] : undefined
 
-  if (!iconNode) {
+  if (!iconNode && !packIcon) {
     console.warn(`[icons] Unknown icon: "${name}"`)
     // Return an empty, sized placeholder rather than nothing (keeps layout stable).
     const placeholder = html`<span
@@ -516,7 +526,7 @@ export function icon(name: IconName | string, options: IconOptions = {}): IconRe
     return placeholder
   }
 
-  const children = iconNode.map(([tag, attrs]) => childString(tag, attrs as Record<string, string>)).join('')
+  const children = packIcon?.body ?? iconNode?.map(([tag, attrs]) => childString(tag, attrs as Record<string, string>)).join('') ?? ''
 
   // The lucide SVG envelope (viewBox 0 0 24 24, round caps/joins) with our size /
   // stroke-width / class / color applied, serialized as ONE string and injected via
@@ -527,7 +537,7 @@ export function icon(name: IconName | string, options: IconOptions = {}): IconRe
   const cls = className ? `mn-icon ${className}` : 'mn-icon'
   const svgString =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${attr(String(size))}" height="${attr(String(size))}"` +
-    ` viewBox="0 0 24 24" fill="none" stroke="${attr(color ?? 'currentColor')}" stroke-width="${attr(String(strokeWidth))}"` +
+    ` viewBox="0 0 24 24" fill="none" stroke="${attr(color ?? 'currentColor')}" stroke-width="${attr(String(ACTIVE_ICON_SET === 'solar' ? strokeWidth * 0.85 : strokeWidth))}"` +
     ` stroke-linecap="round" stroke-linejoin="round" class="${attr(cls)}"` +
     ` style="display:inline-block;vertical-align:middle;flex-shrink:0;pointer-events:none">${children}</svg>`
   const result = unsafeHTML(svgString)

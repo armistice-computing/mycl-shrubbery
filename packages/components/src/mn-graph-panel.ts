@@ -165,7 +165,7 @@ export class MnGraphPanel extends SkinAware(LitElement) {
       min-width: 22px;
       height: 20px;
       padding: 0 7px;
-      border-radius: 999px;
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-accent, #eef2ff);
       color: var(--mn-color-text-accent, #1d4ed8);
       font-size: var(--mn-text-xs, 12px);

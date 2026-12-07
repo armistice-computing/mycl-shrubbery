@@ -51,6 +51,7 @@
 import '@shrubbery/chat-kernel'
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit'
 import { customElement, property, state } from 'lit/decorators.js'
+import { scrollbarStyles } from '../scrollbar-styles.js'
 import type {
   ChatDraftChangeReason,
   ChatMessage,
@@ -70,6 +71,7 @@ import type {
 import type { ChatService } from '../chat-services/chat-service.js'
 import { buildChatKernelOptions } from '../chat-services/assemble.js'
 import { createChatServiceStore, type ChatServiceStore } from './chat-service-store.js'
+import { midText, midTextStyles } from '@shrubbery/nucleus/mid-text'
 
 /** Generic shell seam for every message-level action the pure kernel emits. */
 export const CHAT_MESSAGE_ACTION_EVENT = 'mn-chat-message-action'
@@ -133,7 +135,8 @@ export type {
  */
 @customElement('sh-chat-host')
 export class ShChatHost extends LitElement {
-  static styles = css`
+  static styles = [midTextStyles, css`
+    ${scrollbarStyles}
     :host {
       position: relative;
       display: block;
@@ -257,7 +260,7 @@ export class ShChatHost extends LitElement {
       width: 100%;
       box-sizing: border-box;
       padding: 0.375rem;
-      border-radius: var(--mn-radius-surface, 8px);
+      border-radius: var(--mn-radius-surface, 12px);
     }
     .history-row[data-active] {
       background: var(--mn-color-surface-accent, #e9f5ef);
@@ -308,7 +311,7 @@ export class ShChatHost extends LitElement {
       font-size: 0.875rem;
       padding: 0.45rem 0.5rem;
     }
-  `
+  `]
 
   /**
    * The assembled imperative chat seam (the SHELL builds it via
@@ -1167,7 +1170,7 @@ export class ShChatHost extends LitElement {
           data-chat-history-select=${session.id}
           @click=${() => void this._selectHistorySession(session.id)}
         >
-          <span class="history-name">${this._sessionTitle(session)}</span>
+          <span class="history-name">${midText(this._sessionTitle(session))}</span>
           <span class="history-meta">${this._sessionTime(session)}</span>
         </button>
         <button

@@ -382,7 +382,7 @@ export const wikilinkStyles = `
     text-decoration-style: dotted;
     text-decoration-color: var(--mn-color-text-accent);
     cursor: pointer;
-    border-radius: 2px;
+    border-radius: var(--mn-radius-chip, 4px);
     padding: 0 2px;
     transition: all 0.15s ease;
     white-space: nowrap;
@@ -406,7 +406,7 @@ export const wikilinkStyles = `
     font-size: 0.88em;
     padding: 1px 6px 1px 18px;
     border: 1px solid var(--mn-color-border-subtle, rgba(0, 0, 0, 0.12));
-    border-radius: 4px;
+    border-radius: var(--mn-radius-chip, 4px);
     background: var(--mn-color-surface-sunken, rgba(0, 0, 0, 0.03));
     position: relative;
   }
@@ -420,7 +420,7 @@ export const wikilinkStyles = `
     height: 11px;
     transform: translateY(-50%);
     border: 1.25px solid currentColor;
-    border-radius: 1.5px;
+    border-radius: var(--mn-radius-chip, 4px);
     opacity: 0.7;
   }
 

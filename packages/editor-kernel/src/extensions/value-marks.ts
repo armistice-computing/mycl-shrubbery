@@ -6,7 +6,7 @@
  * Each row holds up to three glyphs, all faint:
  *   - the signal bars (0–4) for the block's composite score. The stylesheet
  *     shows them only while the block is hovered (or always, by setting);
- *   - the reader's own importance flag, one or two, when they have set one;
+ *   - the reader's own importance/star mark, when they have set one;
  *   - the reader's own valence icon, when they have set one.
  * The reader's marks show without hover: they are acts, not the machine's
  * estimate. Hovering the row opens the full controls; the host listens for
@@ -36,7 +36,7 @@ import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
 export interface ValueMark {
   /** Signal bars for the composite score (0–4). */
   readonly signalSvg: string
-  /** The reader's own importance flag: 1 Important, 2 Very important. */
+  /** The reader's own importance mark: 1 Important, 2 Very important. */
   readonly flagCount?: 0 | 1 | 2
   readonly flagSvg?: string
   /** The reader's own valence icon. */
@@ -99,7 +99,6 @@ function marksDom(blockId: string, mark: ValueMark, modifier?: 'cell'): HTMLElem
   row.append(glyph('value-marks-signal', mark.signalSvg))
   if (mark.flagSvg && mark.flagCount) {
     const flags = glyph(`value-marks-flag value-marks-flag--${mark.flagCount}`, mark.flagSvg)
-    if (mark.flagCount === 2) flags.insertAdjacentHTML('beforeend', mark.flagSvg)
     row.append(flags)
   }
   if (mark.valenceSvg) row.append(glyph('value-marks-valence', mark.valenceSvg))

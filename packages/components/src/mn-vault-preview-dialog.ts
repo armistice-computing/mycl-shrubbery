@@ -16,6 +16,7 @@ import { LitElement, css, html, nothing, unsafeCSS, type TemplateResult } from '
 import { customElement, property } from 'lit/decorators.js'
 import { SkinAware } from './skin-aware.js'
 import { icon, iconStyles } from './icons.js'
+import { midText, midTextStyles } from '@shrubbery/nucleus/mid-text'
 
 export type MnVaultPreviewPhase = 'scanning' | 'ready' | 'expired' | 'refused' | 'failed' | 'cancelled'
 
@@ -152,7 +153,7 @@ function plural(n: number, word: string): string {
 
 @customElement('mn-vault-preview-dialog')
 export class MnVaultPreviewDialog extends SkinAware(LitElement) {
-  static styles = css`
+  static styles = [midTextStyles, css`
     ${unsafeCSS(iconStyles)}
 
     :host {
@@ -185,7 +186,7 @@ export class MnVaultPreviewDialog extends SkinAware(LitElement) {
       max-width: 640px;
       max-height: min(80vh, 640px);
       flex-direction: column;
-      border-radius: var(--mn-radius-xl, 12px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-base, #fff);
       box-shadow: var(--mn-shadow-xl, var(--mn-shadow-modal, 0 24px 64px rgba(15, 23, 42, 0.2)));
     }
@@ -213,7 +214,7 @@ export class MnVaultPreviewDialog extends SkinAware(LitElement) {
       justify-content: center;
       padding: 0;
       border: 0;
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: var(--mn-color-text-muted, #6b7280);
       cursor: pointer;
@@ -279,7 +280,7 @@ export class MnVaultPreviewDialog extends SkinAware(LitElement) {
       padding: 0;
       list-style: none;
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
     }
 
     .entry {
@@ -358,7 +359,7 @@ export class MnVaultPreviewDialog extends SkinAware(LitElement) {
     .field input {
       padding: 6px 10px;
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-base, #fff);
       color: var(--mn-color-text-primary, #111827);
       font: inherit;
@@ -381,7 +382,7 @@ export class MnVaultPreviewDialog extends SkinAware(LitElement) {
     .promise {
       margin: 0;
       padding: var(--mn-space-3, 12px);
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-subtle, #f6f7f9);
       color: var(--mn-color-text-secondary, #4b5563);
     }
@@ -391,7 +392,7 @@ export class MnVaultPreviewDialog extends SkinAware(LitElement) {
       padding: 0;
       list-style: none;
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
     }
 
     .warnings li {
@@ -434,7 +435,7 @@ export class MnVaultPreviewDialog extends SkinAware(LitElement) {
     button.action {
       padding: 6px 12px;
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-base, #fff);
       color: var(--mn-color-text-primary, #111827);
       font: inherit;
@@ -466,7 +467,7 @@ export class MnVaultPreviewDialog extends SkinAware(LitElement) {
       outline: 2px solid var(--mn-color-border-focus, #2563eb);
       outline-offset: 2px;
     }
-  `
+  `]
 
   @property({ type: Boolean, reflect: true }) open = false
   @property({ type: String }) phase: MnVaultPreviewPhase = 'scanning'
@@ -557,7 +558,7 @@ export class MnVaultPreviewDialog extends SkinAware(LitElement) {
       <ul class="entries" aria-label="What the vault holds">
         ${this.entries.map(entry => html`
           <li class="entry">
-            <span class="path" title=${entry.path}>${entry.path}</span>
+            <span class="path" title=${entry.path}>${midText(entry.path)}</span>
             <span class="kind">${KIND_LABEL[entry.kind]}</span>
             <span class="size">${entry.kind === 'directory' ? '' : formatVaultBytes(entry.bytes)}</span>
           </li>
@@ -607,7 +608,7 @@ export class MnVaultPreviewDialog extends SkinAware(LitElement) {
         <p class="totals">Worth knowing</p>
         <ul class="warnings" aria-label="Warnings">
           ${this.conversionNotes.map(note => html`<li>${note}</li>`)}
-          ${review.warnings.map(w => html`<li>${w.path ? html`<span class="path">${w.path}</span>` : nothing}${w.message}</li>`)}
+          ${review.warnings.map(w => html`<li>${w.path ? html`<span class="path">${midText(w.path)}</span>` : nothing}${w.message}</li>`)}
         </ul>
         ${review.omittedWarnings > 0 ? html`<p class="note">And ${plural(review.omittedWarnings, 'more warning')}.</p>` : nothing}
       </div>` : nothing}
@@ -763,7 +764,7 @@ export class MnVaultPreviewDialog extends SkinAware(LitElement) {
       <ul class="entries" aria-label="Recent imports">
         ${this.recent.map(job => html`
           <li class="entry">
-            <span class="path" title=${job.title}>${job.title}</span>
+            <span class="path" title=${job.title}>${midText(job.title)}</span>
             <span class="kind">${this.recentPhase(job)}</span>
             <button type="button" class="action" @click=${() => this.emit('open-recent', undefined, job.jobId ?? '')}>Open</button>
           </li>

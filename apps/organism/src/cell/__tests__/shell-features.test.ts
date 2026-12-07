@@ -68,7 +68,7 @@ class Awareness {
 }
 
 describe('createOrganismShellFeatureHost', () => {
-  it('persists and reapplies the paper page and the editor font through the shell seam', async () => {
+  it('persists and reapplies Discrete and the editor font through the shell seam', async () => {
     const values = new Map<string, string>()
     vi.stubGlobal('localStorage', {
       getItem: (key: string) => values.get(key) ?? null,
@@ -81,12 +81,13 @@ describe('createOrganismShellFeatureHost', () => {
     const firstHost = createOrganismShellFeatureHost()
     try {
       const service = firstHost.routeOptions(shellContext, {}).settingsService!
+      await service.select({ sectionId: 'appearance', settingId: 'skin', value: 'risograph' })
       await service.select({
         sectionId: 'appearance',
         settingId: 'editorMaterial',
-        value: 'paper',
+        value: 'discrete',
       })
-      expect(document.documentElement.dataset.editorMaterial).toBe('paper')
+      expect(document.documentElement.dataset.editorMaterial).toBe('discrete')
       await service.select({ sectionId: 'appearance', settingId: 'editorFont', value: 'piazzolla' })
       expect(document.documentElement.style.getPropertyValue('--mn-editor-font')).toContain('Piazzolla')
       await service.select({ sectionId: 'appearance', settingId: 'blockSpacing', value: 'comfortable' })
@@ -100,7 +101,7 @@ describe('createOrganismShellFeatureHost', () => {
       document.documentElement.style.removeProperty('--mn-editor-block-gap')
       const restoredHost = createOrganismShellFeatureHost()
       restoredHost.workspaceSnapshot(shellContext, {})
-      expect(document.documentElement.dataset.editorMaterial).toBe('paper')
+      expect(document.documentElement.dataset.editorMaterial).toBe('discrete')
       expect(document.documentElement.style.getPropertyValue('--mn-editor-font')).toContain('Piazzolla')
       expect(document.documentElement.style.getPropertyValue('--mn-editor-block-gap')).toBe('var(--mn-space-2, 0.5rem)')
       expect(document.documentElement.dataset.editorAlignment).toBe('left')
@@ -117,7 +118,7 @@ describe('createOrganismShellFeatureHost', () => {
         settingId: 'editorMaterial',
         value: 'continuous',
       })
-      expect(document.documentElement.hasAttribute('data-editor-material')).toBe(false)
+      expect(document.documentElement.dataset.editorMaterial).toBe('continuous')
     } finally {
       firstHost.destroy()
       vi.unstubAllGlobals()
@@ -165,7 +166,7 @@ describe('createOrganismShellFeatureHost', () => {
     const host = createOrganismShellFeatureHost()
     try {
       const service = host.routeOptions(context(document.createElement('div')), {}).settingsService!
-      // Garden is the only global skin: selecting it clears any stale data-skin.
+      // Garden clears any stale data-skin; the other identities stamp their own.
       document.documentElement.dataset.skin = 'research'
       document.body.dataset.skin = 'research'
       await service.select({ sectionId: 'appearance', settingId: 'skin', value: 'garden' })
@@ -173,11 +174,16 @@ describe('createOrganismShellFeatureHost', () => {
       expect(document.documentElement.hasAttribute('data-skin')).toBe(false)
       expect(document.body.hasAttribute('data-skin')).toBe(false)
       expect(document.documentElement.dataset.theme).toBe('dark')
-      expect(changes).toEqual([{ skin: 'garden' }, { theme: 'dark' }])
+      await service.select({ sectionId: 'appearance', settingId: 'skin', value: 'vesper' })
+      expect(document.documentElement.dataset.skin).toBe('vesper')
+      expect(document.body.dataset.skin).toBe('vesper')
+      expect(document.documentElement.dataset.editorMaterial).toBe('continuous')
+      expect(changes).toEqual([{ skin: 'garden' }, { theme: 'dark' }, { skin: 'vesper' }])
 
       document.documentElement.dataset.theme = 'light'
       host.workspaceSnapshot(context(document.createElement('div')), {})
-      expect(document.documentElement.hasAttribute('data-skin')).toBe(false)
+      expect(document.documentElement.dataset.skin).toBe('vesper')
+      expect(document.documentElement.dataset.editorMaterial).toBe('continuous')
       expect(document.documentElement.dataset.theme).toBe('dark')
     } finally {
       host.destroy()
@@ -185,6 +191,46 @@ describe('createOrganismShellFeatureHost', () => {
       vi.unstubAllGlobals()
       document.documentElement.removeAttribute('data-skin')
       document.body.removeAttribute('data-skin')
+      document.documentElement.removeAttribute('data-editor-material')
+      document.documentElement.dataset.theme = 'light'
+      document.body.dataset.theme = 'light'
+    }
+  })
+
+  it('resolves Default editor layout through the route-applied skin', async () => {
+    const values = new Map<string, string>([[
+      'shrubbery.organism.settings.v1',
+      JSON.stringify({ skin: 'risograph', editorMaterial: 'default' }),
+    ]])
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => { values.set(key, value) },
+    })
+    const host = createOrganismShellFeatureHost({ resolveAppliedSkin: () => 'observatory' })
+    try {
+      host.workspaceSnapshot(context(document.createElement('div')), {})
+      expect(document.documentElement.dataset.editorMaterial).toBe('continuous')
+      const service = host.routeOptions(context(document.createElement('div')), {}).settingsService!
+      await service.select({ sectionId: 'appearance', settingId: 'editorMaterial', value: 'discrete' })
+      expect(document.documentElement.dataset.editorMaterial).toBe('continuous')
+      const material = (await service.load()).sections.find(section => section.id === 'appearance')
+        ?.selects?.find(select => select.id === 'editorMaterial')
+      expect(material?.value).toBe('default')
+      expect(material?.options.map(option => option.value)).toEqual(['default', 'continuous'])
+      await service.select({ sectionId: 'appearance', settingId: 'editorMaterial', value: 'continuous' })
+      expect(document.documentElement.dataset.editorMaterial).toBe('continuous')
+      await service.select({ sectionId: 'appearance', settingId: 'editorMaterial', value: 'default' })
+      expect(document.documentElement.dataset.editorMaterial).toBe('continuous')
+      await service.select({ sectionId: 'appearance', settingId: 'skin', value: 'vesper' })
+      expect(document.documentElement.dataset.editorMaterial).toBe('continuous')
+      host.workspaceSnapshot(context(document.createElement('div')), {})
+      expect(document.documentElement.dataset.editorMaterial).toBe('continuous')
+    } finally {
+      host.destroy()
+      vi.unstubAllGlobals()
+      document.documentElement.removeAttribute('data-skin')
+      document.body.removeAttribute('data-skin')
+      document.documentElement.removeAttribute('data-editor-material')
       document.documentElement.dataset.theme = 'light'
       document.body.dataset.theme = 'light'
     }

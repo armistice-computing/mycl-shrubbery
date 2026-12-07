@@ -23,6 +23,7 @@ import { CaretBoundary } from './extensions/caret-boundary'
 import { ExternalLinks } from './extensions/external-links'
 import { MarkdownPaste } from './extensions/markdown-paste'
 import { FocusedBlock } from './extensions/focused-block'
+import { EmptyBlock } from './extensions/empty-block'
 import { CommentActive } from './extensions/comment-active'
 import { BlockControls } from './extensions/block-controls'
 import { ValueMarks } from './extensions/value-marks'
@@ -215,6 +216,7 @@ export function kernelExtensions(opts: KernelOptions = {}): Extensions {
     ExternalLinks.configure({ onOpen: opts.onExternalLinkOpen }),
     MarkdownPaste,
     FocusedBlock,
+    EmptyBlock,
     WireDecorations,
     ValueMarks,
     OutlinerZoom,
@@ -294,6 +296,7 @@ export * from './extensions/block-selection'
 export * from './extensions/block-dnd'
 export * from './extensions/block-move'
 export * from './extensions/focused-block'
+export * from './extensions/empty-block'
 export * from './extensions/comment-active'
 export * from './extensions/block-controls'
 export * from './extensions/value-marks'

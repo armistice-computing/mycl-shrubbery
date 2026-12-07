@@ -340,7 +340,7 @@ export class MnDocHistoryPanel extends SkinAware(LitElement) {
       align-items: center;
       height: 18px;
       padding: 0 5px;
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-accent, #eef2ff);
       color: var(--mn-color-text-tertiary, #4b5563);
       font-size: 10px;
@@ -434,7 +434,7 @@ export class MnDocHistoryPanel extends SkinAware(LitElement) {
       max-width: 16rem;
       align-items: center;
       padding: 2px 8px;
-      border-radius: var(--mn-radius-full, 999px);
+      border-radius: var(--mn-radius-control, 6px);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;

@@ -11,10 +11,10 @@ import {
 } from '@shrubbery/tokens'
 import { SITE_BUNDLE_SCHEMA, type SiteBundle, type SiteComponentBinding } from './types.js'
 
-/** sha256 of the body bytes in the canonical 275-triple Garden seed. A test
+/** sha256 of the body bytes in the canonical Garden seed. A test
  * hashes the artifact, so a legitimate layout edit forces this
  * provenance pin to move with it. */
-export const GARDEN_LAYOUT_SEED_SHA256 = '24d6791ea8f7b691c33d5f1c6f36211228c86623f9961063ca60054c82528e25'
+export const GARDEN_LAYOUT_SEED_SHA256 = '6b77682d9be6b07ad9d411497ec43035c4a584a80d91fbd0eeabb2a953bad14a'
 
 const LIVE_HOST_TAGS = new Set(['mn-top-bar', 'mn-bottom-bar', 'mn-sidebar-panel', 'mn-comments-panel', 'mn-graph-panel', 'mn-inspector'])
 const SERVICE_BOUND_TAGS = new Map<string, string>([
@@ -53,7 +53,7 @@ function bindingFor(tag: string): SiteComponentBinding {
 }
 
 const themes = ['light', 'dark'] as const satisfies readonly Theme[]
-const editorMaterials = ['continuous', 'paper'] as const satisfies readonly EditorMaterial[]
+const editorMaterials = ['continuous', 'discrete'] as const satisfies readonly EditorMaterial[]
 
 export const GARDEN_SITE_BUNDLE: SiteBundle = Object.freeze({
   schema: SITE_BUNDLE_SCHEMA,
@@ -111,7 +111,7 @@ export const GARDEN_SITE_BUNDLE: SiteBundle = Object.freeze({
     { id: 'layout-live-read', state: 'supported', note: 'Workspace layout is read from the bound TripleSource and polled with testimony.' },
     { id: 'four-faces', state: 'supported', note: 'Markdown, Turtle, JSON-LD and HTML are rendered from the same live read.' },
     { id: 'garden-home', state: 'supported', note: 'The controlled Garden home shell renders graph identity without fabricating document data.' },
-    { id: 'appearance', state: 'supported', note: 'Garden skin; light/dark; continuous/paper material.' },
+    { id: 'appearance', state: 'supported', note: 'Garden (Default), Vesper, Prophecy, Electricity, Risograph; light/dark; skin-driven default or explicit continuous/discrete material.' },
     { id: 'panel-layout', state: 'supported', note: 'Controlled widths, collapse/expand and Garden discrete snap points.' },
     { id: 'documents-editor', state: 'deferred', note: 'No document/CRDT authority exists in TripleSource.', laterContract: 'EditorHostBinding + document CRDT contract' },
     { id: 'daily-notes', state: 'deferred', note: 'Daily-note lookup/create is a write-capable product service.', laterContract: 'document service + write authority' },

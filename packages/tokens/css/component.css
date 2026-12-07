@@ -36,6 +36,8 @@
   --mn-color-wire-600: var(--mn-ref-violet-600);
   --mn-color-wire-700: var(--mn-ref-violet-700);
   --mn-color-wire-800: var(--mn-ref-violet-800);
+  --mn-color-surface-wire-card: var(--mn-color-surface-warm);
+  --mn-color-surface-wire-pin: var(--mn-color-surface-raised);
 
   /* ── Panel widths (consumed by the bottom-bar grid) ───────────────────── */
   --mn-left-panel-width:  240px;

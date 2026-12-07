@@ -162,7 +162,7 @@ export class MnSalienceConfig extends SkinAware(LitElement) {
       width: 100%;
       padding: 3px 6px;
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: var(--mn-radius-control, 4px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-base, #fff);
       color: inherit;
       font: inherit;
@@ -198,7 +198,7 @@ export class MnSalienceConfig extends SkinAware(LitElement) {
     .save {
       padding: 4px 12px;
       border: 1px solid var(--mn-color-border-accent, #3d7f5f);
-      border-radius: var(--mn-radius-control, 4px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-accent, #2d6a4f);
       color: var(--mn-color-text-on-accent, #fff);
       font: inherit;

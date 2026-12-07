@@ -158,7 +158,7 @@ export class MnOpsHealthPage extends SkinAware(LitElement) {
       align-items: center;
       gap: var(--mn-space-2);
       padding: 0.45rem 0.7rem;
-      border-radius: var(--mn-radius-md);
+      border-radius: var(--mn-radius-control, 6px);
       border: 1px solid var(--mn-color-border-default);
       background: var(--mn-color-surface-base);
       color: var(--mn-color-text-secondary);
@@ -186,7 +186,7 @@ export class MnOpsHealthPage extends SkinAware(LitElement) {
     .meta-card,
     .card {
       border: 1px solid var(--mn-color-border-subtle);
-      border-radius: var(--mn-radius-md);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-base);
     }
 
@@ -209,7 +209,7 @@ export class MnOpsHealthPage extends SkinAware(LitElement) {
     .status {
       display: inline-flex;
       align-items: center;
-      border-radius: 999px;
+      border-radius: var(--mn-radius-chip, 4px);
       padding: 2px 10px;
       font-size: var(--mn-text-xs);
       font-weight: 600;
@@ -253,7 +253,7 @@ export class MnOpsHealthPage extends SkinAware(LitElement) {
       border: 1px solid var(--mn-color-danger-border);
       background: var(--mn-color-danger-surface);
       color: var(--mn-color-text-danger);
-      border-radius: var(--mn-radius-md);
+      border-radius: var(--mn-radius-control, 6px);
       padding: var(--mn-space-3);
       font-size: var(--mn-text-sm);
     }
@@ -265,7 +265,7 @@ export class MnOpsHealthPage extends SkinAware(LitElement) {
     }
 
     .alert {
-      border-radius: var(--mn-radius-md);
+      border-radius: var(--mn-radius-control, 6px);
       border: 1px solid var(--mn-color-border-subtle);
       padding: var(--mn-space-3);
       font-size: var(--mn-text-sm);
@@ -298,7 +298,7 @@ export class MnOpsHealthPage extends SkinAware(LitElement) {
 
     .queue > div {
       border: 1px solid var(--mn-color-border-subtle);
-      border-radius: var(--mn-radius-sm);
+      border-radius: var(--mn-radius-chip, 4px);
       padding: var(--mn-space-2);
       display: flex;
       justify-content: space-between;

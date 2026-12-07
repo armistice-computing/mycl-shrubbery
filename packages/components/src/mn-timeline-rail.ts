@@ -255,7 +255,7 @@ export class MnTimelineRail extends SkinAware(LitElement) {
       width: 24px;
       height: 24px;
       border: 0;
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: transparent;
       color: var(--mn-color-text-secondary, #4b5563);
       cursor: pointer;
@@ -283,7 +283,7 @@ export class MnTimelineRail extends SkinAware(LitElement) {
       align-items: center;
       height: 18px;
       padding: 0 5px;
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       font-size: 10px;
       font-weight: 700;
     }

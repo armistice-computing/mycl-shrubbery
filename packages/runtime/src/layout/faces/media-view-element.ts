@@ -20,6 +20,7 @@
  */
 import { LitElement, css, html, nothing, type TemplateResult } from 'lit'
 import { customElement, property } from 'lit/decorators.js'
+import { scrollbarStyles } from '../../scrollbar-styles.js'
 
 export type MediaViewKind = 'image' | 'pdf' | 'text' | 'file'
 export type MediaViewStatus = 'idle' | 'loading' | 'ready' | 'error'
@@ -43,6 +44,7 @@ export function inferMediaViewKind(mimeType: string, filename: string): MediaVie
 @customElement('sh-media-view')
 export class ShMediaView extends LitElement {
   static styles = css`
+    ${scrollbarStyles}
     :host {
       display: flex;
       width: 100%;

@@ -1,5 +1,8 @@
 import { LitElement, css, html, nothing, svg, type SVGTemplateResult, type TemplateResult } from 'lit'
 import { customElement, property, state } from 'lit/decorators.js'
+import { unsafeHTML } from 'lit/directives/unsafe-html.js'
+import { scrollbarStyles } from '../scrollbar-styles.js'
+import { solarBrokenRuntimeIcons } from '../icon-pack-data.js'
 import type { WireBundle, WireSummary } from '../editor-services/index.js'
 import {
   EMPTY_WIRE_BUNDLE,
@@ -18,6 +21,7 @@ import {
   type WirePinWireRequestDetail,
   type WireHighlightBlockDetail,
 } from '../wire-events.js'
+import { midText, midTextStyles } from '@shrubbery/nucleus/mid-text'
 
 
 /** A Wires panel row for a file link was opened; the shell shows its lines. */
@@ -117,7 +121,11 @@ export function dreamWireRemaining(expiresAt: number | undefined, now = Date.now
   return `for ${hours} more hours`
 }
 
-function panelIcon(name: WirePanelIcon): TemplateResult {
+function panelIcon(name: WirePanelIcon): TemplateResult | ReturnType<typeof unsafeHTML> {
+  const solarBody = solarBrokenRuntimeIcons[name]
+  if (solarBody && (globalThis as { __SHRUBBERY_ICON_SET__?: string }).__SHRUBBERY_ICON_SET__ === 'solar') {
+    return unsafeHTML(`<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${solarBody}</svg>`)
+  }
   // The shapes are SVG children, so they take lit's `svg` tag: under `html` they
   // become HTML elements named path and draw nothing (Eschaton, 2026-11-18:
   // "you can hover over them ... but the icons aren't there").
@@ -157,7 +165,8 @@ function panelIcon(name: WirePanelIcon): TemplateResult {
 export class ShWiresPanel extends LitElement {
   private static readonly WIRE_PREVIEW_LIMIT = 8
 
-  static styles = css`
+  static styles = [midTextStyles, css`
+    ${scrollbarStyles}
     :host {
       display: flex;
       flex-direction: column;
@@ -209,7 +218,7 @@ export class ShWiresPanel extends LitElement {
       min-width: 22px;
       height: 20px;
       padding: 0 7px;
-      border-radius: 999px;
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-accent, #e8f0fe);
       color: var(--mn-color-text-muted, #697386);
       font-size: var(--mn-text-xs, 0.75rem);
@@ -242,7 +251,7 @@ export class ShWiresPanel extends LitElement {
       width: 28px;
       height: 28px;
       padding: 0;
-      border-radius: var(--mn-radius-default, 6px);
+      border-radius: var(--mn-radius-chip, 4px);
       flex: 0 0 auto;
     }
 
@@ -353,8 +362,8 @@ export class ShWiresPanel extends LitElement {
     .wire-card {
       display: grid;
       border: 1px solid var(--mn-color-border-default, #d0d7de);
-      border-radius: var(--mn-radius-lg, 8px);
-      background: var(--mn-color-surface-warm, var(--mn-color-surface-raised, #f6f8fa));
+      border-radius: var(--mn-radius-surface, 12px);
+      background: var(--mn-color-surface-wire-card, var(--mn-color-surface-warm, var(--mn-color-surface-raised, #f6f8fa)));
       padding: 10px;
       box-sizing: border-box;
       transition: border-color 120ms ease, background 120ms ease, box-shadow 120ms ease;
@@ -430,7 +439,7 @@ export class ShWiresPanel extends LitElement {
       min-width: 0;
       max-width: 100%;
       padding: 2px 8px;
-      border-radius: 999px;
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-accent, #e8f0fe);
       color: var(--mn-color-text-accent, #2557a7);
       font-size: var(--mn-text-xs, 0.75rem);
@@ -546,7 +555,7 @@ export class ShWiresPanel extends LitElement {
 
     .context-block {
       padding: 5px 8px;
-      border-radius: 5px;
+      border-radius: var(--mn-radius-popover, 12px);
     }
 
     .context-block.is-target {
@@ -574,7 +583,7 @@ export class ShWiresPanel extends LitElement {
       margin-top: 8px;
       min-height: 32px;
       border: 1px dashed var(--mn-color-border-default, #d0d7de);
-      border-radius: var(--mn-radius-default, 6px);
+      border-radius: var(--mn-radius-chip, 4px);
       color: var(--mn-color-text-muted, #697386);
       background: transparent;
       font-size: var(--mn-text-xs, 0.75rem);
@@ -607,7 +616,7 @@ export class ShWiresPanel extends LitElement {
         padding: 10px;
       }
     }
-  `
+  `]
 
   @property({ attribute: false })
   bundle: WireBundle | null = null
@@ -946,7 +955,7 @@ export class ShWiresPanel extends LitElement {
         ${showTitle
           ? html`<div class="endpoint-title-row">
               <span class="flow-label">${label}</span>
-              <strong class="endpoint-title" title=${title}>${title}</strong>
+              <strong class="endpoint-title" title=${title}>${midText(title)}</strong>
               ${actions}
             </div>`
           : actions}

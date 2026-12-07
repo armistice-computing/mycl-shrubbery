@@ -37,7 +37,7 @@ export class MnConsentBanner extends SkinAware(LitElement) {
       gap: var(--mn-space-2-5, 10px);
       padding: var(--mn-space-2, 8px) var(--mn-space-2-5, 10px) var(--mn-space-2, 8px) var(--mn-space-3-5, 14px);
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: var(--mn-radius-md, 10px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-base, #fff);
       box-shadow: var(--mn-shadow-popover, 0 12px 32px rgba(15, 23, 42, 0.18));
       font-size: var(--mn-text-xs, 12px);
@@ -71,7 +71,7 @@ export class MnConsentBanner extends SkinAware(LitElement) {
       min-height: 24px;
       padding: var(--mn-space-1, 4px) var(--mn-space-2-5, 10px);
       border: 1px solid transparent;
-      border-radius: var(--mn-radius-sm, 6px);
+      border-radius: var(--mn-radius-chip, 4px);
       cursor: pointer;
       font: inherit;
       font-size: var(--mn-text-xs, 12px);

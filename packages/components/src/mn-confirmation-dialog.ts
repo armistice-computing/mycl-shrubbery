@@ -84,7 +84,7 @@ export class MnConfirmationDialog extends SkinAware(LitElement) {
       flex-direction: column;
       overflow: hidden;
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: var(--mn-radius-surface, 8px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-overlay, #fff);
       box-shadow: var(--mn-shadow-xl, 0 24px 60px rgba(15, 23, 42, 0.22));
     }
@@ -108,7 +108,7 @@ export class MnConfirmationDialog extends SkinAware(LitElement) {
       flex: 0 0 auto;
       align-items: center;
       justify-content: center;
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-accent, #eff6ff);
       color: var(--mn-color-text-accent, #2563eb);
     }
@@ -248,7 +248,7 @@ export class MnConfirmationDialog extends SkinAware(LitElement) {
         border-right: 0;
         border-bottom: 0;
         border-left: 0;
-        border-radius: var(--mn-radius-xl, 12px) var(--mn-radius-xl, 12px) 0 0;
+        border-radius: var(--mn-radius-surface, 12px) var(--mn-radius-surface, 12px) 0 0;
         overscroll-behavior: contain;
         -webkit-overflow-scrolling: touch;
       }

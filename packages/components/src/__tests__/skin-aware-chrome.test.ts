@@ -72,7 +72,11 @@ async function mountUnder<T extends HTMLElement>(
  * stylesheet the component renders with. Not a mock: it is the shipped CSS.
  */
 function styleText(el: HTMLElement): string {
-  const styles = (el.constructor as { styles?: unknown }).styles
+  const constructor = el.constructor as {
+    styles?: unknown
+    finalizeStyles?: (styles?: unknown) => unknown
+  }
+  const styles = constructor.finalizeStyles?.(constructor.styles) ?? constructor.styles
   const list = Array.isArray(styles) ? styles : styles ? [styles] : []
   return list.map(s => (s as { cssText?: string }).cssText ?? '').join('\n')
 }
@@ -163,6 +167,14 @@ describe('skin-aware chrome — shadow CSS consumes the skin role tokens (densit
     expect(css).toMatch(/border-radius:\s*var\(--mn-radius-control/)
     // Icon-only label flag gates the app-switcher caption.
     expect(css).toMatch(/display:\s*var\(--mn-label-display/)
+  })
+
+  it('shares themed scrollbar rules through the common shadow-style layer', async () => {
+    const { el } = await mountUnder<MnTopBar>('mn-top-bar', 'garden', 'light')
+    const css = styleText(el)
+    expect(css).toContain('scrollbar-color: var(--mn-color-border-strong')
+    expect(css).toContain('scrollbar-width: thin')
+    expect(css).toContain('::-webkit-scrollbar-thumb')
   })
 
   it('mn-bottom-bar: toggles size off --mn-control-height + skin radius + label flag', async () => {

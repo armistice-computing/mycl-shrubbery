@@ -37,7 +37,7 @@ export class MnCard extends SkinAware(LitElement) {
       display: flex;
       flex-direction: column;
       border: 1px solid var(--mn-color-border-default, #e5e7eb);
-      border-radius: var(--mn-radius-surface, 6px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-base, #fff);
       overflow: hidden;
       font-family: var(--mn-font-chrome, system-ui, sans-serif);

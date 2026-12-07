@@ -2,12 +2,11 @@
  * Which right panel shows when the expanded left panel closes.
  *
  * Opening the Graph in the left panel widens it ("rolls it out") and records
- * the right panel exactly as it was, `none` included. A plain widening only
- * keeps `preExpandRightPanel`, which never holds `none`: widening by hand puts
- * the default panel there so un-widening reopens something. Closing a rolled
- * out Graph must use the roll-out record. Using `preExpandRightPanel` instead
- * opened the default right panel after Graph → Graph when the right panel had
- * been closed (Eschaton's round 6, 2026-11-19).
+ * the right panel exactly as it was, `none` included. A plain widening keeps
+ * the same state in `preExpandRightPanel`; closing either kind of expansion
+ * restores that state rather than opening a panel the person had closed.
+ * Closing a rolled out Graph uses the roll-out record because it is the
+ * authoritative snapshot of that entry into Graph.
  */
 import type { RightPanelMode } from '@shrubbery/nucleus'
 

@@ -1,5 +1,8 @@
 import { LitElement, css, html, nothing, type TemplateResult } from 'lit'
 import { customElement, property, state } from 'lit/decorators.js'
+import { unsafeHTML } from 'lit/directives/unsafe-html.js'
+import { solarBrokenRuntimeIcons } from './icon-pack-data.js'
+import { scrollbarStyles } from './scrollbar-styles.js'
 import { repeat } from 'lit/directives/repeat.js'
 import { PopoverController } from '@shrubbery/nucleus'
 import type { ViewportAllocation } from '@shrubbery/nucleus/layout'
@@ -40,6 +43,7 @@ import { documentLevelWires } from './editor-services/wire-bundle-service.js'
 import type { WireBundle } from './editor-services/wire-bundle-service.js'
 import type { SalienceBundle } from './editor-services/salience-bundle-service.js'
 import type { BlockScore } from '@shrubbery/nucleus'
+import { midText, midTextStyles } from '@shrubbery/nucleus/mid-text'
 import './editor-host.js'
 
 export interface CenterPaneEditorHostOptions {
@@ -67,6 +71,14 @@ function eventTitle(disabledReason: string | undefined, fallback: string): strin
   return disabledReason ? `${fallback} — ${disabledReason}` : fallback
 }
 
+function historyIcon(direction: 'left' | 'right'): unknown {
+  const body = solarBrokenRuntimeIcons[`arrow-${direction}`]
+  if (body && (globalThis as { __SHRUBBERY_ICON_SET__?: string }).__SHRUBBERY_ICON_SET__ === 'solar') {
+    return unsafeHTML(`<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`)
+  }
+  return direction === 'left' ? '←' : '→'
+}
+
 /** Lucide's "list" glyph — the same icon the OG frontend's mini-TOC button used. */
 function tocIcon(): TemplateResult {
   return html`<svg
@@ -92,7 +104,8 @@ function domToken(value: string): string {
  */
 @customElement('sh-center-panes')
 export class ShCenterPanes extends LitElement {
-  static styles = css`
+  static styles = [midTextStyles, css`
+    ${scrollbarStyles}
     :host {
       display: block;
       width: 100%;
@@ -186,7 +199,7 @@ export class ShCenterPanes extends LitElement {
       width: 6px;
       height: 6px;
       margin-inline: 2px 5px;
-      border-radius: 999px;
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-border-strong, #a49e92);
       flex: none;
     }
@@ -213,7 +226,7 @@ export class ShCenterPanes extends LitElement {
     }
 
     .pane-position-bubble:focus-visible {
-      border-radius: 999px;
+      border-radius: var(--mn-radius-control, 6px);
       outline: 2px solid var(--mn-color-accent, #4d8768);
       outline-offset: -1px;
     }
@@ -275,7 +288,7 @@ export class ShCenterPanes extends LitElement {
       align-items: center;
       gap: 4px;
       padding: 3px 8px;
-      border-radius: 5px;
+      border-radius: var(--mn-radius-control, 6px);
       color: var(--mn-color-text-tertiary, #7a8580);
       cursor: pointer;
       font: inherit;
@@ -311,7 +324,7 @@ export class ShCenterPanes extends LitElement {
       overflow-y: auto;
       background: var(--mn-color-surface-base, #fffdf8);
       border: 1px solid var(--mn-color-border-subtle, #ddd8ce);
-      border-radius: 8px;
+      border-radius: var(--mn-radius-popover, 12px);
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
       z-index: var(--mn-z-dropdown, 1000);
       padding: 4px;
@@ -329,7 +342,7 @@ export class ShCenterPanes extends LitElement {
       border: 0;
       background: none;
       padding: 5px 10px;
-      border-radius: 5px;
+      border-radius: var(--mn-radius-control, 6px);
       cursor: pointer;
       font-size: 12px;
       color: var(--mn-color-text-secondary, #536159);
@@ -358,7 +371,7 @@ export class ShCenterPanes extends LitElement {
       min-width: 27px;
       height: 27px;
       padding: 0 6px;
-      border-radius: 5px;
+      border-radius: var(--mn-radius-control, 6px);
       color: var(--mn-color-text-secondary, #627068);
       cursor: pointer;
     }
@@ -437,7 +450,7 @@ export class ShCenterPanes extends LitElement {
       min-height: 32px;
       padding: 0 12px;
       border: 1px solid var(--mn-color-border-default, #c8c2b7);
-      border-radius: 6px;
+      border-radius: var(--mn-radius-control, 6px);
       color: var(--mn-color-accent-strong, #2f684b);
       background: var(--mn-color-surface-raised, #fff);
       cursor: pointer;
@@ -491,7 +504,7 @@ export class ShCenterPanes extends LitElement {
         color: var(--mn-color-text-primary, #28332d);
       }
     }
-  `
+  `]
 
   @property({ attribute: false })
   projection: CenterPanesProjection = EMPTY_PROJECTION
@@ -902,7 +915,7 @@ export class ShCenterPanes extends LitElement {
           title=${eventTitle(pane.capabilities.navigateDisabledReason, 'Go back')}
           ?disabled=${!pane.canGoBack}
           @click=${() => this.requestNavigate(pane.id, 'back')}
-        >←</button>
+        >${historyIcon('left')}</button>
         <button
           class="pane-command"
           data-pane-forward=${pane.id}
@@ -910,8 +923,8 @@ export class ShCenterPanes extends LitElement {
           title=${eventTitle(pane.capabilities.navigateDisabledReason, 'Go forward')}
           ?disabled=${!pane.canGoForward}
           @click=${() => this.requestNavigate(pane.id, 'forward')}
-        >→</button>
-        <span class="pane-title" title=${pane.title}>${pane.title}</span>
+        >${historyIcon('right')}</button>
+        <span class="pane-title" title=${pane.title}>${midText(pane.title)}</span>
         ${this.renderToc(pane)}
         ${this.showSplitCommand && pane.active ? html`<button
           class="split-command"

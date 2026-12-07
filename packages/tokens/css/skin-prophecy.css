@@ -1,0 +1,264 @@
+/* SKIN: Prophecy — Palatino, ghostwhite, black and sanguine crimson. */
+
+:root {
+  --prophecy-canvas: #e9dfdf;
+  --prophecy-paper: #f5f0eb;
+  --prophecy-editor: #fff9f2;
+  --prophecy-panel: #eee4e3;
+  --prophecy-chrome: #f0e5e4;
+  --prophecy-raised: #fffaf5;
+  --prophecy-elevated: #fffaf5;
+  --prophecy-subtle: #eee5e3;
+  --prophecy-warm: #f4e5e2;
+  --prophecy-sunken: #e3d5d6;
+  --prophecy-code: #eadfe0;
+  --prophecy-ink: #211519;
+  --prophecy-ink-secondary: #5d474e;
+  --prophecy-ink-tertiary: #6c535b;
+  --prophecy-title: #160b10;
+  --prophecy-inverse: #fff8f2;
+  --prophecy-accent: #c32148;
+  --prophecy-accent-hover: #a1173a;
+  --prophecy-accent-active: #7b1113;
+  --prophecy-accent-text: #ac183f;
+  --prophecy-accent-strong: #7b1113;
+  --prophecy-on-accent: #fff7f2;
+  --prophecy-accent-ch: 195 33 72;
+  --prophecy-link: #c32148;
+  --prophecy-link-hover: #9d1639;
+  --prophecy-border-subtle: #d4bfc3;
+  --prophecy-border: #b8949d;
+  --prophecy-border-strong: #7f4b59;
+  --prophecy-top-bar: #a9183d;
+  --prophecy-top-bar-text: #fff7f2;
+  --prophecy-bottom-bar: #e6d7d8;
+  --prophecy-shadow: #211017;
+  --prophecy-backdrop: rgb(25 5 12 / 0.48);
+  --prophecy-font-serif: 'Domitian', 'Palatino Linotype', 'Palatino', 'Book Antiqua', 'Perpetua', Georgia, serif;
+}
+
+[data-skin="prophecy"] {
+  color-scheme: light;
+
+  --mn-font-chrome: var(--prophecy-font-serif);
+  --mn-font-display: var(--prophecy-font-serif);
+  --mn-font-prose: var(--prophecy-font-serif);
+  --mn-font-serif: var(--prophecy-font-serif);
+  --mn-font-utility: var(--prophecy-font-serif);
+  --mn-font-ui: var(--prophecy-font-chrome);
+  --mn-editor-font-weight: 400;
+  --mn-leading-prose: 1.72;
+  --mn-editor-line-height: var(--mn-leading-prose);
+  --mn-tracking-label: 0.12em;
+
+  --mn-color-paper: var(--prophecy-paper);
+  --mn-color-surface-canvas: var(--prophecy-canvas);
+  --mn-color-surface-base: var(--prophecy-paper);
+  --mn-color-surface-editor: var(--prophecy-editor);
+  --mn-color-surface-panel: var(--prophecy-panel);
+  --mn-color-surface-chrome: var(--prophecy-chrome);
+  --mn-color-surface-raised: var(--prophecy-raised);
+  --mn-color-surface-elevated: var(--prophecy-elevated);
+  --mn-color-surface-overlay: var(--prophecy-elevated);
+  --mn-color-surface-subtle: var(--prophecy-subtle);
+  --mn-color-surface-warm: var(--prophecy-warm);
+  --mn-color-surface-sunken: var(--prophecy-sunken);
+  --mn-color-surface-code: var(--prophecy-code);
+  --mn-color-surface-hover: rgb(var(--prophecy-accent-ch) / 0.075);
+  --mn-color-surface-active: rgb(var(--prophecy-accent-ch) / 0.14);
+  --mn-color-surface-accent: rgb(var(--prophecy-accent-ch) / 0.13);
+  --mn-color-surface-accent-subtle: rgb(var(--prophecy-accent-ch) / 0.07);
+  --mn-color-surface-accent-strong: rgb(var(--prophecy-accent-ch) / 0.21);
+  --mn-color-backdrop: var(--prophecy-backdrop);
+  --mn-atmosphere: radial-gradient(ellipse at 50% -18%, rgb(var(--prophecy-accent-ch) / 0.07), transparent 52%);
+
+  --mn-color-text-primary: var(--prophecy-ink);
+  --mn-color-text-secondary: var(--prophecy-ink-secondary);
+  --mn-color-text-tertiary: var(--prophecy-ink-tertiary);
+  --mn-color-text-muted: var(--prophecy-ink-tertiary);
+  --mn-color-text-inverse: var(--prophecy-inverse);
+  --mn-color-text-title: var(--prophecy-title);
+  --mn-color-text-quiet: var(--prophecy-ink-tertiary);
+  --mn-color-text-link: var(--prophecy-link);
+  --mn-color-text-link-hover: var(--prophecy-link-hover);
+  --mn-color-text-accent: var(--prophecy-accent-text);
+  --mn-color-text-accent-strong: var(--prophecy-accent-strong);
+  --mn-color-text-on-accent: var(--prophecy-on-accent);
+  --mn-color-on-accent: var(--prophecy-on-accent);
+  --mn-color-text-danger: #a51c3c;
+  --mn-color-text-warning: #604205;
+  --mn-color-text-success: #3f6b4c;
+
+  --mn-color-border-subtle: var(--prophecy-border-subtle);
+  --mn-color-border-default: var(--prophecy-border);
+  --mn-color-border-strong: var(--prophecy-border-strong);
+  --mn-color-border: var(--prophecy-border);
+  --mn-color-border-accent: var(--prophecy-accent);
+  --mn-color-border-focus: var(--prophecy-accent);
+  --mn-color-rule: rgb(var(--prophecy-accent-ch) / 0.24);
+  --mn-color-rule-strong: rgb(var(--prophecy-accent-ch) / 0.52);
+
+  --mn-color-accent: var(--prophecy-accent);
+  --mn-color-accent-hover: var(--prophecy-accent-hover);
+  --mn-color-accent-active: var(--prophecy-accent-active);
+  --mn-color-accent-strong: var(--prophecy-accent-strong);
+  --mn-color-accent-ch: var(--prophecy-accent-ch);
+  --mn-color-interactive-hover: rgb(var(--prophecy-accent-ch) / 0.08);
+  --mn-color-interactive-active: rgb(var(--prophecy-accent-ch) / 0.16);
+  --mn-color-interactive-selected: rgb(var(--prophecy-accent-ch) / 0.14);
+  --mn-color-selection-bg: rgb(var(--prophecy-accent-ch) / 0.25);
+  --mn-color-selection-text: var(--prophecy-ink);
+  --mn-focus-ring-color: var(--prophecy-accent);
+  --mn-color-focus: var(--prophecy-accent);
+  --mn-focus-ring: 0 0 0 1px var(--prophecy-accent), 0 0 0 4px rgb(var(--prophecy-accent-ch) / 0.18);
+
+  --mn-color-success: #3f6b4c;
+  --mn-color-success-strong: #294a34;
+  --mn-color-success-surface: #e1e9e2;
+  --mn-color-success-border: #8ca795;
+  --mn-color-warning: #604205;
+  --mn-color-warning-strong: #472f02;
+  --mn-color-warning-surface: #f1e4c4;
+  --mn-color-warning-border: #b29445;
+  --mn-color-warning-text: #604205;
+  --mn-color-danger: #a51c3c;
+  --mn-color-danger-strong: #7b1113;
+  --mn-color-danger-surface: #f1dade;
+  --mn-color-danger-border: #c48692;
+  --mn-color-action-danger: #a51c3c;
+  --mn-color-on-danger: #fff7f2;
+  --mn-color-info: #75558a;
+  --mn-color-info-strong: #523b65;
+  --mn-color-info-surface: #e9e0ed;
+  --mn-color-info-border: #ab96ba;
+  --mn-color-action-warning: #87600c;
+  --mn-color-on-warning: #fff7f2;
+
+  --mn-color-wire-50: #f8e9ee;
+  --mn-color-wire-100: #f0d5df;
+  --mn-color-wire-200: #e3b3c4;
+  --mn-color-wire-300: #d1849f;
+  --mn-color-wire-400: #bb557b;
+  --mn-color-wire-500: #a23861;
+  --mn-color-wire-600: #86234d;
+  --mn-color-wire-700: #69183b;
+  --mn-color-wire-800: #4e102c;
+
+  --mn-top-bar-bg: var(--prophecy-top-bar);
+  --mn-top-bar-border: var(--prophecy-accent);
+  --mn-top-bar-text: var(--prophecy-top-bar-text);
+  --mn-top-bar-text-muted: var(--prophecy-top-bar-text);
+  --mn-bottom-bar-bg: var(--prophecy-bottom-bar);
+  --mn-bottom-bar-border: var(--prophecy-border-strong);
+  --mn-bottom-bar-text: var(--prophecy-ink-secondary);
+  --mn-bottom-bar-text-muted: var(--prophecy-ink-secondary);
+
+  --mn-radius-control: 0px;
+  --mn-radius-pill: var(--mn-radius-control);
+  --mn-radius-surface: 2px;
+  --mn-radius-popover: 2px;
+  --mn-radius-chip: 0px;
+  --mn-row-height: 30px;
+  --mn-control-height: 30px;
+  --mn-label-display: inline;
+  --mn-texture-display: none;
+  --mn-rule-hair: 1px solid var(--prophecy-border-subtle);
+  --mn-rule-line: 1px solid var(--prophecy-accent);
+  --mn-rule-frame: 2px solid var(--prophecy-accent);
+  --mn-chrome-rule: var(--mn-rule-frame);
+
+  --mn-shadow-xs: 0 1px 2px rgb(33 16 23 / 0.08);
+  --mn-shadow-sm: 0 2px 6px rgb(33 16 23 / 0.10);
+  --mn-shadow-md: 0 8px 22px rgb(33 16 23 / 0.13);
+  --mn-shadow-lg: 0 16px 40px rgb(33 16 23 / 0.17);
+  --mn-shadow-xl: 0 26px 64px rgb(33 16 23 / 0.22);
+  --mn-shadow-chrome: 0 1px 0 rgb(255 247 242 / 0.24);
+  --mn-shadow-card: var(--mn-shadow-xs);
+  --mn-shadow-raised: var(--mn-shadow-md);
+  --mn-shadow-popover: var(--mn-shadow-lg);
+  --mn-shadow-modal: var(--mn-shadow-xl);
+  --mn-shadow-primary: 0 8px 22px rgb(var(--prophecy-accent-ch) / 0.18);
+  --mn-shadow-composer: var(--mn-shadow-sm);
+  --mn-shadow-composer-focus: var(--mn-focus-ring), var(--mn-shadow-md);
+
+  font-family: var(--prophecy-font-serif);
+}
+
+[data-theme="dark"][data-skin="prophecy"] {
+  color-scheme: dark;
+
+  --prophecy-canvas: #030203;
+  --prophecy-paper: #0a0507;
+  --prophecy-editor: #11080c;
+  --prophecy-panel: #070406;
+  --prophecy-chrome: #0c0508;
+  --prophecy-raised: #160b10;
+  --prophecy-elevated: #1b0d13;
+  --prophecy-subtle: #10080b;
+  --prophecy-warm: #1b0c11;
+  --prophecy-sunken: #020102;
+  --prophecy-code: #050304;
+  --prophecy-ink: #e8e4df;
+  --prophecy-ink-secondary: #c3b9bd;
+  --prophecy-ink-tertiary: #a79a9f;
+  --prophecy-title: #fff7f2;
+  --prophecy-inverse: #080405;
+  --prophecy-accent: #e03562;
+  --prophecy-accent-hover: #ed5580;
+  --prophecy-accent-active: #f47799;
+  --prophecy-accent-text: #ed5580;
+  --prophecy-accent-strong: #f48ca8;
+  --prophecy-on-accent: #180308;
+  --prophecy-accent-ch: 224 53 98;
+  --prophecy-link: #ff69b4;
+  --prophecy-link-hover: #ff9ccf;
+  --prophecy-border-subtle: #32101c;
+  --prophecy-border: #64172e;
+  --prophecy-border-strong: #c32148;
+  --prophecy-top-bar: #000000;
+  --prophecy-top-bar-text: #e8e4df;
+  --prophecy-bottom-bar: #050304;
+  --prophecy-shadow: #000000;
+  --prophecy-backdrop: rgb(0 0 0 / 0.76);
+
+  --mn-atmosphere: radial-gradient(ellipse at 50% -18%, rgb(var(--prophecy-accent-ch) / 0.12), transparent 54%);
+  --mn-color-text-danger: #f07691;
+  --mn-color-text-warning: #e1bd69;
+  --mn-color-text-success: #96c6a3;
+  --mn-color-success: #96c6a3;
+  --mn-color-success-strong: #b9ddc3;
+  --mn-color-success-surface: #15271b;
+  --mn-color-success-border: #486b54;
+  --mn-color-warning: #e1bd69;
+  --mn-color-warning-strong: #f0d69a;
+  --mn-color-warning-surface: #302614;
+  --mn-color-warning-border: #806a3c;
+  --mn-color-warning-text: #e1bd69;
+  --mn-color-danger: #f07691;
+  --mn-color-danger-strong: #f5a4b7;
+  --mn-color-danger-surface: #35121d;
+  --mn-color-danger-border: #914253;
+  --mn-color-action-danger: #a51c3c;
+  --mn-color-on-danger: #fff7f2;
+  --mn-color-info: #c1a4d2;
+  --mn-color-info-strong: #dbc4e7;
+  --mn-color-info-surface: #25182e;
+  --mn-color-info-border: #6d4e7f;
+  --mn-color-action-warning: #e03562;
+  --mn-color-on-warning: #180308;
+
+  --mn-color-wire-50: #250a14;
+  --mn-color-wire-100: #3a0e1f;
+  --mn-color-wire-200: #5a1730;
+  --mn-color-wire-300: #822549;
+  --mn-color-wire-400: #ad3a67;
+  --mn-color-wire-500: #d05586;
+  --mn-color-wire-600: #ed7da7;
+  --mn-color-wire-700: #f4a4c1;
+  --mn-color-wire-800: #f9c9da;
+}
+
+[data-theme="dark"][data-skin="prophecy"][data-editor-material="continuous"] {
+  --mn-editor-canvas-surface: var(--prophecy-editor);
+  --mn-editor-sheet-surface: var(--prophecy-editor);
+}

@@ -155,7 +155,7 @@ export class MnZoteroSourceWorkbench extends SkinAware(LitElement) {
       gap: 6px;
       padding: 0 12px;
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: var(--mn-radius-lg, 8px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-base, #fff);
       color: var(--mn-color-text-secondary, #374151);
       cursor: pointer;
@@ -192,7 +192,7 @@ export class MnZoteroSourceWorkbench extends SkinAware(LitElement) {
       min-width: 0;
       margin-bottom: 8px;
       border: 1px solid var(--mn-color-border-subtle, #eef2f7);
-      border-radius: var(--mn-radius-xl, 10px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-base, #fff);
       box-sizing: border-box;
     }
@@ -313,7 +313,7 @@ export class MnZoteroSourceWorkbench extends SkinAware(LitElement) {
     .tag {
       min-height: 24px;
       padding: 0 8px;
-      border-radius: 999px;
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-subtle, #f3f4f6);
       font-size: var(--mn-text-xs, 12px);
     }

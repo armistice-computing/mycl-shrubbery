@@ -98,7 +98,7 @@ export class MnErrorBoundary extends LitElement {
       color: var(--mn-color-text-tertiary);
       background: transparent;
       border: 1px solid var(--mn-color-border-default);
-      border-radius: var(--mn-radius-md);
+      border-radius: var(--mn-radius-control, 6px);
       cursor: pointer;
       transition: all var(--mn-transition-fast);
       display: flex;
@@ -117,7 +117,7 @@ export class MnErrorBoundary extends LitElement {
       padding: var(--mn-space-4);
       background: var(--mn-color-surface-sunken);
       border: 1px solid var(--mn-color-border-subtle);
-      border-radius: var(--mn-radius-lg);
+      border-radius: var(--mn-radius-control, 6px);
       text-align: left;
       overflow: auto;
       max-height: 300px;
@@ -147,7 +147,7 @@ export class MnErrorBoundary extends LitElement {
       font-size: var(--mn-text-sm);
       font-weight: var(--mn-font-weight-medium);
       border: 1px solid transparent;
-      border-radius: var(--mn-radius-md);
+      border-radius: var(--mn-radius-control, 6px);
       cursor: pointer;
       transition: all var(--mn-transition-fast);
     }

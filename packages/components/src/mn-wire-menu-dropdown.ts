@@ -9,6 +9,7 @@ import { LitElement, css, html, nothing, unsafeCSS, type PropertyValues, type Te
 import { customElement, property, query } from 'lit/decorators.js'
 import { SkinAware } from './skin-aware.js'
 import { icon, iconStyles } from './icons.js'
+import { midText, midTextStyles } from '@shrubbery/nucleus/mid-text'
 
 export type MnWireMenuType = 'block' | 'document'
 export type MnWireMenuDirection = 'flat' | 'outgoing' | 'incoming'
@@ -55,7 +56,7 @@ function stop(event: Event): void {
 
 @customElement('mn-wire-menu-dropdown')
 export class MnWireMenuDropdown extends SkinAware(LitElement) {
-  static styles = css`
+  static styles = [midTextStyles, css`
     ${unsafeCSS(iconStyles)}
 
     :host {
@@ -78,7 +79,7 @@ export class MnWireMenuDropdown extends SkinAware(LitElement) {
       overflow: auto;
       box-sizing: border-box;
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: var(--mn-radius-lg, 8px);
+      border-radius: var(--mn-radius-popover, 12px);
       background: var(--mn-color-surface-raised, #fff);
       box-shadow: var(--mn-shadow-lg, 0 18px 40px rgba(15, 23, 42, 0.16));
     }
@@ -171,7 +172,7 @@ export class MnWireMenuDropdown extends SkinAware(LitElement) {
       gap: var(--mn-space-1, 4px);
       min-height: 42px;
       padding: 2px;
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
     }
 
     .item:hover,
@@ -274,7 +275,7 @@ export class MnWireMenuDropdown extends SkinAware(LitElement) {
       white-space: nowrap;
       border: 0;
     }
-  `
+  `]
 
   @property({ type: Boolean, reflect: true }) open = false
   @property({ type: String }) menuType: MnWireMenuType = 'block'
@@ -458,7 +459,7 @@ export class MnWireMenuDropdown extends SkinAware(LitElement) {
         >
           <span class="link-icon" aria-hidden="true">${icon('wire', { size: 14 })}</span>
           <span class="copy">
-            <span class="title">${title}</span>
+            <span class="title">${midText(title)}</span>
             <span class="meta">
               ${label ? html`<span class="direction">${label}</span>` : nothing}
               <span class="predicate">${this.wirePredicate(wire)}</span>

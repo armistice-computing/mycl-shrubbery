@@ -752,11 +752,11 @@ async function main(): Promise<void> {
     const digest = await mcpJson<Record<string, unknown>>(firstMcp, 'document_digest', {
       graphId, documentId, topValued: 0,
     })
-    const digestMetadata = digest.metadata as Record<string, unknown> | undefined
+    // Digest shape since garden 3cf9d7f: each field once, at the top level.
     const digestSize = digest.size as Record<string, unknown> | undefined
-    assert(digestMetadata?.title === renamedTitle, 'document_digest title disagrees with the cold record')
-    assert(Number(digestSize?.blockCount ?? digestSize?.block_count ?? 0) === coldRecord.blocks.length, 'document_digest block count disagrees with the cold record')
-    assert(Number(digestSize?.characterCount ?? digestSize?.character_count ?? 0) >= editorText.length, 'document_digest character count is stale')
+    assert(digest.title === renamedTitle, 'document_digest title disagrees with the cold record')
+    assert(Number(digestSize?.blocks ?? 0) === coldRecord.blocks.length, 'document_digest block count disagrees with the cold record')
+    assert(Number(digestSize?.characters ?? 0) >= editorText.length, 'document_digest character count is stale')
 
     const history = await mcpJson<Record<string, unknown>>(firstMcp, 'get_document_history', {
       graphId, documentId, limit: 20,

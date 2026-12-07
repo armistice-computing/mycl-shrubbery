@@ -116,7 +116,7 @@ export class MnButton extends SkinAware(LitElement) {
     }
 
     .variant-toolbar {
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
     }
 
     .variant-ghost:hover:not(:disabled),

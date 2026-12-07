@@ -33,6 +33,40 @@ describe('mn-document-switcher - real custom element', () => {
     expect(customElements.get('mn-document-switcher')).toBeDefined()
   })
 
+  it('shows each tab searching, then its count, while blocks arrive later', async () => {
+    const el = await mount((node) => {
+      node.open = true
+      node.graphId = 'graph-a'
+      node.query = 'arch'
+      node.status = 'loading'
+      node.graphs = [{ id: 'g1', label: 'Architecture graph' }, { id: 'g2', label: 'Other' }]
+      node.items = [{ kind: 'document', id: 'doc-a', label: 'Architecture', path: 'Notes' }]
+    })
+    const tab = (label: string) => [...sr(el).querySelectorAll('.scope-button')].find(button => button.textContent?.trim().startsWith(label))!
+    expect(tab('Documents').getAttribute('data-progress')).toBe('done')
+    expect(tab('Documents').querySelector('.count')?.textContent).toBe('1')
+    expect(tab('Graphs').querySelector('.count')?.textContent).toBe('1')
+    expect(tab('Blocks').getAttribute('data-progress')).toBe('searching')
+    expect(tab('Blocks').getAttribute('aria-busy')).toBe('true')
+    expect(tab('All').getAttribute('data-progress')).toBe('searching')
+    // The old status line no longer says it.
+    expect(sr(el).querySelector('.status')?.textContent).not.toMatch(/Searching blocks/)
+
+    el.items = [
+      ...el.items,
+      { kind: 'block', id: 'doc-b:block-1', documentId: 'doc-b', blockId: 'block-1', label: 'Billing', snippet: 'Architecture note' },
+    ]
+    el.status = 'idle'
+    await el.updateComplete
+    expect(tab('Blocks').querySelector('.count')?.textContent).toBe('1')
+    expect(tab('All').querySelector('.count')?.textContent).toBe('3')
+
+    el.query = ''
+    await el.updateComplete
+    expect(sr(el).querySelectorAll('.tab-progress')).toHaveLength(0)
+    el.remove()
+  })
+
   it('renders controlled document/block rows and emits query changes', async () => {
     const el = await mount((node) => {
       node.open = true

@@ -14,6 +14,7 @@ import {
   applyEditorTypePreferences,
   createDefaultSettingsService,
   readAppearancePreferences,
+  readEditorMaterialPreference,
   readEditorTypePreferences,
   resolveThemePreference,
   type OrganismSettingsService,
@@ -421,6 +422,7 @@ const providerSecrets: ProviderSecretStore = {
 }
 
 applyEditorTypePreferences(readEditorTypePreferences(window.localStorage), document.documentElement)
+applyEditorMaterial({ material: readEditorMaterialPreference(window.localStorage) })
 const storedAppearance = readAppearancePreferences(window.localStorage)
 for (const target of [document.documentElement, document.body]) {
   applySkin({ skin: storedAppearance.skin, target })
@@ -443,6 +445,7 @@ const concrete = createDefaultSettingsService({
       const skin = isVisualIdentitySkin(detail.value) ? detail.value : 'garden'
       applySkin({ skin })
       applySkin({ skin, target: document.body })
+      applyEditorMaterial({ material: readEditorMaterialPreference(window.localStorage) })
     } else if ('value' in detail && detail.settingId === 'theme') {
       const preference = detail.value === 'light' || detail.value === 'dark'
         ? detail.value
@@ -451,7 +454,7 @@ const concrete = createDefaultSettingsService({
       applyTheme({ theme })
       applyTheme({ theme, target: document.body })
     } else if ('value' in detail && detail.settingId === 'editorMaterial') {
-      applyEditorMaterial({ material: detail.value === 'paper' ? 'paper' : 'continuous' })
+      applyEditorMaterial({ material: readEditorMaterialPreference(window.localStorage) })
     } else if ('value' in detail && (detail.settingId === 'editorFont' || detail.settingId === 'lineWidth' || detail.settingId === 'editorAlignment' || detail.settingId === 'blockSpacing' || detail.settingId === 'textSize' || detail.settingId === 'valueMarkers')) {
       applyEditorTypePreferences(readEditorTypePreferences(window.localStorage), document.documentElement)
     }

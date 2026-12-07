@@ -41,11 +41,6 @@
   --mn-focus-ring-color:         rgb(var(--research-accent-ch) / 0.72);
   --mn-color-accent-ch:          var(--research-accent-ch);
   --mn-color-info:               var(--research-accent);
-  --mn-editor-paper-accent:       #586f93;
-  --mn-editor-paper-accent-hover: #435b7d;
-  --mn-editor-paper-accent-soft:  #eef2f7;
-  --mn-editor-paper-accent-ch:    88 111 147;
-
   /* Surfaces - warm paper base, raised white workbench, cool sunk washes. */
   --mn-color-surface-base:   #f6f4ef;
   --mn-color-surface-raised: #fffdf8;
@@ -95,6 +90,9 @@
   /* Geometry and density - more generous than Emporium, softer than core. */
   --mn-radius-control: var(--mn-radius-md);
   --mn-radius-surface: 12px;
+  --mn-radius-chip: var(--mn-radius-default);
+  --mn-radius-pill: var(--mn-radius-lg);
+  --mn-radius-popover: 12px;
   --mn-radius-xl:      14px;
   --mn-row-height:     30px;
   --mn-control-height: 30px;

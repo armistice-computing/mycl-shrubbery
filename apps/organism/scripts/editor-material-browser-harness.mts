@@ -1,13 +1,3 @@
-/**
- * Real-browser contract for the two-state editor-material preference.
- *
- * The journey starts at the actual Settings route, persists the preference,
- * navigates to the deterministic workspace in the same browser context, and
- * inspects real Chromium layout/paint. It proves the restrained paper posture
- * (no ruler since 2026-10-14) across skins and themes, then returns to the
- * continuous canvas. The Classic Word page was retired on 2026-10-14.
- */
-
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
 import { mkdir } from 'node:fs/promises'
@@ -25,137 +15,124 @@ function assert(condition: unknown, message: string): asserts condition {
 }
 
 async function waitForSettings(page: Page): Promise<void> {
-  await page.waitForFunction(() => {
-    const state = (window as unknown as {
-      __settingsHarness?: { state: { ready?: boolean; error?: string | null } }
-    }).__settingsHarness?.state
-    return state?.ready === true || Boolean(state?.error)
-  }, undefined, { timeout: 60_000 })
-  const error = await page.evaluate(() => window.__settingsHarness?.state.error ?? null)
-  assert(error == null, `settings boot error: ${String(error)}`)
+  await page.waitForFunction(() => window.__settingsHarness?.state.ready === true || Boolean(window.__settingsHarness?.state.error), undefined, { timeout: 60_000 })
+  assert(await page.evaluate(() => window.__settingsHarness?.state.error == null), 'settings boot failed')
 }
 
 async function waitForWorkspace(page: Page): Promise<void> {
-  await page.waitForFunction(() => {
-    const state = (window as unknown as {
-      __organism?: { state: { ready?: boolean; error?: string | null } }
-    }).__organism?.state
-    return state?.ready === true || Boolean(state?.error)
-  }, undefined, { timeout: 60_000 })
-  const error = await page.evaluate(() => window.__organism?.state.error ?? null)
-  assert(error == null, `workspace boot error: ${String(error)}`)
+  await page.waitForFunction(() => window.__organism?.state.ready === true || Boolean(window.__organism?.state.error), undefined, { timeout: 60_000 })
+  assert(await page.evaluate(() => window.__organism?.state.error == null), 'workspace boot failed')
 }
 
-async function editorGeometry(page: Page): Promise<{ leftInset: number; editorWidth: number; mountWidth: number }> {
+async function applyWorkspaceSkin(page: Page, skin: 'risograph' | 'vesper', theme: 'light' | 'dark'): Promise<void> {
+  await page.evaluate(({ skin: nextSkin, theme: nextTheme }) => {
+    for (const target of [document.documentElement, document.body]) {
+      target.dataset.skin = nextSkin
+      target.dataset.theme = nextTheme
+    }
+    for (const bar of document.querySelectorAll<HTMLElement & { activeSkin?: string }>('mn-top-bar, mn-app-bar')) {
+      bar.activeSkin = nextSkin
+    }
+  }, { skin, theme })
+  await page.waitForTimeout(360)
+}
+
+async function openArchitecture(page: Page): Promise<void> {
+  await page.locator('mn-sidebar-panel [data-node-id="architecture"]').click()
+  await page.waitForFunction(() => window.__organism?.state.activeDocumentId === 'architecture')
+  await page.locator('sh-editor-host').waitFor({ state: 'visible' })
+}
+
+async function editorSurface(page: Page): Promise<Record<string, string>> {
   return page.locator('sh-editor-host').evaluate(host => {
     const mount = host.shadowRoot?.querySelector<HTMLElement>('.editor-mount')
     const editor = host.shadowRoot?.querySelector<HTMLElement>('.ProseMirror')
-    if (!mount || !editor) throw new Error('live editor geometry nodes are missing')
-    const mountRect = mount.getBoundingClientRect()
-    const editorRect = editor.getBoundingClientRect()
+    if (!mount || !editor) throw new Error('live editor surface nodes are missing')
+    const mountStyle = getComputedStyle(mount)
+    const editorStyle = getComputedStyle(editor)
     return {
-      leftInset: editorRect.left - mountRect.left,
-      editorWidth: editorRect.width,
-      mountWidth: mountRect.width,
+      rootMaterial: document.documentElement.dataset.editorMaterial ?? 'continuous',
+      hostMaterial: host.getAttribute('editor-material') ?? 'continuous',
+      mountBackground: mountStyle.backgroundColor,
+      editorBackground: editorStyle.backgroundColor,
+      borderTopWidth: editorStyle.borderTopWidth,
+      boxShadow: editorStyle.boxShadow,
+      text: editor.textContent ?? '',
     }
   })
 }
 
 async function appendThroughPointerCaret(page: Page, expectedHeading: string, suffix: string): Promise<void> {
-  // Shell navigation commits before the provider-gated editor swap. Wait on
-  // the live body, not only activeDocumentId, so this proof never types into
-  // the outgoing room during that legitimate handoff window.
-  await page.waitForFunction((heading) => document.querySelector('sh-editor-host')?.shadowRoot
+  await page.waitForFunction(heading => document.querySelector('sh-editor-host')?.shadowRoot
     ?.querySelector<HTMLElement>('.ProseMirror h1')?.textContent === heading, expectedHeading)
-  const before = await page.locator('sh-editor-host').evaluate((host) => {
+  const before = await page.locator('sh-editor-host').evaluate(host => {
     const editor = host.shadowRoot?.querySelector<HTMLElement>('.ProseMirror')
     const heading = editor?.querySelector<HTMLElement>('h1')
-    const paragraphs = editor ? Array.from(editor.querySelectorAll<HTMLElement>(':scope > p')) : []
-    const paragraph = paragraphs.at(-1)
+    const paragraph = editor?.querySelector<HTMLElement>(':scope > p:last-of-type')
     if (!editor || !heading || !paragraph) throw new Error('pointer-caret proof nodes are missing')
     return { heading: heading.textContent ?? '', paragraph: paragraph.textContent ?? '' }
   })
-
-  const clickPoint = await page.locator('sh-editor-host').evaluate((host) => {
-    const editor = host.shadowRoot?.querySelector<HTMLElement>('.ProseMirror')
-    const paragraphs = editor ? Array.from(editor.querySelectorAll<HTMLElement>(':scope > p')) : []
-    const paragraph = paragraphs.at(-1)
+  const clickPoint = await page.locator('sh-editor-host').evaluate(host => {
+    const paragraph = host.shadowRoot?.querySelector<HTMLElement>('.ProseMirror > p:last-of-type')
     if (!paragraph) throw new Error('pointer-caret paragraph disappeared')
     const walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT)
     let lastText: Text | null = null
     let next = walker.nextNode()
     while (next) {
-      if ((next.textContent ?? '').length > 0 && !next.parentElement?.closest('[contenteditable="false"]')) {
-        lastText = next as Text
-      }
+      if ((next.textContent ?? '').length > 0 && !next.parentElement?.closest('[contenteditable="false"]')) lastText = next as Text
       next = walker.nextNode()
     }
-    if (!lastText || !lastText.textContent) throw new Error('pointer-caret paragraph has no text')
+    if (!lastText?.textContent) throw new Error('pointer-caret paragraph has no text')
     const range = document.createRange()
     range.setStart(lastText, lastText.textContent.length - 1)
     range.setEnd(lastText, lastText.textContent.length)
-    const rects = Array.from(range.getClientRects())
-    const rect = rects.at(-1)
+    const rect = Array.from(range.getClientRects()).at(-1)
     if (!rect) throw new Error('pointer-caret final glyph has no layout rectangle')
     return { x: rect.right - 0.5, y: rect.top + (rect.height / 2) }
   })
   await page.mouse.click(clickPoint.x, clickPoint.y)
   await page.keyboard.type(suffix)
-  try {
-    await page.waitForFunction(({ heading, paragraphText, appended }) => {
-      const editor = document.querySelector('sh-editor-host')?.shadowRoot
-        ?.querySelector<HTMLElement>('.ProseMirror')
-      const currentHeading = editor?.querySelector<HTMLElement>('h1')?.textContent ?? ''
-      const paragraphs = editor ? Array.from(editor.querySelectorAll<HTMLElement>(':scope > p')) : []
-      const currentParagraph = paragraphs.at(-1)?.textContent ?? ''
-      return currentHeading === heading && currentParagraph === `${paragraphText}${appended}`
-    }, { heading: before.heading, paragraphText: before.paragraph, appended: suffix })
-  } catch (error) {
-    const observed = await page.locator('sh-editor-host').evaluate((host) => {
-      const editor = host.shadowRoot?.querySelector<HTMLElement>('.ProseMirror')
-      const paragraphs = editor ? Array.from(editor.querySelectorAll<HTMLElement>(':scope > p')) : []
-      const rawEditor = (host as HTMLElement & {
-        _editor?: { state?: { selection?: { toJSON?: () => unknown } } }
-      })._editor
-      return {
-        heading: editor?.querySelector<HTMLElement>('h1')?.textContent ?? '',
-        paragraph: paragraphs.at(-1)?.textContent ?? '',
-        selection: rawEditor?.state?.selection?.toJSON?.() ?? null,
-      }
-    })
-    throw new Error(
-      `pointer-caret settle failed: expected ${JSON.stringify({
-        heading: before.heading,
-        paragraph: `${before.paragraph}${suffix}`,
-      })}, observed ${JSON.stringify(observed)}; ${String(error)}`,
-    )
-  }
+  await page.waitForFunction(({ heading, paragraphText, appended }) => {
+    const editor = document.querySelector('sh-editor-host')?.shadowRoot?.querySelector<HTMLElement>('.ProseMirror')
+    const currentHeading = editor?.querySelector<HTMLElement>('h1')?.textContent ?? ''
+    const currentParagraph = editor?.querySelector<HTMLElement>(':scope > p:last-of-type')?.textContent ?? ''
+    return currentHeading === heading && currentParagraph === `${paragraphText}${appended}`
+  }, { heading: before.heading, paragraphText: before.paragraph, appended: suffix })
+}
 
-  const after = await page.locator('sh-editor-host').evaluate((host) => {
-    const editor = host.shadowRoot?.querySelector<HTMLElement>('.ProseMirror')
-    const heading = editor?.querySelector<HTMLElement>('h1')
-    const paragraphs = editor ? Array.from(editor.querySelectorAll<HTMLElement>(':scope > p')) : []
-    return {
-      heading: heading?.textContent ?? '',
-      paragraph: paragraphs.at(-1)?.textContent ?? '',
-    }
+interface EmptyBlockSnapshot {
+  readonly id: string
+  readonly focused: boolean
+  readonly height: number
+  readonly lineHeight: string
+  readonly paddingTop: string
+  readonly borderBottomWidth: string
+  readonly markerLeft: string
+  readonly markerWidth: string
+  readonly markerHeight: string
+}
+
+async function emptyBlocks(page: Page): Promise<EmptyBlockSnapshot[]> {
+  return page.locator('sh-editor-host').evaluate(host => {
+    const blocks = Array.from(host.shadowRoot?.querySelectorAll<HTMLElement>('.ProseMirror > p[data-block-empty]') ?? [])
+    return blocks.map(block => ({
+      id: block.getAttribute('data-block-id') ?? '',
+      focused: block.hasAttribute('data-block-focused'),
+      height: block.getBoundingClientRect().height,
+      lineHeight: getComputedStyle(block).lineHeight,
+      paddingTop: getComputedStyle(block).paddingTop,
+      borderBottomWidth: getComputedStyle(block).borderBottomWidth,
+      markerLeft: getComputedStyle(block, '::before').left,
+      markerWidth: getComputedStyle(block, '::before').width,
+      markerHeight: getComputedStyle(block, '::before').height,
+    }))
   })
-  assert(after.heading === before.heading, `pointer edit changed the heading to ${JSON.stringify(after.heading)}`)
-  assert(
-    after.paragraph === `${before.paragraph}${suffix}`,
-    `pointer edit landed outside the clicked paragraph: ${JSON.stringify(after.paragraph)}`,
-  )
 }
 
 const server = await createServer({
   root: appDir,
   configFile: resolve(appDir, 'vite.config.ts'),
-  server: {
-    host: '127.0.0.1',
-    port: requestedPort,
-    strictPort: requestedPort !== 0,
-    hmr: false,
-  },
+  server: { host: '127.0.0.1', port: requestedPort, strictPort: requestedPort !== 0, hmr: false },
   logLevel: 'warn',
 })
 await server.listen()
@@ -174,191 +151,153 @@ page.on('console', message => {
 })
 
 try {
-  await page.goto(`http://127.0.0.1:${port}/settings-browser-harness.html`, {
-    waitUntil: 'domcontentloaded',
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('editor-material-legacy-seeded')) {
+      localStorage.setItem('shrubbery.organism.settings.v1', JSON.stringify({ editorMaterial: 'classic-word' }))
+      sessionStorage.setItem('editor-material-legacy-seeded', '1')
+    }
   })
+  await page.goto(`http://127.0.0.1:${port}/settings-browser-harness.html`, { waitUntil: 'domcontentloaded' })
   await waitForSettings(page)
   const settings = page.locator('mn-settings-page')
   await settings.getByRole('button', { name: 'Appearance', exact: true }).click()
-  const materialSelect = settings.getByLabel('Editor canvas', { exact: true })
-  assert(await materialSelect.inputValue() === 'continuous', 'editor material should default to continuous')
-  const alignmentSelect = settings.getByLabel('Editor alignment', { exact: true })
-  assert(await alignmentSelect.inputValue() === 'centered', 'editor alignment should default to centered')
-  await alignmentSelect.selectOption('left')
-  await page.waitForFunction(() => document.documentElement.dataset.editorAlignment === 'left')
-  await materialSelect.selectOption('paper')
-  await page.waitForFunction(() => document.documentElement.dataset.editorMaterial === 'paper')
-  assert(await materialSelect.inputValue() === 'paper', 'Settings did not select the paper posture')
-  const persistedOn = await page.evaluate(() => {
-    const value = window.localStorage.getItem('shrubbery.organism.settings.v1')
-    return value ? JSON.parse(value).editorMaterial : null
-  })
-  assert(persistedOn === 'paper', 'paper preference was not persisted')
+  const materialSelect = settings.getByLabel('Editor layout', { exact: true })
+  assert(await materialSelect.inputValue() === 'default', 'Editor layout did not start at Default')
+  assert(await page.evaluate(() => document.documentElement.dataset.editorMaterial === 'continuous'),
+    'a legacy physical-page value did not resolve to Continuous on Mycl')
+  assert(await materialSelect.locator('option').evaluateAll(options => options.map(option => (option as HTMLOptionElement).value)).then(values => values.join('|')) === 'default|continuous',
+    'Mycl offers a no-op Discrete option')
+  await settings.getByLabel('Skin', { exact: true }).selectOption('risograph')
+  await page.waitForFunction(() => document.documentElement.dataset.editorMaterial === 'discrete')
+  assert(await materialSelect.locator('option').evaluateAll(options => options.map(option => (option as HTMLOptionElement).value)).then(values => values.join('|')) === 'default|continuous|discrete',
+    'Risograph does not offer its real Discrete option')
 
   await page.goto(`http://127.0.0.1:${port}/browser-harness.html`, { waitUntil: 'commit' })
   await waitForWorkspace(page)
-  await page.locator('mn-sidebar-panel [data-node-id="architecture"]').click()
-  await page.waitForFunction(() => window.__organism?.state.activeDocumentId === 'architecture')
-  const desktop = await page.locator('sh-editor-host').evaluate((host) => {
-    const root = host.shadowRoot
-    const mount = root?.querySelector<HTMLElement>('.editor-mount')
-    const editor = root?.querySelector<HTMLElement>('.ProseMirror')
-    if (!mount || !editor) throw new Error('live editor material nodes are missing')
-    const mountRect = mount.getBoundingClientRect()
-    const editorRect = editor.getBoundingClientRect()
-    const editorStyle = getComputedStyle(editor)
-    const rulerStyle = getComputedStyle(mount, '::before')
+  await openArchitecture(page)
+  const markerLeftOffsets = await page.locator('sh-editor-host').evaluate(host => {
+    const heading = host.shadowRoot?.querySelector<HTMLElement>('.ProseMirror > h1')
+    const paragraph = host.shadowRoot?.querySelector<HTMLElement>('.ProseMirror > p')
+    if (!heading || !paragraph) throw new Error('marker alignment elements are missing')
     return {
-      rootMaterial: document.documentElement.dataset.editorMaterial,
-      hostMaterial: host.getAttribute('editor-material'),
-      mountWidth: mountRect.width,
-      editorWidth: editorRect.width,
-      editorHeight: editorRect.height,
-      editorLeftInset: editorRect.left - mountRect.left,
-      editorTopInset: editorRect.top - mountRect.top,
-      background: editorStyle.backgroundColor,
-      color: editorStyle.color,
-      selectionBackground: getComputedStyle(editor, '::selection').backgroundColor,
-      selectionColor: getComputedStyle(editor, '::selection').color,
-      borderTopWidth: editorStyle.borderTopWidth,
-      boxShadow: editorStyle.boxShadow,
-      rulerDisplay: rulerStyle.display,
-      rulerHeight: rulerStyle.height,
+      heading: getComputedStyle(heading, '::before').left,
+      paragraph: getComputedStyle(paragraph, '::before').left,
     }
   })
-  assert(desktop.rootMaterial === 'paper' && desktop.hostMaterial === 'paper', 'paper state did not cross the shadow boundary')
-  assert(Math.abs(desktop.editorWidth - 816) <= 1, `paper width is ${desktop.editorWidth}px, expected 816px`)
-  assert(desktop.editorHeight >= 1056, 'paper sheet lost its minimum page height')
-  assert(Math.abs(desktop.editorLeftInset) <= 1, `left-aligned paper inset is ${desktop.editorLeftInset}px`)
-  assert(desktop.editorTopInset >= 30, 'paper sheet lost its print-like top offset')
-  assert(desktop.selectionBackground === 'rgba(79, 134, 107, 0.26)', `selection is ${desktop.selectionBackground}`)
-  assert(desktop.selectionColor === 'rgb(41, 39, 35)', `selection text is ${desktop.selectionColor}`)
-  assert(desktop.background === 'rgb(255, 253, 248)', 'paper sheet is not cream')
-  assert(desktop.color === 'rgb(41, 39, 35)', 'paper sheet did not establish dark physical ink')
-  assert(desktop.borderTopWidth === '1px' && desktop.boxShadow !== 'none', 'paper edge/depth is absent')
-  assert(desktop.rulerDisplay !== 'block', 'the paper page draws a ruler again')
+  assert(markerLeftOffsets.heading === '8px' && markerLeftOffsets.paragraph === '8px',
+    `heading and paragraph markers are not left-aligned: ${JSON.stringify(markerLeftOffsets)}`)
+  await applyWorkspaceSkin(page, 'risograph', 'light')
+  const discrete = await editorSurface(page)
+  assert(discrete.rootMaterial === 'discrete' && discrete.hostMaterial === 'discrete', 'Discrete did not cross the shadow boundary')
+  assert(discrete.mountBackground !== discrete.editorBackground, `Discrete collapsed the editor and surrounding canvas: ${JSON.stringify(discrete)}`)
+  assert(discrete.editorBackground !== 'rgb(255, 253, 248)', 'Discrete became a physical white sheet')
+  assert(discrete.borderTopWidth === '0px' && discrete.boxShadow === 'none', 'Discrete acquired physical-page framing')
+  await page.screenshot({ path: `${artifactDir}/shrubbery-art-discrete-light.png`, fullPage: false })
 
-  await page.screenshot({ path: `${artifactDir}/shrubbery-art-paper-light.png`, fullPage: false })
+  await applyWorkspaceSkin(page, 'risograph', 'dark')
+  const dark = await editorSurface(page)
+  assert(dark.mountBackground !== dark.editorBackground, 'dark Discrete collapsed its surfaces')
+  assert(dark.editorBackground !== 'rgb(255, 253, 248)', 'dark Discrete became a white sheet')
+  assert(dark.text.includes('Architecture') && dark.text.includes('Y.Doc room'), 'Discrete lost document content in dark mode')
+  await page.screenshot({ path: `${artifactDir}/shrubbery-art-discrete-dark.png`, fullPage: false })
 
-  await page.locator('mn-top-bar button[aria-label="Toggle theme"]').click()
-  await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark'
-    && window.__organism?.state.theme === 'dark')
-  await page.evaluate(() => new Promise<void>(resolve => {
-    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-  }))
-  const dark = await page.locator('sh-editor-host').evaluate((host) => {
-    const mount = host.shadowRoot?.querySelector<HTMLElement>('.editor-mount')
-    const editor = host.shadowRoot?.querySelector<HTMLElement>('.ProseMirror')
-    const heading = editor?.querySelector<HTMLElement>('h1')
-    const paragraph = editor?.querySelector<HTMLElement>('p')
-    if (!mount || !editor || !heading || !paragraph) throw new Error('dark editor material nodes are missing')
-    return {
-      mountBackground: getComputedStyle(mount).backgroundColor,
-      editorBackground: getComputedStyle(editor).backgroundColor,
-      editorColor: getComputedStyle(editor).color,
-      headingColor: getComputedStyle(heading).color,
-      paragraphColor: getComputedStyle(paragraph).color,
-      text: editor.textContent,
-    }
-  })
-  assert(dark.editorBackground === 'rgb(255, 253, 248)', 'dark theme recolored the physical page')
-  assert(dark.editorColor === 'rgb(41, 39, 35)', 'dark theme recolored physical-page ink')
-  assert(dark.headingColor === 'rgb(17, 17, 15)', 'dark theme recolored the paper heading')
-  assert(dark.paragraphColor === 'rgb(41, 39, 35)', 'dark theme recolored paper body text')
-  assert(dark.text?.includes('Architecture') && dark.text.includes('Y.Doc room'), 'paper content vanished during theme change')
-  assert(dark.mountBackground !== dark.editorBackground, 'dark workspace and physical page collapsed into one surface')
-  await page.screenshot({ path: `${artifactDir}/shrubbery-art-paper-dark.png`, fullPage: false })
-
-  // Material mode must remain presentation-only. Exercise the real editable
-  // ProseMirror/Y.Doc room, then switch back through the ordinary sidebar path.
   await page.locator('mn-sidebar-panel [data-node-id="research-notes"]').click()
   await page.waitForFunction(() => window.__organism?.state.activeDocumentId === 'research-notes')
-  await appendThroughPointerCaret(page, 'Research Notes', ' Classic paper mode remains editable.')
-  assert(
-    await page.locator('sh-editor-host').getAttribute('editor-material') === 'paper',
-    'editing discarded the paper presentation state',
-  )
-  await page.locator('mn-sidebar-panel [data-node-id="architecture"]').click()
-  await page.waitForFunction(() => window.__organism?.state.activeDocumentId === 'architecture')
+  await appendThroughPointerCaret(page, 'Research Notes', ' Discrete remains editable.')
 
-  await page.goto(`http://127.0.0.1:${port}/settings-browser-harness.html`, {
-    waitUntil: 'domcontentloaded',
+  await page.keyboard.press('End')
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('After one rest.')
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('After two rests.')
+  await page.waitForFunction(() => {
+    const host = document.querySelector('sh-editor-host')
+    return (host?.shadowRoot?.querySelectorAll('.ProseMirror > p[data-block-empty]').length ?? 0) >= 3
   })
-  await waitForSettings(page)
-  const restoredSettings = page.locator('mn-settings-page')
-  await restoredSettings.getByRole('button', { name: 'Appearance', exact: true }).click()
-  const restoredSelect = restoredSettings.getByLabel('Editor canvas', { exact: true })
-  assert(await restoredSelect.inputValue() === 'paper', 'Settings did not restore the paper page')
-  const restoredAlignment = restoredSettings.getByLabel('Editor alignment', { exact: true })
-  assert(await restoredAlignment.inputValue() === 'left', 'Settings did not restore left alignment')
-  await restoredAlignment.selectOption('centered')
-  await page.waitForFunction(() => !document.documentElement.hasAttribute('data-editor-alignment'))
-  await restoredSelect.selectOption('continuous')
-  await page.waitForFunction(() => !document.documentElement.hasAttribute('data-editor-material'))
-  const persistedOff = await page.evaluate(() => {
-    const value = window.localStorage.getItem('shrubbery.organism.settings.v1')
-    return value ? JSON.parse(value).editorMaterial : null
-  })
-  assert(persistedOff === 'continuous', 'returning to continuous mode was not persisted')
+  const resting = (await emptyBlocks(page)).slice(-3)
+  assert(resting.length === 3, `expected three blank paragraphs, got ${resting.length}`)
+  for (const block of resting) {
+    assert(block.lineHeight === '10px' && block.paddingTop === '0px', `blank paragraph did not rest: ${JSON.stringify(block)}`)
+    assert(block.markerLeft === '8px' && block.markerWidth === '5px' && block.markerHeight === '2px', `blank marker was not a left-aligned dash: ${JSON.stringify(block)}`)
+  }
+  assert(resting.map(block => block.borderBottomWidth).join('|') === '4px|2px|4px',
+    `consecutive-blank spacing was wrong: ${JSON.stringify(resting.map(block => block.borderBottomWidth))}`)
+  await page.screenshot({ path: `${artifactDir}/shrubbery-empty-blocks-rest.png`, fullPage: false })
 
-  // The caret repair is a shadow-boundary behavior, not a material override.
-  // Re-prove the default continuous canvas after the paper page.
-  await page.setViewportSize({ width: 1800, height: 1100 })
-  await page.goto(`http://127.0.0.1:${port}/browser-harness.html`, { waitUntil: 'commit' })
-  await waitForWorkspace(page)
-  await page.locator('mn-sidebar-panel [data-node-id="research-notes"]').click()
-  await page.waitForFunction(() => window.__organism?.state.activeDocumentId === 'research-notes')
-  await appendThroughPointerCaret(page, 'Research Notes', ' Continuous mode targets the clicked paragraph.')
-  assert(
-    await page.locator('sh-editor-host').getAttribute('editor-material') == null,
-    'continuous editing unexpectedly retained a material attribute',
-  )
-  const centeredContinuous = await editorGeometry(page)
-  assert(centeredContinuous.leftInset > 0, `centered continuous inset was ${centeredContinuous.leftInset}`)
+  const pointerTarget = page.locator(`sh-editor-host .ProseMirror > p[data-block-id="${resting[1].id}"]`)
+  await pointerTarget.click()
+  await page.waitForFunction(id => document.querySelector('sh-editor-host')?.shadowRoot
+    ?.querySelector(`.ProseMirror > p[data-block-id="${id}"]`)?.hasAttribute('data-block-focused'), resting[1].id)
+  const pointerFocused = (await emptyBlocks(page)).find(block => block.id === resting[1].id)
+  assert(pointerFocused && pointerFocused.lineHeight !== '10px' && pointerFocused.paddingTop === '6px'
+    && pointerFocused.markerLeft === '8px' && pointerFocused.markerWidth === '5px' && pointerFocused.markerHeight === '5px',
+  `pointer focus did not restore the editing line: ${JSON.stringify(pointerFocused)}`)
+
+  await page.locator('sh-editor-host .ProseMirror > p').filter({ hasText: 'After two rests.' }).click()
+  await page.keyboard.press('End')
+  await page.keyboard.press('ArrowUp')
+  await page.waitForFunction(id => document.querySelector('sh-editor-host')?.shadowRoot
+    ?.querySelector(`.ProseMirror > p[data-block-id="${id}"]`)?.hasAttribute('data-block-focused'), resting[2].id)
+  const afterKeyboard = await emptyBlocks(page)
+  const keyboardFocused = afterKeyboard.find(block => block.id === resting[2].id)
+  const previousAtRest = afterKeyboard.find(block => block.id === resting[1].id)
+  assert(keyboardFocused && keyboardFocused.lineHeight !== '10px' && keyboardFocused.markerWidth === '5px',
+    `keyboard focus did not restore the next blank: ${JSON.stringify(keyboardFocused)}`)
+  assert(previousAtRest?.lineHeight === '10px' && previousAtRest.markerHeight === '2px',
+    `hover alone changed the previous blank's layout: ${JSON.stringify(previousAtRest)}`)
+  await page.screenshot({ path: `${artifactDir}/shrubbery-empty-blocks-focused.png`, fullPage: false })
 
   await page.goto(`http://127.0.0.1:${port}/settings-browser-harness.html`, { waitUntil: 'domcontentloaded' })
   await waitForSettings(page)
-  const alignmentSettings = page.locator('mn-settings-page')
-  await alignmentSettings.getByRole('button', { name: 'Appearance', exact: true }).click()
-  await alignmentSettings.getByLabel('Editor alignment', { exact: true }).selectOption('left')
+  await settings.getByRole('button', { name: 'Appearance', exact: true }).click()
+  await materialSelect.selectOption('continuous')
+  await page.waitForFunction(() => document.documentElement.dataset.editorMaterial === 'continuous')
+
   await page.goto(`http://127.0.0.1:${port}/browser-harness.html`, { waitUntil: 'commit' })
   await waitForWorkspace(page)
-  await page.locator('mn-sidebar-panel [data-node-id="research-notes"]').click()
-  await page.waitForFunction(() => window.__organism?.state.activeDocumentId === 'research-notes')
-  const leftContinuous = await editorGeometry(page)
-  assert(Math.abs(leftContinuous.leftInset) <= 1, `left continuous inset was ${leftContinuous.leftInset}`)
+  await openArchitecture(page)
+  await applyWorkspaceSkin(page, 'risograph', 'light')
+  const continuous = await editorSurface(page)
+  assert(continuous.rootMaterial === 'continuous' && continuous.hostMaterial === 'continuous', 'Continuous left a material attribute behind')
+  assert(continuous.mountBackground === continuous.editorBackground, 'Continuous did not flatten the editor onto its pane')
+  assert(continuous.borderTopWidth === '0px' && continuous.boxShadow === 'none', 'Continuous acquired physical-page framing')
+  await page.screenshot({ path: `${artifactDir}/shrubbery-art-continuous-light.png`, fullPage: false })
 
-  await page.setViewportSize({ width: 700, height: 900 })
-  await page.evaluate(() => new Promise<void>(resolve => {
-    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-  }))
-  const narrowContinuous = await editorGeometry(page)
-  assert(Math.abs(narrowContinuous.leftInset) <= 1, `narrow continuous inset was ${narrowContinuous.leftInset}`)
-  assert(Math.abs(narrowContinuous.editorWidth - narrowContinuous.mountWidth) <= 1, 'narrow continuous did not fill its mount')
+  await page.goto(`http://127.0.0.1:${port}/settings-browser-harness.html`, { waitUntil: 'domcontentloaded' })
+  await waitForSettings(page)
+  await settings.getByRole('button', { name: 'Appearance', exact: true }).click()
+  assert(await materialSelect.inputValue() === 'continuous', 'Continuous was not restored')
+  await materialSelect.selectOption('discrete')
+  await page.waitForFunction(() => document.documentElement.dataset.editorMaterial === 'discrete')
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await waitForSettings(page)
+  await settings.getByRole('button', { name: 'Appearance', exact: true }).click()
+  assert(await materialSelect.inputValue() === 'discrete', 'Discrete was not restored after reload')
 
   assert(pageErrors.length === 0, `page errors: ${pageErrors.join('\n')}`)
   assert(consoleErrors.length === 0, `console errors: ${consoleErrors.join('\n')}`)
   process.stdout.write(`${JSON.stringify({
     ok: true,
     browser: 'chromium',
+    discreteDistinctSurface: true,
+    continuousFlatSurface: true,
+    darkDiscrete: true,
     settingsPersistence: true,
-    desktopPaperGeometry: true,
-    leftAlignmentAndThemedSelection: true,
-    continuousCenteredLeftAndNarrowGeometry: true,
-    noRuler: true,
-    ninetyEightMaterialRoles: true,
-    glassMaterialRoles: true,
-    darkChromeLightPage: true,
     editorBehaviorLive: true,
-    shadowDomPointerCaret: true,
+    emptyBlockRestAndFocus: true,
     screenshots: [
-      `${artifactDir}/shrubbery-art-paper-light.png`,
-      `${artifactDir}/shrubbery-art-paper-98.png`,
-      `${artifactDir}/shrubbery-art-paper-glass.png`,
-      `${artifactDir}/shrubbery-art-paper-dark.png`,
+      `${artifactDir}/shrubbery-art-discrete-light.png`,
+      `${artifactDir}/shrubbery-art-discrete-dark.png`,
+      `${artifactDir}/shrubbery-art-continuous-light.png`,
+      `${artifactDir}/shrubbery-empty-blocks-rest.png`,
+      `${artifactDir}/shrubbery-empty-blocks-focused.png`,
     ],
   }, null, 2)}\n`)
 } finally {
+  await page.close().catch(() => undefined)
   await context.close().catch(() => undefined)
   await browser.close().catch(() => undefined)
   await server.close()

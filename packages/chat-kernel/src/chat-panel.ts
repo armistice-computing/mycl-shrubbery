@@ -2387,7 +2387,7 @@ export class ShChatPanel extends LitElement {
       height: 24px;
       padding: 0;
       border: 1px solid var(--mn-color-border, #e5e5e5);
-      border-radius: 5px;
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: var(--mn-color-text-tertiary, #9b9b9b);
       cursor: pointer;
@@ -2452,7 +2452,7 @@ export class ShChatPanel extends LitElement {
       height: 28px;
       padding: 0;
       border: 1px solid transparent;
-      border-radius: 6px;
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: var(--mn-color-text-secondary, #6b6b6b);
       cursor: pointer;
@@ -2499,7 +2499,7 @@ export class ShChatPanel extends LitElement {
       min-height: 30px;
       padding: 6px 10px;
       border: 1px solid var(--mn-color-border, #e5e5e5);
-      border-radius: 6px;
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-raised, #fff);
       color: var(--mn-color-text-secondary, #6b6b6b);
       cursor: pointer;
@@ -2557,7 +2557,7 @@ export class ShChatPanel extends LitElement {
       min-width: 360px;
       overflow: hidden;
       border: 1px solid var(--mn-color-border, #e5e5e5);
-      border-radius: 8px;
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-raised, #f5f5f5);
       box-shadow: var(--mn-shadow-popover, 0 12px 32px rgba(0, 0, 0, 0.14));
     }
@@ -2858,7 +2858,7 @@ export class ShChatPanel extends LitElement {
     sh-chat-panel .message.user .message-bubble {
       max-width: min(88%, 36rem);
       padding: 10px 15px;
-      border-radius: var(--mn-radius-surface, 16px) var(--mn-radius-surface, 16px) 5px var(--mn-radius-surface, 16px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-accent, #2563eb);
       color: var(--mn-color-text-on-accent, #fff);
       box-shadow: var(--mn-shadow-sm, 0 2px 8px rgba(38, 58, 48, 0.08));
@@ -2927,7 +2927,7 @@ export class ShChatPanel extends LitElement {
     sh-chat-panel .markdown-content a:focus-visible {
       outline: 2px solid var(--mn-color-border-focus, var(--mn-color-accent, #587a69));
       outline-offset: 2px;
-      border-radius: var(--mn-radius-sm, 2px);
+      border-radius: var(--mn-radius-chip, 4px);
     }
 
     sh-chat-panel .markdown-content strong {
@@ -2994,14 +2994,14 @@ export class ShChatPanel extends LitElement {
       overflow-x: auto;
       background: var(--mn-color-surface-sunken, #f1efe9);
       padding: var(--mn-space-2, 8px);
-      border-radius: var(--mn-radius-lg, 8px);
+      border-radius: var(--mn-radius-surface, 12px);
     }
 
     /* Inline code was font-only — a monospace run with no chip, so it read as
        a font accident rather than a marked token. */
     sh-chat-panel .markdown-content code {
       padding: 0.1em 0.32em;
-      border-radius: var(--mn-radius-sm, 2px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-sunken, #f1efe9);
       font-family: var(--mn-font-mono, ui-monospace, monospace);
       font-size: 0.9em;
@@ -3132,7 +3132,7 @@ export class ShChatPanel extends LitElement {
       overflow: auto;
       padding: 9px;
       border: 1px solid color-mix(in srgb, var(--transcript-accent) 26%, var(--mn-color-border, #e5e5e5));
-      border-radius: 6px;
+      border-radius: var(--mn-radius-control, 6px);
       background: color-mix(in srgb, var(--transcript-accent) 5%, var(--mn-color-surface-subtle, #f8f8f8));
       color: var(--mn-color-text-primary, #1a1a1a);
       font-family: var(--mn-font-mono, ui-monospace, monospace);
@@ -3193,7 +3193,7 @@ export class ShChatPanel extends LitElement {
       cursor: pointer;
       color: inherit;
       padding: 2px 4px;
-      border-radius: var(--mn-radius-default, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       transition: background var(--mn-transition-fast, 110ms ease), color var(--mn-transition-fast, 110ms ease);
     }
 
@@ -3230,7 +3230,7 @@ export class ShChatPanel extends LitElement {
     /* CODE BLOCKS */
     sh-chat-panel .code-block {
       margin: var(--mn-space-3, 12px) 0;
-      border-radius: var(--mn-radius-lg, 8px);
+      border-radius: var(--mn-radius-surface, 12px);
       overflow: hidden;
       border: 1px solid var(--mn-color-border, #e5e5e5);
       background: var(--mn-color-surface-sunken, #f1efe9);
@@ -3277,7 +3277,7 @@ export class ShChatPanel extends LitElement {
       align-items: center;
       gap: 4px;
       border: 1px solid transparent;
-      border-radius: var(--mn-radius-default, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       padding: 2px 6px;
       background: transparent;
       color: var(--mn-color-text-secondary, #6b6b6b);
@@ -3332,7 +3332,7 @@ export class ShChatPanel extends LitElement {
 
     sh-chat-panel .tool-call {
       border: 1px solid var(--mn-color-border, #e5e5e5);
-      border-radius: 8px;
+      border-radius: var(--mn-radius-surface, 12px);
       margin: 4px 0;
       background: var(--mn-color-surface-base, #fff);
     }
@@ -3432,7 +3432,7 @@ export class ShChatPanel extends LitElement {
       overflow: auto;
       padding: 8px;
       border: 1px solid var(--mn-color-border, #e5e5e5);
-      border-radius: 6px;
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-subtle, #f8f8f8);
       color: var(--mn-color-text-primary, #1a1a1a);
       font-family: var(--mn-font-mono, ui-monospace, monospace);
@@ -3472,7 +3472,7 @@ export class ShChatPanel extends LitElement {
       gap: 8px;
       padding: 8px 10px;
       border: 1px solid var(--mn-color-border, #e5e5e5);
-      border-radius: 8px;
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-base, #fff);
       cursor: pointer;
       text-align: left;
@@ -3501,7 +3501,7 @@ export class ShChatPanel extends LitElement {
       min-width: 190px;
       padding: 4px;
       border: 1px solid var(--mn-color-border, #e5e5e5);
-      border-radius: 8px;
+      border-radius: var(--mn-radius-popover, 12px);
       background: var(--mn-color-surface-base, #fff);
       box-shadow: 0 14px 34px rgba(0, 0, 0, 0.16);
     }
@@ -3514,7 +3514,7 @@ export class ShChatPanel extends LitElement {
       min-height: 30px;
       padding: 5px 8px;
       border: 0;
-      border-radius: 6px;
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: var(--mn-color-text-primary, #1a1a1a);
       font: inherit;
@@ -3658,7 +3658,7 @@ export class ShChatPanel extends LitElement {
       min-height: 30px;
       padding: 5px 8px;
       border: none;
-      border-radius: 6px;
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: var(--mn-color-text-secondary, #6b6b6b);
       font: 14px/1.35 var(--mn-font-prose, Georgia, 'Times New Roman', serif);
@@ -3801,7 +3801,7 @@ export class ShChatPanel extends LitElement {
       margin: 0 0 8px;
       padding: 4px 8px;
       border: 1px solid var(--mn-color-border-subtle, var(--mn-color-border, #e5e7eb));
-      border-radius: var(--mn-radius-control, 8px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-sunken, #f8fafc);
       color: var(--mn-color-text-secondary, #4b5563);
       font-size: 13px;
@@ -3885,7 +3885,7 @@ export class ShChatPanel extends LitElement {
       transform: translateX(-50%);
       z-index: var(--mn-z-toast, 1600);
       padding: 6px 12px;
-      border-radius: 6px;
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-text-primary, #1a1a1a);
       color: var(--mn-color-surface-base, #fff);
       font-size: 13px;
@@ -3937,7 +3937,7 @@ export class ShChatPanel extends LitElement {
     sh-chat-panel .prompt-card {
       padding: 10px;
       border: 1px solid var(--mn-color-border-default, var(--mn-color-border, #e5e5e5));
-      border-radius: var(--mn-radius-surface, 10px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-raised, #fff);
       box-shadow: var(--mn-shadow-card, 0 1px 2px rgba(0, 0, 0, 0.03));
     }
@@ -3990,7 +3990,7 @@ export class ShChatPanel extends LitElement {
       min-width: 0;
       padding: 8px;
       border: 1px solid var(--mn-color-border-default, var(--mn-color-border, #e5e5e5));
-      border-radius: var(--mn-radius-control, 8px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-base, #fff);
       color: var(--mn-color-text-primary, #1a1a1a);
       cursor: pointer;
@@ -4069,7 +4069,7 @@ export class ShChatPanel extends LitElement {
       padding: 6px 8px;
       resize: vertical;
       border: 1px solid var(--mn-color-border-default, var(--mn-color-border, #e5e5e5));
-      border-radius: var(--mn-radius-control, 8px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-base, #fff);
       color: inherit;
       font: inherit;
@@ -4086,7 +4086,7 @@ export class ShChatPanel extends LitElement {
       min-height: 30px;
       padding: 0 10px;
       border: 0;
-      border-radius: var(--mn-radius-control, 8px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-accent, #2563eb);
       color: var(--mn-color-text-on-accent, #fff);
       cursor: pointer;
@@ -4116,7 +4116,7 @@ export class ShChatPanel extends LitElement {
       gap: 6px;
       padding: 3px;
       border: 1px solid var(--mn-color-border-default, var(--mn-color-border, #e5e5e5));
-      border-radius: var(--mn-radius-surface, 8px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-raised, #f7f7f7);
       box-shadow: var(--mn-shadow-sm, none);
     }
@@ -4206,7 +4206,7 @@ export class ShChatPanel extends LitElement {
       height: 40px;
       padding: 0;
       border: none;
-      border-radius: 999px;
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-raised, #f5f5f5);
       color: var(--mn-color-text-secondary, #6b6b6b);
       cursor: pointer;
@@ -4228,7 +4228,7 @@ export class ShChatPanel extends LitElement {
       width: 40px;
       height: 40px;
       padding: 0;
-      border-radius: 999px;
+      border-radius: var(--mn-radius-control, 6px);
       border: none;
       background: var(--mn-color-accent, #2563eb);
       color: var(--mn-color-text-on-accent, #fff);
@@ -4742,7 +4742,7 @@ export class ShChatPanel extends LitElement {
       sh-chat-panel .slot-indicator {
         width: var(--sh-chat-compact-target);
         height: var(--sh-chat-compact-target);
-        border-radius: var(--mn-radius-control, 8px);
+        border-radius: var(--mn-radius-control, 6px);
         font-size: 13px;
       }
 
@@ -4781,7 +4781,7 @@ export class ShChatPanel extends LitElement {
         height: var(--sh-chat-compact-target);
         padding: 0;
         border: 0;
-        border-radius: var(--mn-radius-control, 8px);
+        border-radius: var(--mn-radius-control, 6px);
         background: transparent;
         color: var(--mn-color-text-secondary, #6b6b6b);
         cursor: pointer;
@@ -4820,7 +4820,7 @@ export class ShChatPanel extends LitElement {
         min-height: var(--sh-chat-compact-target);
         padding: 0 12px;
         border: 0;
-        border-radius: var(--mn-radius-control, 8px);
+        border-radius: var(--mn-radius-control, 6px);
         background: transparent;
         color: var(--mn-color-text-primary, #1a1a1a);
         cursor: pointer;
@@ -4853,7 +4853,7 @@ export class ShChatPanel extends LitElement {
       sh-chat-panel .model-selector-trigger {
         min-height: var(--sh-chat-compact-target);
         padding: 0 12px;
-        border-radius: var(--mn-radius-control, 8px);
+        border-radius: var(--mn-radius-control, 6px);
         font-size: 13px;
       }
 
@@ -4872,7 +4872,7 @@ export class ShChatPanel extends LitElement {
         width: auto;
         min-width: 0;
         max-height: min(72dvh, 560px);
-        border-radius: var(--mn-radius-surface, 16px);
+        border-radius: var(--mn-radius-surface, 12px);
       }
 
       sh-chat-panel .model-picker-head {
@@ -4890,7 +4890,7 @@ export class ShChatPanel extends LitElement {
         width: var(--sh-chat-compact-target);
         height: var(--sh-chat-compact-target);
         flex: 0 0 var(--sh-chat-compact-target);
-        border-radius: var(--mn-radius-control, 8px);
+        border-radius: var(--mn-radius-control, 6px);
       }
 
       sh-chat-panel .model-picker-body {
@@ -4921,7 +4921,7 @@ export class ShChatPanel extends LitElement {
         min-width: max-content;
         min-height: var(--sh-chat-compact-target);
         padding: 0 16px;
-        border-radius: var(--mn-radius-control, 8px);
+        border-radius: var(--mn-radius-control, 6px);
         font-size: 14px;
       }
 
@@ -4934,7 +4934,7 @@ export class ShChatPanel extends LitElement {
       sh-chat-panel .model-picker-model {
         min-height: var(--sh-chat-compact-target);
         padding: 0 12px;
-        border-radius: var(--mn-radius-control, 8px);
+        border-radius: var(--mn-radius-control, 6px);
         font-size: 15px;
       }
 
@@ -4977,7 +4977,7 @@ export class ShChatPanel extends LitElement {
 
       sh-chat-panel .message-bubble {
         padding: 12px 14px;
-        border-radius: var(--mn-radius-surface, 14px);
+        border-radius: var(--mn-radius-surface, 12px);
         line-height: 1.6;
       }
 
@@ -4991,7 +4991,7 @@ export class ShChatPanel extends LitElement {
       sh-chat-panel .message.user .message-bubble {
         max-width: 90%;
         padding: 11px 15px;
-        border-radius: var(--mn-radius-surface, 16px) var(--mn-radius-surface, 16px) 5px var(--mn-radius-surface, 16px);
+        border-radius: var(--mn-radius-surface, 12px);
       }
 
       sh-chat-panel .message-byline,
@@ -5051,7 +5051,7 @@ export class ShChatPanel extends LitElement {
         inset: auto 8px max(8px, var(--mn-viewport-inset-bottom, env(safe-area-inset-bottom))) 8px !important;
         min-width: 0;
         padding: 6px;
-        border-radius: var(--mn-radius-surface, 14px);
+        border-radius: var(--mn-radius-surface, 12px);
       }
 
       sh-chat-panel .chat-menu-item {

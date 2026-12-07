@@ -335,7 +335,8 @@ describe('mn-pdf-reader — real custom element', () => {
       // Select rail-free chrome text: the toolbar title lives in the shadow
       // root but not in a .pdf-text-layer.
       const titleSpan = sr(el).querySelector('.title')!
-      const title = Array.from(titleSpan.childNodes).find((node) => node.nodeType === 3) as Text
+      const titleHead = titleSpan.querySelector('.mid-text-head') ?? titleSpan
+      const title = Array.from(titleHead.childNodes).find((node) => node.nodeType === 3) as Text
       const range = document.createRange()
       range.setStart(title, 0)
       range.setEnd(title, 5)

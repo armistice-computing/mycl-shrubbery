@@ -35,6 +35,7 @@ import { customElement, property, state } from 'lit/decorators.js'
 import { repeat } from 'lit/directives/repeat.js'
 import { SkinAware } from './skin-aware.js'
 import { icon, iconStyles } from './icons.js'
+import { midText, midTextStyles } from '@shrubbery/nucleus/mid-text'
 import './mn-empty-state.js'
 import './mn-loading.js'
 
@@ -274,7 +275,7 @@ let nextPdfReaderSelectionId = 0
 
 @customElement('mn-pdf-reader')
 export class MnPdfReader extends SkinAware(LitElement) {
-  static styles = css`
+  static styles = [midTextStyles, css`
     ${unsafeCSS(iconStyles)}
 
     :host {
@@ -500,7 +501,7 @@ export class MnPdfReader extends SkinAware(LitElement) {
       min-height: 0;
       padding: 0;
       border: 0;
-      border-radius: 2px;
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-pdf-annotation-bg, rgba(250, 204, 21, 0.38));
       cursor: pointer;
       pointer-events: auto;
@@ -637,7 +638,7 @@ export class MnPdfReader extends SkinAware(LitElement) {
         border-top: 1px solid var(--mn-color-border-default, #d1d5db);
       }
     }
-  `
+  `]
 
   @property({ type: String }) title = ''
   @property({ type: String }) filename = ''
@@ -1173,7 +1174,7 @@ export class MnPdfReader extends SkinAware(LitElement) {
         <header class="toolbar" role="toolbar" aria-label="PDF reader controls">
           ${icon('file-text', { size: 18 })}
           <span class="title-wrap">
-            <span class="title" title=${this._heading()}>${this._heading()}</span>
+            <span class="title" title=${this._heading()}>${midText(this._heading())}</span>
             <span class="meta" title=${this._meta()}>${this._meta()}</span>
             ${this.annotationError.trim()
               ? html`<span class="annotation-error" role="alert" title=${this.annotationError}>${this.annotationError}</span>`

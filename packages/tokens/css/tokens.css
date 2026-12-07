@@ -9,10 +9,14 @@
  *   component     Tier 2 — chrome families (top-bar / bottom-bar)
  *   z-layers      Tier 1 — the stacking-order contract (theme-invariant)
  *   theme-dark    [data-theme=dark]      — orthogonal theme axis (Garden dark)
- *   editor-material [data-editor-material=paper] — editor presentation
+ *   editor-material [data-editor-material=discrete] — distinct editor surface
  *   stance        [data-stance=...]      — orthogonal posture/register axis
  *   kind          [data-kind=...]        — DisplayKind register hooks
  *   skin-garden   [data-skin=garden]     — the fern / Piazzolla / rounded identity
+ *   skin-risograph [data-skin=risograph] — vermilion/cobalt print identity
+ *   skin-vesper   [data-skin=vesper]     — aubergine/gold candlelit identity
+ *   skin-prophecy [data-skin=prophecy]   — Palatino/ghostwhite/sanguine identity
+ *   skin-electricity [data-skin=electricity] — charged cyan/teal/green glass identity
  *   skin-research [data-skin=research]   — SRS scholar-desk skin
  *                 + [data-theme=dark][data-skin=research] dark override
  *   skin-greenhouse [data-skin=greenhouse] — sans Garden research workspace
@@ -28,8 +32,8 @@
  *
  * Skins/themes apply via root attributes on the document element:
  *   data-theme = light | dark      (orthogonal)
- *   data-skin  = garden | research | greenhouse | observatory
- *   data-editor-material = paper   (absent = continuous; orthogonal)
+ *   data-skin  = garden | risograph | vesper | prophecy | electricity | research | greenhouse | observatory
+ *   data-editor-material = continuous | discrete (orthogonal)
  *   data-stance = room | bench | constitution | dispatch (orthogonal)
  *   data-kind = identity | state | metric | prose | reference | testimony | affordance
  * The TS map in ../src/index.ts ({skin,theme} → root attributes) is the
@@ -47,6 +51,10 @@
 @import './kind.css';
 @import './layout-tabs.css';
 @import './skin-garden.css';
+@import './skin-risograph.css';
+@import './skin-vesper.css';
+@import './skin-prophecy.css';
+@import './skin-electricity.css';
 @import './skin-research.css';
 @import './skin-greenhouse.css';
 @import './skin-observatory.css';

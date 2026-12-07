@@ -1,5 +1,8 @@
 import { LitElement, css, html, nothing, svg, type TemplateResult } from 'lit'
 import { customElement, property, state } from 'lit/decorators.js'
+import { unsafeHTML } from 'lit/directives/unsafe-html.js'
+import { scrollbarStyles } from '../scrollbar-styles.js'
+import { solarBrokenRuntimeIcons } from '../icon-pack-data.js'
 import {
   DEFAULT_WIRE_PREDICATE_URI,
   PREDICATE_GROUPS,
@@ -38,6 +41,7 @@ import {
   type WirePinnedWireOpenDetail,
   type WirePinnedWireUpdateRequestDetail,
 } from '../wire-events.js'
+import { midText, midTextStyles } from '@shrubbery/nucleus/mid-text'
 
 export interface PinnedWireDocument {
   readonly id: string
@@ -117,6 +121,14 @@ export type PinnedWireNodeContextMap = PinnedWireBlockContextMap
 /** The Wires tab's Expand context mark (wires-panel.ts panelIcon('layers')), so both say it the same way. */
 const CONTEXT_ICON = svg`<path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="m3 12 9 5 9-5M3 16l9 5 9-5" />`
 
+function pinnedControlIcon(name: 'close' | 'layers'): unknown {
+  const body = solarBrokenRuntimeIcons[name]
+  if (body && (globalThis as { __SHRUBBERY_ICON_SET__?: string }).__SHRUBBERY_ICON_SET__ === 'solar') {
+    return unsafeHTML(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`)
+  }
+  return name === 'layers' ? html`<svg viewBox="0 0 24 24" aria-hidden="true">${CONTEXT_ICON}</svg>` : html`x`
+}
+
 @customElement('sh-wire-pinned-layer')
 export class ShWirePinnedLayer extends LitElement {
   private static readonly DOC_CARD_WIDTH = 260
@@ -126,7 +138,8 @@ export class ShWirePinnedLayer extends LitElement {
   private static readonly MAX_CARD_WIDTH = 720
   private static readonly MIN_CARD_HEIGHT = 120
 
-  static styles = css`
+  static styles = [midTextStyles, css`
+    ${scrollbarStyles}
     /* A pin is a piece of a document, so it reads in the document's own face
        (Appearance > Editor font sets --mn-editor-font on the root). The small
        controls keep the interface face so they read as controls. */
@@ -151,8 +164,8 @@ export class ShWirePinnedLayer extends LitElement {
       min-height: 78px;
       border: 1px solid var(--mn-color-wire-200, #ddd6fe);
       border-top: 3px solid var(--mn-color-wire-400, #a78bfa);
-      border-radius: 8px;
-      background: var(--mn-color-surface-raised, #fff);
+      border-radius: var(--mn-radius-surface, 12px);
+      background: var(--mn-color-surface-wire-pin, var(--mn-color-surface-raised, #fff));
       box-shadow: 0 4px 24px rgba(15, 23, 42, 0.16);
       color: var(--mn-color-text-primary, #17202a);
       pointer-events: auto;
@@ -285,7 +298,7 @@ export class ShWirePinnedLayer extends LitElement {
       width: 21px;
       height: 21px;
       border: 0;
-      border-radius: 5px;
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: var(--mn-color-text-muted, #697386);
       cursor: pointer;
@@ -345,7 +358,7 @@ export class ShWirePinnedLayer extends LitElement {
     .wire-control {
       min-height: 21px;
       border: 1px solid var(--mn-color-border-subtle, #d0d7de);
-      border-radius: 5px;
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-raised, #f6f8fa);
       color: var(--mn-color-text-secondary, #394150);
       cursor: pointer;
@@ -420,7 +433,7 @@ export class ShWirePinnedLayer extends LitElement {
     .predicate-option {
       min-height: 21px;
       border: 1px solid var(--mn-color-border-subtle, #d0d7de);
-      border-radius: 5px;
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-raised, #f6f8fa);
       color: var(--mn-color-text-secondary, #394150);
       cursor: pointer;
@@ -451,7 +464,7 @@ export class ShWirePinnedLayer extends LitElement {
       margin-left: auto;
       padding: 0;
       border: 0;
-      border-radius: 5px;
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: var(--mn-color-text-muted, #697386);
       cursor: pointer;
@@ -542,7 +555,7 @@ export class ShWirePinnedLayer extends LitElement {
     .action {
       min-height: 22px;
       border: 1px solid var(--mn-color-border-subtle, #d0d7de);
-      border-radius: 6px;
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-base, #fff);
       color: var(--mn-color-text-secondary, #394150);
       cursor: pointer;
@@ -572,7 +585,7 @@ export class ShWirePinnedLayer extends LitElement {
     .predicate-group-label {
       font-family: var(--mn-font-sans, system-ui, sans-serif);
     }
-  `
+  `]
 
   @property({ attribute: false })
   docs: readonly PinnedWireDocument[] = []
@@ -957,7 +970,7 @@ export class ShWirePinnedLayer extends LitElement {
       aria-expanded=${String(open)}
       @pointerdown=${(event: Event) => event.stopPropagation()}
       @click=${onToggle}
-    ><svg viewBox="0 0 24 24" aria-hidden="true">${CONTEXT_ICON}</svg></button>`
+    >${pinnedControlIcon('layers')}</button>`
   }
 
   /** The two blocks before (or after) the pinned one, set right against it. */
@@ -1176,7 +1189,7 @@ export class ShWirePinnedLayer extends LitElement {
           data-wire-pinned-doc-close
           aria-label="Close pinned document"
           @click=${() => this.closeDoc(doc)}
-        >x</button>
+        >${pinnedControlIcon('close')}</button>
         <div
           class="titlebar"
           data-wire-pinned-doc-drag
@@ -1191,7 +1204,7 @@ export class ShWirePinnedLayer extends LitElement {
             data-wire-pinned-doc-title
             title=${doc.title}
             @click=${() => this.openDoc(doc)}
-          >${doc.title}</button>
+          >${midText(doc.title)}</button>
         </div>
         <div class="actions">
           <button type="button" class="action" data-wire-pinned-doc-open @click=${() => this.openDoc(doc)}>Open</button>
@@ -1245,7 +1258,7 @@ export class ShWirePinnedLayer extends LitElement {
             data-wire-endpoint=${side}
             title=${title}
             @click=${() => this.openWireNodeEndpoint(graphId, documentId, blockId)}
-          >${title}</button>
+          >${midText(title)}</button>
           ${blockId ? this.renderContextToggle(open, () => this.toggleWireNodeContext(node, side), side) : nothing}
         </div>
         <div class="block-stack ${open ? 'open' : ''}">
@@ -1376,7 +1389,7 @@ export class ShWirePinnedLayer extends LitElement {
           data-wire-pinned-wire-close
           aria-label="Close pinned wire"
           @click=${() => this.closeWireNode(node)}
-        >x</button>
+        >${pinnedControlIcon('close')}</button>
         ${topIsSource ? source(node) : target(node)}
         <div class="wire-divider" data-wire-pinned-wire-predicate title=${node.predicate}>
           ${this.renderDirectionToggle(node)}
@@ -1427,7 +1440,7 @@ export class ShWirePinnedLayer extends LitElement {
           data-wire-pinned-block-close
           aria-label="Close pinned block"
           @click=${() => this.closeBlock(block)}
-        >x</button>
+        >${pinnedControlIcon('close')}</button>
         <div
           class="titlebar"
           data-wire-pinned-block-drag
@@ -1442,7 +1455,7 @@ export class ShWirePinnedLayer extends LitElement {
             data-wire-pinned-block-title
             title=${block.documentTitle}
             @click=${() => this.openBlock(block)}
-          >${block.documentTitle}</button>
+          >${midText(block.documentTitle)}</button>
           ${this.renderContextToggle(open, () => this.toggleBlockContext(block))}
         </div>
         <div class="block-stack ${open ? 'open' : ''}">

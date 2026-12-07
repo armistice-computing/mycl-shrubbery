@@ -4,7 +4,7 @@
  *
  * What it does (the proven recipe, via the shell-side spawn helper):
  *   1. spawns a real headless gardend with a fresh temp profile,
- *   2. creates the graph + seeds the real 263-triple :ux:config body,
+ *   2. creates the graph + seeds the real 250-triple :ux:config body,
  *   3. writes the loopback coordinates to apps/organism/.gardend-loopback.json
  *      (so vite.config.ts can read the random port + bearer SERVER-SIDE and
  *      proxy /cell/* same-origin — the token NEVER reaches browser JS),
@@ -104,7 +104,7 @@ async function main(): Promise<void> {
   const cell = await spawnGardend()
   console.log(`[gardend:dev] up: pid=${cell.pid} api=${cell.apiUrl} profile=${cell.profileDir}`)
 
-  console.log(`[gardend:dev] seeding :ux:config of graph "${GRAPH_ID}" with the real 263-triple body…`)
+  console.log(`[gardend:dev] seeding :ux:config of graph "${GRAPH_ID}" with the real 250-triple body…`)
   const iri = await createGraphAndSeedUxConfig(cell, GRAPH_ID, seed)
   console.log(`[gardend:dev] seeded ${iri}`)
 

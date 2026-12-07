@@ -9,10 +9,11 @@
 
 import { LitElement, css, html, nothing } from 'lit'
 import { customElement, property, state } from 'lit/decorators.js'
+import { midText, midTextStyles } from '@shrubbery/nucleus/mid-text'
 
 @customElement('mn-file-link-popover')
 export class MnFileLinkPopover extends LitElement {
-  static styles = css`
+  static styles = [midTextStyles, css`
     :host {
       position: fixed;
       z-index: 60;
@@ -22,7 +23,7 @@ export class MnFileLinkPopover extends LitElement {
       overflow: hidden;
       box-sizing: border-box;
       border: 1px solid var(--mn-color-border-subtle, rgba(0, 0, 0, 0.12));
-      border-radius: 8px;
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-raised, #fff);
       color: var(--mn-color-text-primary, #111);
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
@@ -59,7 +60,7 @@ export class MnFileLinkPopover extends LitElement {
       padding: 8px 10px;
       max-height: 260px;
       overflow: auto;
-      border-radius: 6px;
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-sunken, rgba(0, 0, 0, 0.04));
       font-family: var(--mn-font-mono, ui-monospace, Menlo, monospace);
       font-size: 12px;
@@ -83,12 +84,12 @@ export class MnFileLinkPopover extends LitElement {
       font: inherit;
       padding: 4px 10px;
       border: 1px solid var(--mn-color-border-subtle, rgba(0, 0, 0, 0.15));
-      border-radius: 6px;
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface, #fff);
       color: inherit;
       cursor: pointer;
     }
-  `
+  `]
 
   /** The chip's words, "notes.md · lines 10–20". */
   @property({ type: String }) label = ''
@@ -149,7 +150,7 @@ export class MnFileLinkPopover extends LitElement {
         @keydown=${(event: KeyboardEvent) => { if (event.key === 'Escape') this.close() }}>
         <header>
           <span class="title">${this.label}</span>
-          <span class="path" title=${this.path}>${this.path}</span>
+          <span class="path" title=${this.path}>${midText(this.path)}</span>
         </header>
         ${this.renderBody()}
         ${this.pullError ? html`<div class="pull-error" role="alert" data-file-link-pull-error>${this.pullError}</div>` : nothing}

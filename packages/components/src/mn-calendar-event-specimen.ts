@@ -86,7 +86,7 @@ export class MnCalendarEventSpecimen extends SkinAware(LitElement) {
     .time {
       margin: -1px -4px;
       padding: 1px 4px;
-      border-radius: var(--mn-radius-sm, 3px);
+      border-radius: var(--mn-radius-chip, 4px);
       color: var(--mn-color-text-secondary, #4b5563);
       cursor: pointer;
       font-family: var(--mn-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
@@ -133,7 +133,7 @@ export class MnCalendarEventSpecimen extends SkinAware(LitElement) {
     .subline span[contenteditable]:not([contenteditable='false']):focus {
       margin: 0 -2px;
       padding: 0 2px;
-      border-radius: var(--mn-radius-sm, 3px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-hover, #f9fafb);
     }
 
@@ -201,7 +201,7 @@ export class MnCalendarEventSpecimen extends SkinAware(LitElement) {
     .time-editor input[type='datetime-local'] {
       padding: 2px 6px;
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: transparent;
       color: var(--mn-color-text-primary, #111827);
       font-family: var(--mn-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
@@ -218,7 +218,7 @@ export class MnCalendarEventSpecimen extends SkinAware(LitElement) {
       margin-left: auto;
       padding: 2px 6px;
       border: 0;
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: transparent;
       color: var(--mn-color-text-accent, var(--mn-color-accent, #2563eb));
       cursor: pointer;

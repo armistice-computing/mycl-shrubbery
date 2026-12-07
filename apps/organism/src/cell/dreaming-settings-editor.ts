@@ -109,7 +109,7 @@ export class MnDreamingSettings extends LitElement {
     label.check.consent {
       padding: var(--mn-space-3, 12px);
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-raised, #fff);
     }
     select, input[type='text'], input[type='number'], textarea {
@@ -117,7 +117,7 @@ export class MnDreamingSettings extends LitElement {
       box-sizing: border-box;
       padding: 0 10px;
       border: 1px solid var(--mn-color-border-subtle, #d1d5db);
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-raised, #fff);
       color: var(--mn-color-text-primary, #111827);
       font: inherit;
@@ -164,7 +164,7 @@ export class MnDreamingSettings extends LitElement {
     .receipt, .notice, .error {
       margin: var(--mn-space-2, 8px) 0;
       padding: var(--mn-space-2, 8px) var(--mn-space-3, 12px);
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       line-height: 1.5;
     }
     .receipt { background: var(--mn-color-surface-sunken, rgba(0, 0, 0, 0.03)); }
@@ -180,7 +180,7 @@ export class MnDreamingSettings extends LitElement {
       overflow: auto;
       margin: var(--mn-space-2, 8px) 0;
       padding: 10px;
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-sunken, rgba(0, 0, 0, 0.03));
       font-family: var(--mn-font-mono, ui-monospace, monospace);
       font-size: 12px;
@@ -194,19 +194,19 @@ export class MnDreamingSettings extends LitElement {
       gap: 6px;
       padding: 2px 4px 2px 10px;
       border: 1px solid var(--mn-color-border-subtle, #d1d5db);
-      border-radius: 999px;
+      border-radius: var(--mn-radius-chip, 4px);
     }
     ul.chips button { min-height: 22px; padding: 0 6px; border: 0; background: none; }
     .field {
       margin: var(--mn-space-3, 12px) 0;
       padding: var(--mn-space-3, 12px);
       border: 1px solid var(--mn-color-border-subtle, #e5e7eb);
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
     }
     .field-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
     .badge {
       padding: 1px 6px;
-      border-radius: 999px;
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-warning-surface, rgba(217, 119, 6, 0.12));
       color: var(--mn-color-text-warning, #b45309);
       font-size: 11px;

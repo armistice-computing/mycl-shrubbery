@@ -438,7 +438,7 @@ export class MnPublicShell extends SkinAware(LitElement) {
       min-height: 20px;
       padding: 0 7px;
       border: 1px solid var(--mn-color-border-accent, #bfdbfe);
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       color: var(--mn-color-text-accent, #1d4ed8);
       background: var(--mn-color-surface-accent, #eff6ff);
       font-size: var(--mn-text-2xs, 10px);
@@ -611,7 +611,7 @@ export class MnPublicShell extends SkinAware(LitElement) {
       position: relative;
       margin: 0 -6px 2px;
       padding: 1px 6px;
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       box-sizing: border-box;
     }
 
@@ -658,7 +658,7 @@ export class MnPublicShell extends SkinAware(LitElement) {
       justify-content: center;
       margin-top: 4px;
       border: 1px solid var(--mn-color-border-default, #d1d5db);
-      border-radius: 4px;
+      border-radius: var(--mn-radius-chip, 4px);
       color: var(--mn-color-text-accent, #1d4ed8);
       flex: 0 0 auto;
     }
@@ -684,7 +684,7 @@ export class MnPublicShell extends SkinAware(LitElement) {
       overflow: auto;
       padding: var(--mn-space-4, 16px);
       border: 1px solid var(--mn-color-border-subtle, #e5e7eb);
-      border-radius: var(--mn-radius-md, 8px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-sunken, #f9fafb);
       font-family: var(--mn-font-mono, ui-monospace, monospace);
       font-size: var(--mn-text-xs, 12px);
@@ -701,14 +701,14 @@ export class MnPublicShell extends SkinAware(LitElement) {
 
     .inline-code {
       padding: 1px 4px;
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-sunken, #f3f4f6);
       font-family: var(--mn-font-mono, ui-monospace, monospace);
       font-size: 0.92em;
     }
 
     mark {
-      border-radius: 3px;
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-highlight, #fef3c7);
     }
 
@@ -763,7 +763,7 @@ export class MnPublicShell extends SkinAware(LitElement) {
 
     .image img {
       max-width: 100%;
-      border-radius: var(--mn-radius-md, 8px);
+      border-radius: var(--mn-radius-control, 6px);
     }
 
     .wire-dot {
@@ -821,7 +821,7 @@ export class MnPublicShell extends SkinAware(LitElement) {
       align-items: center;
       justify-content: center;
       padding: 0 6px;
-      border-radius: 999px;
+      border-radius: var(--mn-radius-chip, 4px);
       color: var(--mn-color-text-secondary, #374151);
       background: var(--mn-color-surface-sunken, #f3f4f6);
       font-size: var(--mn-text-2xs, 10px);
@@ -850,7 +850,7 @@ export class MnPublicShell extends SkinAware(LitElement) {
       margin: 0 0 var(--mn-space-2, 8px);
       padding: var(--mn-space-3, 12px);
       border: 1px solid var(--mn-color-border-subtle, #e5e7eb);
-      border-radius: var(--mn-radius-md, 8px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-base, #fff);
       color: inherit;
       text-align: left;

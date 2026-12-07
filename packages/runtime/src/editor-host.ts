@@ -56,6 +56,8 @@ import { LitElement, html, css, nothing, unsafeCSS, type TemplateResult } from '
 import { classMap } from 'lit/directives/class-map.js'
 import { unsafeHTML } from 'lit/directives/unsafe-html.js'
 import { customElement, property, state } from 'lit/decorators.js'
+import { scrollbarStyles } from './scrollbar-styles.js'
+import { solarBrokenRuntimeIcons } from './icon-pack-data.js'
 import type { EditorHostState, EditorHostBinding } from './editor-host-binding.js'
 // The CRDT plane is quarantined to the collab/ SUBDIR (not island-scanned). The
 // host knows only this factory + a structural Editor handle — no collab runtime
@@ -95,7 +97,6 @@ import {
   FORGET_IMPORTANCE,
   nextValence,
   importanceIcon,
-  isVeryImportant,
   hasUserImportance,
   valenceIcon,
   importanceLabel,
@@ -242,6 +243,8 @@ export function sourceScoreKey(documentId: string, blockId: string): string {
  * `<svg>…</svg>` as one string and inject it with a single `unsafeHTML` —
  * the icon vocabulary here is fixed and internal, never untrusted input.
  */
+const ACTIVE_ICON_SET = (globalThis as { __SHRUBBERY_ICON_SET__?: string }).__SHRUBBERY_ICON_SET__ ?? 'lucide'
+
 const SALIENCE_ICON_PATHS: Readonly<Record<string, string>> = {
   'signal-zero': '<path d="M3 20h.01" /><path d="M7 20v-2" opacity="0.3" /><path d="M11 20v-6" opacity="0.3" /><path d="M15 20v-10" opacity="0.3" /><path d="M19 20v-14" opacity="0.3" />',
   'signal-low': '<path d="M3 20h.01" /><path d="M7 20v-2" /><path d="M11 20v-6" opacity="0.3" /><path d="M15 20v-10" opacity="0.3" /><path d="M19 20v-14" opacity="0.3" />',
@@ -278,8 +281,12 @@ function emptyBlockScore(blockId: string): BlockScore {
 }
 
 function salienceIconSvg(name: string): string {
-  const body = SALIENCE_ICON_PATHS[name] ?? SALIENCE_ICON_PATHS['flag-off']
-  return `<svg class="salience-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" `
+  const fallback = name === 'star-shine' ? 'flag' : name === 'sun-2' ? 'sun-moon' : name === 'moon-fog' ? 'eclipse' : name === 'revote' ? 'refresh-cw' : name
+  const body = ACTIVE_ICON_SET === 'solar'
+    ? solarBrokenRuntimeIcons[name] ?? SALIENCE_ICON_PATHS[fallback] ?? SALIENCE_ICON_PATHS['flag-off']
+    : SALIENCE_ICON_PATHS[fallback] ?? SALIENCE_ICON_PATHS['flag-off']
+  const strokeWidth = ACTIVE_ICON_SET === 'solar' ? '1.7' : '2'
+  return `<svg class="salience-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${strokeWidth}" `
     + `stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`
 }
 
@@ -1082,6 +1089,7 @@ const ANCHOR_ID = 'mn-main-editor'
 @customElement('sh-editor-host')
 export class ShEditorHost extends LitElement {
   static styles = css`
+    ${scrollbarStyles}
     ${collaborationCursorStyles}
     ${editorSemanticStyles}
     :host {
@@ -1142,8 +1150,6 @@ export class ShEditorHost extends LitElement {
         var(--mn-editor-font, var(--mn-font-prose, Georgia, 'Times New Roman', serif));
       /* Body weight for the chosen editor font; headings and bold set their own. */
       font-weight: var(--mn-editor-font-weight, 400);
-      scrollbar-color: var(--mn-color-border-strong, #b8c0b9) transparent;
-      scrollbar-width: thin;
     }
     .editor-mount::-webkit-scrollbar {
       width: 8px;
@@ -1218,43 +1224,6 @@ export class ShEditorHost extends LitElement {
       counter-reset: footnote;
     }
 
-    @media (min-width: 761px) {
-      :host([editor-material='paper']) .editor-mount .ProseMirror {
-        color-scheme: light;
-        --mn-color-surface-base: var(--mn-editor-sheet-surface, #fffdf8);
-        --mn-color-surface-editor: var(--mn-editor-sheet-surface, #fffdf8);
-        --mn-color-surface-raised: #fffefa;
-        --mn-color-surface-elevated: #fffefa;
-        --mn-color-surface-overlay: #fffefa;
-        --mn-color-surface-subtle: #f7f5f0;
-        --mn-color-surface-warm: #faf6ec;
-        --mn-color-surface-sunken: #eeeae2;
-        --mn-color-surface-code: #f3f1ec;
-        --mn-color-surface-hover: var(--mn-editor-sheet-hover, rgba(79, 134, 107, 0.065));
-        --mn-color-surface-active: rgba(var(--mn-editor-paper-accent-ch, 55 109 87), 0.11);
-        --mn-color-surface-accent: var(--mn-editor-paper-accent-soft, #eff6f2);
-        --mn-color-surface-accent-subtle: rgba(var(--mn-editor-paper-accent-ch, 55 109 87), 0.08);
-        --mn-color-text-primary: var(--mn-editor-sheet-ink, #292723);
-        --mn-color-text-secondary: var(--mn-editor-sheet-secondary, #5a564f);
-        --mn-color-text-tertiary: var(--mn-editor-sheet-tertiary, #716c64);
-        --mn-color-text-muted: var(--mn-editor-sheet-tertiary, #716c64);
-        --mn-color-text-title: var(--mn-editor-sheet-title, #11110f);
-        --mn-color-text-quiet: var(--mn-editor-sheet-tertiary, #716c64);
-        --mn-color-text-accent: var(--mn-editor-paper-accent, #376d57);
-        --mn-color-text-accent-strong: var(--mn-editor-paper-accent-hover, #2b5846);
-        --mn-color-text-on-accent: #fbfaf6;
-        --mn-color-border-subtle: rgba(79, 72, 62, 0.12);
-        --mn-color-border-default: #dfdad0;
-        --mn-color-border-strong: #9d978d;
-        --mn-color-border-accent: var(--mn-editor-paper-accent, #376d57);
-        --mn-color-border-focus: var(--mn-editor-paper-accent, #376d57);
-        --mn-color-accent: var(--mn-editor-paper-accent, #376d57);
-        --mn-color-accent-hover: var(--mn-editor-paper-accent-hover, #2b5846);
-        --mn-color-accent-active: var(--mn-editor-paper-accent-hover, #2b5846);
-        --mn-color-accent-ch: var(--mn-editor-paper-accent-ch, 55 109 87);
-        --mn-focus-ring-color: var(--mn-editor-paper-accent, #376d57);
-      }
-    }
     .editor-mount .ProseMirror > p,
     .editor-mount .ProseMirror > h1,
     .editor-mount .ProseMirror > h2,
@@ -1287,7 +1256,7 @@ export class ShEditorHost extends LitElement {
       background-clip: padding-box !important;
       padding: var(--mn-space-1-5, 0.375rem) var(--mn-space-2, 0.5rem)
         var(--mn-space-1-5, 0.375rem) var(--mn-space-8, 2rem);
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       transition:
         background var(--mn-transition-fast, 120ms ease),
         box-shadow var(--mn-transition-fast, 120ms ease);
@@ -1300,7 +1269,7 @@ export class ShEditorHost extends LitElement {
       padding: var(--mn-space-1-5, 0.375rem) var(--mn-space-2, 0.5rem)
         var(--mn-space-1-5, 0.375rem) var(--mn-space-6, 1.5rem);
       border-left: 3px solid var(--mn-color-border-accent, var(--mn-color-accent, #3d7f5f));
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       color: var(--mn-color-text-secondary, #4b5563);
       font-family: var(--mn-editor-font, var(--mn-font-prose, Georgia, 'Times New Roman', serif));
       font-style: italic;
@@ -1529,14 +1498,16 @@ export class ShEditorHost extends LitElement {
     .editor-mount .ProseMirror > p[data-block-wired]::before,
     .editor-mount .ProseMirror > h1[data-block-wired]::before,
     .editor-mount .ProseMirror > h2[data-block-wired]::before,
-    .editor-mount .ProseMirror > h3[data-block-wired]::before {
+    .editor-mount .ProseMirror > h3[data-block-wired]::before,
+    .editor-mount .ProseMirror > blockquote[data-block-wired]::before {
       background: var(--mn-color-accent, #3d7f5f);
       animation: var(--mn-wire-pulse-animation, node-wire-pulse 2s ease-in-out infinite);
     }
     .editor-mount .ProseMirror > p[data-block-wired]:hover::before,
     .editor-mount .ProseMirror > h1[data-block-wired]:hover::before,
     .editor-mount .ProseMirror > h2[data-block-wired]:hover::before,
-    .editor-mount .ProseMirror > h3[data-block-wired]:hover::before {
+    .editor-mount .ProseMirror > h3[data-block-wired]:hover::before,
+    .editor-mount .ProseMirror > blockquote[data-block-wired]:hover::before {
       background: var(--mn-color-accent-hover, #2f6f4f);
       animation: none;
       box-shadow: var(--mn-focus-ring, 0 0 0 2px rgba(61, 127, 95, 0.22));
@@ -1545,9 +1516,35 @@ export class ShEditorHost extends LitElement {
       .editor-mount .ProseMirror > p[data-block-wired]::before,
       .editor-mount .ProseMirror > h1[data-block-wired]::before,
       .editor-mount .ProseMirror > h2[data-block-wired]::before,
-      .editor-mount .ProseMirror > h3[data-block-wired]::before {
+      .editor-mount .ProseMirror > h3[data-block-wired]::before,
+      .editor-mount .ProseMirror > blockquote[data-block-wired]::before {
         animation: none;
       }
+    }
+    .editor-mount .ProseMirror > p[data-block-empty]:not(:only-child) {
+      min-height: var(--mn-editor-empty-rest-height, 10px);
+      line-height: var(--mn-editor-empty-rest-height, 10px);
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+    .editor-mount .ProseMirror > p[data-block-empty]:not(:only-child)::before {
+      width: 5px;
+      height: 2px;
+      top: 50%;
+    }
+    .editor-mount .ProseMirror > p[data-block-empty]:not(:only-child):has(+ p[data-block-empty]) {
+      border-bottom-width: calc(var(--mn-editor-block-gap, var(--mn-space-1, 0.25rem)) / 2);
+    }
+    .editor-mount .ProseMirror:focus > p[data-block-empty][data-block-focused] {
+      min-height: 0;
+      line-height: var(--mn-editor-line-height, var(--mn-leading-prose, 1.72));
+      padding-top: var(--mn-space-1-5, 0.375rem);
+      padding-bottom: var(--mn-space-1-5, 0.375rem);
+    }
+    .editor-mount .ProseMirror:focus > p[data-block-empty][data-block-focused]::before {
+      width: 5px;
+      height: 5px;
+      top: calc(var(--mn-space-1-5, 0.375rem) + 0.5lh);
     }
     /* The hover wash STAYS while you type in the block, steadily. It used to
        blink once per keystroke: ProseMirror replaced the block element on every
@@ -1571,7 +1568,7 @@ export class ShEditorHost extends LitElement {
     .editor-mount .ProseMirror h2,
     .editor-mount .ProseMirror h3 {
       color: var(--mn-color-text-title, var(--mn-color-text-primary, #1f2933));
-      font-family: var(--mn-editor-font, var(--mn-font-display, var(--mn-font-prose, Georgia, serif)));
+      font-family: var(--mn-editor-font, var(--mn-font-editor-heading, var(--mn-font-display, var(--mn-font-prose, Georgia, serif))));
       line-height: var(--mn-leading-tight, 1.2);
       letter-spacing: -0.025em;
     }
@@ -1621,7 +1618,7 @@ export class ShEditorHost extends LitElement {
       max-width: 20rem;
       padding: 0.75rem 1rem;
       border: 1px solid var(--mn-color-border-default, #d0d7de);
-      border-radius: var(--mn-radius-md, 8px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-warm, var(--mn-color-surface-base, #fffdf8));
       color: var(--mn-color-text-primary, #1f2933);
       box-shadow: var(--mn-shadow-raised, 0 8px 24px rgba(15, 23, 42, 0.16));
@@ -1646,7 +1643,7 @@ export class ShEditorHost extends LitElement {
       margin: 0 0.1em;
       padding: 0.05rem 0.375rem;
       border: 1px solid var(--mn-color-border-accent, #3d7f5f);
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-surface-accent-subtle, rgba(61, 127, 95, 0.1));
       color: var(--mn-color-text-accent, #2f6f4f);
       font: 500 0.9em/1.35 var(--mn-font-sans, system-ui, sans-serif);
@@ -1697,7 +1694,7 @@ export class ShEditorHost extends LitElement {
     .editor-mount .ProseMirror .comment-mark {
       padding: 0 1px;
       border-bottom: 2px solid var(--mn-color-warning-border, #f59e0b);
-      border-radius: 2px;
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-warning-surface, #fff7ed);
       cursor: pointer;
       transition: background 120ms ease, border-color 120ms ease;
@@ -1729,7 +1726,7 @@ export class ShEditorHost extends LitElement {
       background-clip: padding-box !important;
       padding: var(--mn-space-1-5, 0.375rem) var(--mn-space-2, 0.5rem)
         var(--mn-space-1-5, 0.375rem) var(--mn-space-8, 2rem);
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       line-height: var(--mn-editor-line-height, 1.65);
       list-style: none;
     }
@@ -1843,7 +1840,7 @@ export class ShEditorHost extends LitElement {
       margin: 0;
       padding: var(--mn-space-3, 0.75rem) var(--mn-space-4, 1rem);
       overflow-x: auto;
-      border-radius: var(--mn-radius-lg, 8px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-code, #f3f1ec);
     }
     .editor-mount .ProseMirror .code-block-wrapper code {
@@ -1859,7 +1856,7 @@ export class ShEditorHost extends LitElement {
       right: 6px;
       padding: 3px 8px;
       border: 0;
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: transparent;
       color: var(--mn-color-text-tertiary, #697386);
       font: 600 var(--mn-text-xs, 0.75rem)/1.35 var(--mn-font-sans, system-ui, sans-serif);
@@ -1889,7 +1886,7 @@ export class ShEditorHost extends LitElement {
       padding-left: 0;
       overflow: hidden;
       border: 1px solid var(--mn-color-border-default, #d0d7de);
-      border-radius: var(--mn-radius-lg, 8px);
+      border-radius: var(--mn-radius-surface, 12px);
       background: var(--mn-color-surface-raised, #fff);
     }
     .editor-mount .ProseMirror .mermaid-code-block-header {
@@ -2057,7 +2054,7 @@ export class ShEditorHost extends LitElement {
     .editor-mount .ProseMirror .outliner-fold-button:focus-visible {
       outline: 2px solid var(--mn-color-border-accent, #3d7f5f);
       outline-offset: 2px;
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
     }
     .editor-mount .ProseMirror .outliner-hidden,
     .editor-mount .ProseMirror .outliner-zoom-hidden {
@@ -2100,7 +2097,7 @@ export class ShEditorHost extends LitElement {
       white-space: nowrap;
       padding: 2px 4px;
       border: 0;
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: transparent;
       color: var(--mn-color-text-secondary, #475467);
       font: inherit;
@@ -2238,7 +2235,7 @@ export class ShEditorHost extends LitElement {
       flex-direction: column;
       gap: 2px;
       padding: 3px;
-      border-radius: var(--mn-radius-md, 8px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-raised, #fff);
       box-shadow: var(--mn-shadow-popover, 0 4px 16px rgba(15, 23, 42, 0.18));
       animation: salience-gutter-in 100ms ease;
@@ -2256,7 +2253,7 @@ export class ShEditorHost extends LitElement {
       height: 20px;
       padding: 0;
       border: 0;
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       background: transparent;
       color: var(--mn-color-text-tertiary, #7a8580);
       cursor: pointer;
@@ -2303,7 +2300,7 @@ export class ShEditorHost extends LitElement {
       height: 22px;
       padding: 0 4px;
       border: 0;
-      border-radius: var(--mn-radius-control, 4px);
+      border-radius: var(--mn-radius-control, 6px);
       background: transparent;
       color: var(--mn-color-text-muted, #8a8578);
       cursor: pointer;
@@ -2362,7 +2359,7 @@ export class ShEditorHost extends LitElement {
       line-height: 1;
       color: var(--mn-color-text-tertiary, #697386);
       background: var(--mn-color-surface-hover, rgba(15, 23, 42, 0.06));
-      border-radius: 999px;
+      border-radius: var(--mn-radius-chip, 4px);
       vertical-align: middle;
       user-select: none;
     }
@@ -2372,7 +2369,7 @@ export class ShEditorHost extends LitElement {
     .editor-mount .ProseMirror .block-selected {
       background: var(--mn-color-surface-accent, rgba(61, 127, 95, 0.12));
       box-shadow: inset 2px 0 0 var(--mn-color-border-accent, #3d7f5f);
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
     }
     .editor-mount .ProseMirror ::selection,
     .editor-mount .ProseMirror::selection {
@@ -2396,7 +2393,7 @@ export class ShEditorHost extends LitElement {
       transform: translateY(-50%);
       width: 0.85rem;
       height: 1.1rem;
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       cursor: grab;
       opacity: 0;
       pointer-events: none;
@@ -2419,7 +2416,8 @@ export class ShEditorHost extends LitElement {
     .editor-mount > .block-drag-handle:active {
       cursor: grabbing;
     }
-    /* Paragraph/heading wires promote their node marker above. Other block
+    /* Paragraph/heading/quote wires promote their node marker above (a quote
+       has its own marker at the left; the dot sat right of it). Other block
        kinds retain the separate wire dot — same pulse treatment, so a wired
        blockquote/list-item/code-block reads as alive too, not just flagged.
        The dot keeps its static surface-color separator ring at rest; the
@@ -2436,7 +2434,7 @@ export class ShEditorHost extends LitElement {
         box-shadow: 0 0 0 2px var(--mn-color-surface-editor, #fffdf8), 0 0 0 5px rgba(61, 127, 95, 0.3);
       }
     }
-    .editor-mount .ProseMirror [data-block-wired]:not(p):not(h1):not(h2):not(h3):not(li)::after {
+    .editor-mount .ProseMirror [data-block-wired]:not(p):not(h1):not(h2):not(h3):not(li):not(blockquote)::after {
       content: '';
       position: absolute;
       left: var(--mn-space-5, 1.25rem);
@@ -2449,13 +2447,13 @@ export class ShEditorHost extends LitElement {
       pointer-events: none;
       animation: var(--mn-wire-pulse-animation, node-wire-pulse-dot 2s ease-in-out infinite);
     }
-    .editor-mount .ProseMirror [data-block-wired]:not(p):not(h1):not(h2):not(h3):not(li):hover::after {
+    .editor-mount .ProseMirror [data-block-wired]:not(p):not(h1):not(h2):not(h3):not(li):not(blockquote):hover::after {
       background: var(--mn-color-accent-hover, #2f6f4f);
       animation: none;
       box-shadow: 0 0 0 2px var(--mn-color-surface-editor, #fffdf8), var(--mn-focus-ring, 0 0 0 2px rgba(61, 127, 95, 0.22));
     }
     @media (prefers-reduced-motion: reduce) {
-      .editor-mount .ProseMirror [data-block-wired]:not(p):not(h1):not(h2):not(h3):not(li)::after {
+      .editor-mount .ProseMirror [data-block-wired]:not(p):not(h1):not(h2):not(h3):not(li):not(blockquote)::after {
         animation: none;
       }
     }
@@ -2485,7 +2483,7 @@ export class ShEditorHost extends LitElement {
     /* Move mode: the lifted block. A border and a shadow, no layout change,
        so the block does not shift as it lifts. */
     .editor-mount .ProseMirror [data-block-moving='true'] {
-      border-radius: 6px;
+      border-radius: var(--mn-radius-control, 6px);
       outline: 1px solid var(--mn-color-border-accent, #3d7f5f);
       background: var(--mn-color-surface-base, #fff);
       box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
@@ -2494,7 +2492,7 @@ export class ShEditorHost extends LitElement {
     }
 
     .editor-mount .ProseMirror [data-wire-highlighted='true'] {
-      border-radius: 6px;
+      border-radius: var(--mn-radius-control, 6px);
       outline: 1px solid var(--mn-color-border-accent, #3d7f5f);
       background: var(--mn-color-surface-accent, #eef8f2);
       box-shadow: 0 0 0 3px rgba(61, 127, 95, 0.16);
@@ -2607,7 +2605,7 @@ export class ShEditorHost extends LitElement {
       font: 400 var(--mn-text-2xs, 0.72rem)/1.25 var(--mn-font-prose, serif);
     }
     .editor-mount .ProseMirror .search-match {
-      border-radius: 2px;
+      border-radius: var(--mn-radius-chip, 4px);
       background: var(--mn-color-search-match, #fff1a8);
       color: inherit;
     }
@@ -2647,11 +2645,11 @@ export class ShEditorHost extends LitElement {
       display: block;
       max-width: 100%;
       height: auto;
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       cursor: pointer;
     }
     .editor-mount .ProseMirror > .image-block.ProseMirror-selectednode {
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       outline: 2px solid var(--mn-color-border-focus, #3d7f5f);
       outline-offset: 2px;
     }
@@ -2670,7 +2668,7 @@ export class ShEditorHost extends LitElement {
       gap: 2px;
       padding: var(--mn-space-3, 0.75rem) var(--mn-space-4, 1rem);
       border: 1px dashed var(--mn-color-border-subtle, #d8ddd8);
-      border-radius: var(--mn-radius-sm, 4px);
+      border-radius: var(--mn-radius-chip, 4px);
       color: var(--mn-color-text-muted, #697386);
       font-family: var(--mn-font-ui, system-ui, sans-serif);
       font-size: var(--mn-text-sm, 0.875rem);
@@ -2687,7 +2685,7 @@ export class ShEditorHost extends LitElement {
       gap: 4px;
       padding: 3px 7px;
       border: 1px solid var(--mn-color-border-default, rgba(15, 23, 42, 0.16));
-      border-radius: var(--mn-radius-md, 6px);
+      border-radius: var(--mn-radius-control, 6px);
       background: var(--mn-color-surface-raised, #fff);
       color: var(--mn-color-text-secondary, #475467);
       box-shadow: var(--mn-shadow-raised, 0 2px 8px rgba(15, 23, 42, 0.12));
@@ -2708,7 +2706,7 @@ export class ShEditorHost extends LitElement {
       width: 0.7rem;
       height: 0.7rem;
       border: 1.5px solid currentColor;
-      border-radius: 2px;
+      border-radius: var(--mn-radius-chip, 4px);
       box-sizing: border-box;
     }
   `
@@ -3070,15 +3068,14 @@ export class ShEditorHost extends LitElement {
 
   /**
    * Root-level editor material is reflected onto this shadow host instead of
-   * relying on :host-context(). The explicit attribute works in the WebKit
-   * desktop target as well as Chromium and lets the page remain a light,
-   * physical sheet when the surrounding workspace uses dark chrome.
+   * relying on :host-context(). Discrete marks the host explicitly; continuous
+   * leaves it unmarked, and neither mode changes the document's editing model.
    */
   private _editorMaterialObserver: MutationObserver | null = null
 
   private _syncEditorMaterial(): void {
     const material = this.ownerDocument.documentElement?.dataset.editorMaterial
-    if (material === 'paper') {
+    if (material === 'discrete') {
       this.setAttribute('editor-material', material)
     } else {
       this.removeAttribute('editor-material')
@@ -4237,12 +4234,11 @@ export class ShEditorHost extends LitElement {
     const marks = new Map<string, LiveValueMark>()
     for (const [blockId, score] of this.salienceBundle?.scores ?? []) {
       const level = signalIcon(score)
-      const imp = score.userImportance ?? null
       const val = score.userValence ?? null
       marks.set(blockId, {
         signalSvg: salienceIconSvg(level),
         ...(hasUserImportance(score)
-          ? { flagCount: imp === 5 ? 2 as const : 1 as const, flagSvg: salienceIconSvg(importanceIcon(score)) }
+          ? { flagCount: 1 as const, flagSvg: salienceIconSvg(importanceIcon(score)) }
           : {}),
         ...(val === 4 || val === -4 ? { valenceSvg: salienceIconSvg(valenceIcon(score)) } : {}),
         label: `Composite ${score.compositeScore.toFixed(2)} · Your rating: ${importanceLabel(score)} · ${valenceLabel(score)}`,
@@ -5753,8 +5749,7 @@ export class ShEditorHost extends LitElement {
         {
           action: 'importance',
           label: canRate ? `${importanceLabel(score)} — your rating of the source block` : writeReason,
-          // Very important is the flag twice, as in the value gutter.
-          iconSvg: isVeryImportant(score) ? flagSvg + flagSvg : flagSvg,
+          iconSvg: flagSvg,
           active: hasUserImportance(score),
           disabled: !canRate,
         },
@@ -5768,7 +5763,7 @@ export class ShEditorHost extends LitElement {
         {
           action: 'renew',
           label: canRate ? renewLabel(score) : writeReason,
-          iconSvg: salienceIconSvg('refresh-cw'),
+          iconSvg: salienceIconSvg('revote'),
           disabled: !canRate || !canRenewFreshness(score),
         },
       ])
@@ -5861,7 +5856,7 @@ export class ShEditorHost extends LitElement {
         aria-label=${canRate ? `Importance: ${importanceLabel(score)}, your rating` : writeReason}
         ?disabled=${!canRate}
         @click=${(event: MouseEvent) => rate(event.altKey ? FORGET_IMPORTANCE : nextImportance(score), score?.userValence ?? null)}
-      >${salienceIcon(importanceIcon(score))}${isVeryImportant(score) ? salienceIcon(importanceIcon(score)) : nothing}</button>
+      >${salienceIcon(importanceIcon(score))}</button>
       <button
         type="button"
         class=${classMap({ 'salience-gutter-icon': true, 'salience-gutter-icon--active': (score?.userValence ?? null) !== null })}
@@ -5878,7 +5873,7 @@ export class ShEditorHost extends LitElement {
         aria-label=${canRate ? renewLabel(score) : writeReason}
         ?disabled=${!canRate || !canRenewFreshness(score)}
         @click=${renew}
-      >${salienceIcon('refresh-cw')}</button>
+      >${salienceIcon('revote')}</button>
       ${this.salienceOverlayExpanded
         ? html`<div class="salience-gutter-numbers">
             <div>composite ${(score?.compositeScore ?? 0).toFixed(2)}</div>

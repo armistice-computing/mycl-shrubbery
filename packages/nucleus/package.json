@@ -11,6 +11,7 @@
     "./kinds": "./src/kinds/index.ts",
     "./workspace": "./src/workspace/index.ts",
     "./layout": "./src/layout/index.ts",
+    "./mid-text": "./src/mid-text.ts",
     "./component-library": "./src/workspace/component-library.ts",
     "./component-library/manifest": "./component-library/manifest.ts",
     "./seed/garden-default.ux.nt": "./src/workspace/__generated__/garden-default.ux.nt"
